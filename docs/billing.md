@@ -89,7 +89,7 @@ Everything else on a band, including `GET /boards/:id`, settings, removing membe
 | Environment | Value | Why |
 |---|---|---|
 | Local dev | `false` (default when unset) | Existing local bands keep working, and anyone can create any number of bands |
-| Staging | `true` once the Stripe sandbox / Test Store checkout works | Exercise the real flow |
+| Staging | `true` (since 2026-11-16) | Exercise the real flow. Existing bands were granted first |
 | Production | `true` only after running the promotional grant for existing band owners | Otherwise every existing band locks on deploy |
 
 Only the literal strings `true` and `false` are accepted; anything else fails at boot.
@@ -161,6 +161,7 @@ It writes the database `DATABASE_URL` points at, and RevenueCat doesn't know abo
 - `NEXT_PUBLIC_REVENUECAT_WEB_PURCHASE_URL` is a fallback for a build with no web key: the button opens RevenueCat's hosted checkout (the link from the dashboard, with the user id appended as the app user id) in a new tab.
 - On EAS, set the mobile keys per build profile in `eas.json` or as EAS environment variables. Changing them needs a new build or update, since `EXPO_PUBLIC_*` values are inlined.
 - **Pinned, temporarily:** `react-native-purchases` and `react-native-purchases-ui` are pinned to exactly **10.16.0**, an exception to the latest-versions rule that Elton approved on 2026-10-29. 11.0.0 needs the iOS pod `PurchasesHybridCommon` 20.1.0, which wasn't on CocoaPods yet, so `pod install` failed. **TODO:** once `pod trunk info PurchasesHybridCommon` lists 20.1.0 (or later), upgrade both with `npx expo install react-native-purchases@latest react-native-purchases-ui@latest`, rebuild, and remove this note.
+- **Never ship a Test Store key in a Release build.** The RevenueCat SDK detects a `test_` key in any build compiled without `DEBUG` and crashes it on purpose, after an alert. That includes the `preview` (ad hoc) build, TestFlight and the App Store. `preview` uses the Apple key and Apple's sandbox instead ([docs](https://www.revenuecat.com/docs/test-and-launch/sandbox/test-store)). Only the dev client may use `test_`.
 - `react-native-purchases` is a native module: phones need a **new development build** made after this branch, and it doesn't run in Expo Go except in RevenueCat's preview mode.
 
 ## Account setup (Elton)
