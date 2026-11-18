@@ -170,11 +170,11 @@ Do these in order; each later step needs the earlier ones.
 
 ### 1. App Store Connect
 
-1. **Agreements, Tax, and Banking:** sign the **Paid Apps** agreement and fill in banking and tax. Subscriptions can't be sold or tested in sandbox until it's active.
+1. **Business → Agreements, Tax, and Banking:** sign the **Paid Apps** agreement, add a **bank account** and submit the tax form (W-9 in the US). The agreement shows **Pending User Info** until all three are in, and until it says **Active**, StoreKit returns no subscriptions at all, even in sandbox. The phone then shows "That didn't work" on the paywall, and Sentry logs "None of the products registered in the RevenueCat dashboard could be fetched from App Store Connect". Done 2026-11-23.
 2. **App Store Small Business Program:** enroll (15% commission instead of 30% under $1M a year).
 3. In the Band Wall app (`com.bandwall.app`): **Subscriptions** → create a **subscription group** (e.g. "Band Wall") with two auto-renewable subscriptions: `bandwall.monthly` at $5.99 a month and `bandwall.yearly` at $59.99 a year. On each, add an **introductory offer: free trial, 1 month, new subscribers**. Add the localized names and the review screenshot each one asks for.
 4. **Users and Access → Integrations → In-App Purchase:** create an **In-App Purchase key** (`.p8`) for RevenueCat, and note the issuer id. Also note the app-specific shared secret.
-5. Create a **sandbox tester** under Users and Access for testing on a phone.
+5. Create a **sandbox tester** under **Users and Access → Sandbox → Test Accounts**. Use a fresh email that isn't already an Apple ID (a `+sandbox` alias works) and set it to the United States. See [Testing on staging](#testing-on-staging) for signing in with it on the phone.
 
 ### 2. Google Play Console
 
