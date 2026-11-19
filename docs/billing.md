@@ -203,6 +203,9 @@ Do these in order; each later step needs the earlier ones.
    - production: `https://<production API host>/billing/revenuecat/webhook`, sending **both sandbox and production** events. App Review buys with sandbox accounts against the production build, and the reviewer has to get past the paywall.
    - dev (optional): through a tunnel (`npm run mobile:tunnel`) to `http://…/billing/revenuecat/webhook`.
    If one RevenueCat project serves both staging and production, filter the staging webhook to sandbox events. User ids differ per database, so a staging event that reaches production only lands as `unknown_user`.
+   RevenueCat's API (and its MCP connector) can create a webhook but can't set its Authorization value, so paste that in the dashboard.
+
+**Done so far (2026-11-23):** the App Store app "Band Wall (App Store)" (In-App Purchase key and shared secret, no App Store Connect API key yet); `bandwall.monthly` and `bandwall.yearly` on the `band_wall` entitlement and in `$rc_monthly` / `$rc_annual` next to the Test Store products; the staging webhook "Staging API", sandbox events only. Not done: Play, Web Billing and the production webhook. Customer Center and the restore behavior haven't been checked.
 
 ## Deploying it
 
