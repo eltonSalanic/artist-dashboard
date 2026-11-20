@@ -209,13 +209,20 @@ Do these in order; each later step needs the earlier ones.
 
 ## Deploying it
 
-Nothing is hosted yet ([release-workflow.md](release-workflow.md)). When the API and web go up, per environment:
+Staging is done ([Staging today](#staging-today)); production waits on the prod API ([release-workflow.md](release-workflow.md)). Per environment:
 
 1. Deploy the API and run `npx prisma migrate deploy`. That applies `20261029212835_billing` and `20261030051540_user_subscriptions` (the `UserSubscription` and `BillingWebhookEvent` tables, RLS on, and an owner for every band).
 2. Set the env vars from the table above. Leave `BILLING_ENFORCED` unset (off).
 3. Add that environment's webhook in RevenueCat and check one event lands (the API logs `RevenueCat <TYPE> <id>: applied`).
 4. Run `npm run billing:grant -w apps/api -- --all` against that database, so every band that exists today stays open.
 5. Then set `BILLING_ENFORCED=true` and redeploy the API. Creating a band now takes a subscription.
+6. Set the phone keys for that environment's EAS profile (`EXPO_PUBLIC_REVENUECAT_IOS_KEY`, later the Android key) and make a new build: `EXPO_PUBLIC_*` values are baked in at build time.
+
+**Steps 4 and 5 on Railway.** The grant has to reach that environment's database, and the API host's `DATABASE_URL` isn't on your Mac. Either:
+- `railway login`, then `railway run --service "<API service>" -- npm run billing:grant -w apps/api -- --all` from the repo root. First check the injected `DATABASE_URL` host isn't localhost and `APP_ENV` is right. Or
+- (what staging did) set `BILLING_ENFORCED=true` **without deploying**, append `&& npm run billing:grant -- --all` to the service's pre-deploy command (`cd apps/api && npx prisma migrate deploy && npm run billing:grant -- --all`), and redeploy once. The grant runs inside Railway before the new container starts enforced; if it fails, the deploy stops and the old one keeps serving. Then **set the pre-deploy command back** to `cd apps/api && npx prisma migrate deploy`, or every later deploy would comp every new band owner. Railway doesn't keep the pre-deploy's output, so check by opening an existing band.
+
+Don't start another deploy while that one is running: it cancels the one with the grant and can start the API enforced before the grant ran.
 
 ## Where it stands
 
