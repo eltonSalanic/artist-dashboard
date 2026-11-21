@@ -224,6 +224,16 @@ Staging is done ([Staging today](#staging-today)); production waits on the prod 
 
 Don't start another deploy while that one is running: it cancels the one with the grant and can start the API enforced before the grant ran.
 
+## Staging today
+
+As of 2026-11-23, everything below is live and tested with a sandbox purchase.
+
+- **API** (Railway project "bandwall", service "API Staging", environment named "production"): `BILLING_ENFORCED=true`, `REVENUECAT_WEBHOOK_AUTH` (matches the webhook's Authorization value) and `REVENUECAT_SECRET_API_KEY` (a V1 secret key). Every band owner on 2026-11-16 got a promotional grant with no end date.
+- **RevenueCat:** webhook "Staging API" → `https://staging-api.bandwall.app/billing/revenuecat/webhook`, sandbox events only.
+- **Phone:** EAS environment `preview` has `EXPO_PUBLIC_REVENUECAT_IOS_KEY` = the App Store app's `appl_…` key (a public key, plaintext). No Android key yet, so the Android `preview` build hides buying.
+- **Web:** no staging web app yet, so no `NEXT_PUBLIC_REVENUECAT_WEB_KEY` there.
+- **Keep secret values out of chat:** add `REVENUECAT_SECRET_API_KEY` and the webhook value in the Railway and RevenueCat dashboards. Variables added in Railway's dashboard are staged until you press **Deploy**.
+
 ## Where it stands
 
 - **Tested:** the feature test of 2026-10-29 ([report](https://claude.ai/artifact/BqLFMPYe2K2uLmb5nka4b8)) covered the per-band version. The move to owners was checked on 2026-10-30 with unit tests and a live run of the API rules, the web screens and the phone screens.
