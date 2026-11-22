@@ -234,8 +234,25 @@ As of 2026-11-23, everything below is live and tested with a sandbox purchase.
 - **Web:** no staging web app yet, so no `NEXT_PUBLIC_REVENUECAT_WEB_KEY` there.
 - **Keep secret values out of chat:** add `REVENUECAT_SECRET_API_KEY` and the webhook value in the Railway and RevenueCat dashboards. Variables added in Railway's dashboard are staged until you press **Deploy**.
 
+## Testing on staging
+
+The `preview` build isn't from the App Store, so every purchase goes to **Apple's sandbox**: no money moves, and time runs fast (a month renews in about 5 minutes, and a subscription expires after a few hours of renewals).
+
+1. Install the latest `preview` build ([release-workflow.md](release-workflow.md#the-preview-build-today)).
+2. Sign in to the sandbox tester on the phone: **Settings → Developer → Sandbox Apple Account** (iOS 18+; older iOS: **Settings → App Store → Sandbox Account**). This is separate from your real Apple ID.
+3. Use an account that owns no band (a subscription covers one band). "Name Your Band." → Continue shows the paywall with $5.99 / $59.99 and the free month. Apple's sheet should say **[Environment: Sandbox]**.
+4. After buying, the staging API logs `RevenueCat INITIAL_PURCHASE <id>: applied` and `POST /me/subscription/sync 201`, and the band opens.
+
+| What you see | Cause |
+|---|---|
+| The app closes with an alert right after launch | A `test_` key in a Release build (see *Never ship a Test Store key* above) |
+| "That didn't work" on Continue; Sentry: "None of the products … could be fetched from App Store Connect" | Paid Apps agreement not Active, or the subscriptions aren't "Ready to Submit", or Apple hasn't caught up with brand-new products (a few hours) |
+| Prices show, then "You are not authorized to make purchases of this InApp in Sandbox at this time" | Not signed in with a valid sandbox tester (step 2). Making a fresh tester fixed it on 2026-11-23 |
+| Purchase succeeds but the band stays locked | Webhook Authorization value doesn't match `REVENUECAT_WEBHOOK_AUTH` (the API logs 401), or `REVENUECAT_SECRET_API_KEY` missing |
+
 ## Where it stands
 
+- **Tested on staging, 2026-11-23:** an Apple sandbox purchase on the `preview` build, through the webhook and the purchase sync, unlocked a new band. Not yet tested on staging: renewal and expiry over a few hours, restore, Customer Center, Android.
 - **Tested:** the feature test of 2026-10-29 ([report](https://claude.ai/artifact/BqLFMPYe2K2uLmb5nka4b8)) covered the per-band version. The move to owners was checked on 2026-10-30 with unit tests and a live run of the API rules, the web screens and the phone screens.
 - **Left for Elton:** the Trello card [Band Wall subscriptions: manual testing to do](https://trello.com/c/JYkdHryG) (real iPhone, restore, Customer Center, a real webhook, the trial end to end, Android).
 - **Known limitation:** a Test Store purchase arrives as store `TEST_STORE`, which is stored as `PROMOTIONAL`, so settings calls it a promotional grant and hides Manage subscription. Real App Store, Play and web purchases are stored correctly.
