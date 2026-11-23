@@ -31,9 +31,9 @@ import {
   FinancesWidgetExpanded,
 } from "./finances-widget";
 import {
-  CustomWidget,
-  CustomWidgetExpanded,
-} from "@/features/custom-widget/custom-widget";
+  BandNotesWidget,
+  BandNotesWidgetExpanded,
+} from "@/features/band-notes/band-notes";
 
 export interface WidgetProps {
   boardId: string;
@@ -134,8 +134,8 @@ export const widgetRegistry: Partial<Record<WidgetType, WidgetDefinition>> = {
   CUSTOM: {
     ...WIDGET_META.CUSTOM,
     icon: NotebookPen,
-    Collapsed: CustomWidget,
-    Expanded: CustomWidgetExpanded,
+    Collapsed: BandNotesWidget,
+    Expanded: BandNotesWidgetExpanded,
     defaultSize: { w: 4, h: 4 },
     minSize: { w: 3, h: 3 },
   },
