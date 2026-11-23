@@ -15,7 +15,7 @@ import { PosterText } from '@/components/poster-text';
 import { Dot } from '@/components/row';
 import { Skeleton } from '@/components/skeleton';
 import { face, posterRadius, spacing, usePosterCanvas } from '@/theme';
-import { sheetBackground } from '@/lib/liquid-glass';
+import { SheetTint } from '@/components/sheet-tint';
 import { useAdminNames } from '@/features/help/use-admin-names';
 
 /** " Ask Sam.": the task's own people first, the admins when it has none. */
@@ -108,13 +108,13 @@ export function StatusSheet({
     // (react-native#43546) — it lit up on touch and the release was dropped.
     <View
       style={{
-        backgroundColor: sheetBackground(canvas.background),
         padding: spacing.md,
         paddingTop: headerHeight + spacing.sm,
         paddingBottom: spacing.md + insets.bottom,
         gap: spacing.xs,
       }}
     >
+      <SheetTint color={canvas.background} />
       {task.data && (
         <View
           style={{

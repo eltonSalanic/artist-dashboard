@@ -15,7 +15,7 @@ import { PosterText } from '@/components/poster-text';
 import { Dot } from '@/components/row';
 import { Skeleton } from '@/components/skeleton';
 import { face, posterRadius, spacing, usePosterCanvas } from '@/theme';
-import { sheetBackground } from '@/lib/liquid-glass';
+import { SheetTint } from '@/components/sheet-tint';
 
 /**
  * Pick a show's status: the task status sheet's twin, over the board's show
@@ -70,13 +70,13 @@ export function ShowStatusSheet({
     // A plain View, not a ScrollView: see StatusSheet for why.
     <View
       style={{
-        backgroundColor: sheetBackground(canvas.background),
         padding: spacing.md,
         paddingTop: headerHeight + spacing.sm,
         paddingBottom: spacing.md + insets.bottom,
         gap: spacing.xs,
       }}
     >
+      <SheetTint color={canvas.background} />
       {event.data && (
         <View
           style={{

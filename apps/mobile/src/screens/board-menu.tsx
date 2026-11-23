@@ -8,7 +8,7 @@ import { PosterText } from '@/components/poster-text';
 import { requestHubEdit } from '@/features/board/hub-edit';
 import { useSelectedBoard } from '@/features/board/selected-board';
 import { boardAccent, posterRadius, spacing, usePosterCanvas, useScheme } from '@/theme';
-import { sheetBackground } from '@/lib/liquid-glass';
+import { SheetTint } from '@/components/sheet-tint';
 
 /**
  * The hub's `⋯`: the things that are not widgets. A sheet rather than an iOS
@@ -72,13 +72,13 @@ export function BoardMenuSheet() {
     // without it the first row sat under the title.
     <View
       style={{
-        backgroundColor: sheetBackground(canvas.background),
         padding: spacing.md,
         paddingTop: headerHeight + spacing.sm,
         paddingBottom: spacing.md + insets.bottom,
         gap: spacing.xs,
       }}
     >
+      <SheetTint color={canvas.background} />
       {board && <BandHeader name={board.name} accent={boardAccent(board.palette, scheme)} />}
 
       {items
