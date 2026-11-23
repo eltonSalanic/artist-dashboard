@@ -90,7 +90,7 @@ describe('TasksService', () => {
 
       await expect(
         service.setMyReminder('b1', 't1', 'u1', { remindAt: null }),
-      ).resolves.toBeNull();
+      ).resolves.toEqual({ taskId: 't1', remindAt: null });
       expect(prisma.taskReminder.deleteMany).toHaveBeenCalledWith({
         where: { taskId: 't1', userId: 'u1' },
       });

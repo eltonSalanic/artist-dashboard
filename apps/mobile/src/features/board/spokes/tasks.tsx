@@ -1,49 +1,64 @@
-import { useCallback, useMemo, useState } from 'react';
-import { Pressable } from 'react-native';
-import { router } from 'expo-router';
-import * as Haptics from 'expo-haptics';
-import { Gesture } from 'react-native-gesture-handler';
-import ReorderableList, { useReorderableDrag } from 'react-native-reorderable-list';
-import { scheduleOnRN } from 'react-native-worklets';
+import { useCallback, useMemo, useState } from "react";
+import { Pressable, View } from "react-native";
+import { router } from "expo-router";
+import * as Haptics from "expo-haptics";
+import { Gesture } from "react-native-gesture-handler";
+import ReorderableList, {
+  useReorderableDrag,
+} from "react-native-reorderable-list";
+import { scheduleOnRN } from "react-native-worklets";
 import {
   useCanChangeStatus,
   useMe,
+  useMyTaskReminders,
   usePermissions,
   useReorderTask,
   useTasks,
-} from '@artist/api-client';
-import type { TaskDto } from '@artist/api-client';
-import { Dot, Row } from '@/components/row';
-import { SpokeList } from '@/components/spoke-list';
-import { PosterText } from '@/components/poster-text';
-import { spacing, usePosterCanvas } from '@/theme';
-import { dueDay, isThisWeek, isToday, shortDate } from '../format';
-import { planMove } from '../reorder';
-import { SpokeHeader } from '../spoke-header';
-import { activeFilters, canDragInView, keepTask, taskQuery } from '../task-view';
-import { TaskViewControls, useTaskView, type TaskViewState } from './task-view-controls';
+} from "@artist/api-client";
+import type { TaskDto } from "@artist/api-client";
+import { Icon } from "@/components/icon";
+import { Dot, Row } from "@/components/row";
+import { SpokeList } from "@/components/spoke-list";
+import { PosterText } from "@/components/poster-text";
+import { spacing, usePosterCanvas, useTokens } from "@/theme";
+import { dueDay, isThisWeek, isToday, shortDate } from "../format";
+import { planMove } from "../reorder";
+import { SpokeHeader } from "../spoke-header";
+import {
+  activeFilters,
+  canDragInView,
+  keepTask,
+  taskQuery,
+} from "../task-view";
+import {
+  TaskViewControls,
+  useTaskView,
+  type TaskViewState,
+} from "./task-view-controls";
 
 /** "6 open · 2 due today", or null when there is nothing to count. */
-function openSummary(tasks: TaskDto[], soon: 'today' | 'week'): string | null {
+function openSummary(tasks: TaskDto[], soon: "today" | "week"): string | null {
   const open = tasks.filter((task) => !task.status.isDone);
   if (tasks.length === 0) return null;
   const due = open.filter(
     (task) =>
       task.dueDate !== null &&
-      (soon === 'today' ? isToday(dueDay(task.dueDate)) : isThisWeek(dueDay(task.dueDate))),
+      (soon === "today"
+        ? isToday(dueDay(task.dueDate))
+        : isThisWeek(dueDay(task.dueDate))),
   ).length;
-  return `${open.length} open${due > 0 ? ` · ${due} due ${soon === 'today' ? 'today' : 'this week'}` : ''}`;
+  return `${open.length} open${due > 0 ? ` · ${due} due ${soon === "today" ? "today" : "this week"}` : ""}`;
 }
 
 /** Priority is only worth saying when it is not the middle. */
 function meta(task: TaskDto): string {
   const parts = [task.status.name];
-  if (task.priority !== 'MEDIUM') parts.push(task.priority.toLowerCase());
+  if (task.priority !== "MEDIUM") parts.push(task.priority.toLowerCase());
   if (task.assignees.length > 0) {
-    parts.push(task.assignees.map((a) => a.displayName).join(', '));
+    parts.push(task.assignees.map((a) => a.displayName).join(", "));
   }
   if (task.subtaskCount > 0) parts.push(`${task.subtaskCount} subtasks`);
-  return parts.join(' · ');
+  return parts.join(" · ");
 }
 
 function TaskRow({
@@ -59,9 +74,12 @@ function TaskRow({
   first: boolean;
 } & Pick<
   React.ComponentProps<typeof Row>,
-  'onLongPress' | 'accessibilityActions' | 'onAccessibilityAction'
+  "onLongPress" | "accessibilityActions" | "onAccessibilityAction"
 >) {
   const canChangeStatus = useCanChangeStatus();
+  // One query for the whole board, shared by every row.
+  const reminded = useMyTaskReminders(boardId).data?.has(task.id) ?? false;
+  const due = task.dueDate ? shortDate(dueDay(task.dueDate)) : undefined;
   return (
     <Row
       first={first}
@@ -76,12 +94,37 @@ function TaskRow({
           <Dot color={task.status.color} />
         )
       }
-      trailing={task.dueDate ? shortDate(dueDay(task.dueDate)) : undefined}
+      trailing={
+        reminded && !task.status.isDone ? <ReminderTrailing due={due} /> : due
+      }
       onPress={() => router.push(`/board/${boardId}/task/${task.id}`)}
       onLongPress={onLongPress}
       accessibilityActions={accessibilityActions}
       onAccessibilityAction={onAccessibilityAction}
     />
+  );
+}
+
+/** A small bell before the due date: you asked to be reminded about this one. */
+function ReminderTrailing({ due }: { due?: string }) {
+  const tokens = useTokens();
+  return (
+    <View
+      accessible
+      accessibilityLabel={due ? `Reminder set. Due ${due}` : "Reminder set"}
+      style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}
+    >
+      <Icon
+        name={{ sf: "bell.fill", md: "notifications" }}
+        size={13}
+        color={tokens.mutedForeground}
+      />
+      {due && (
+        <PosterText variant="cardMeta" color={tokens.mutedForeground}>
+          {due}
+        </PosterText>
+      )}
+    </View>
   );
 }
 
@@ -115,12 +158,22 @@ function StatusDot({ task, boardId }: { task: TaskDto; boardId: string }) {
  * nothing this filter lets through (plain words; the tasks are still there).
  */
 function emptyCopy(state: TaskViewState, title: string, body: string) {
-  if (state.view.search !== '') {
-    return { emptyTitle: 'No tasks match', emptyBody: 'No task title has those words.' };
+  if (state.view.search !== "") {
+    return {
+      emptyTitle: "No tasks match",
+      emptyBody: "No task title has those words.",
+    };
   }
   return activeFilters(state.view) > 0
-    ? { emptyTitle: 'No tasks match', emptyBody: 'Try another filter, or clear them.' }
-    : { emptyTitle: title, emptyBody: body, mascot: { phrase: 'allDone' as const } };
+    ? {
+        emptyTitle: "No tasks match",
+        emptyBody: "Try another filter, or clear them.",
+      }
+    : {
+        emptyTitle: title,
+        emptyBody: body,
+        mascot: { phrase: "allDone" as const },
+      };
 }
 
 /**
@@ -130,14 +183,18 @@ function emptyCopy(state: TaskViewState, title: string, body: string) {
  */
 export function TodosSpoke({ boardId }: { boardId: string }) {
   const { can } = usePermissions();
-  const state = useTaskView('order');
+  const state = useTaskView("order");
   const tasks = useTasks(boardId, taskQuery(state.view));
   const roots = (tasks.data ?? []).filter(
     (t) => t.parentTaskId === null && keepTask(state.view, t),
   );
   const header = (
     <>
-      <SpokeHeader boardId={boardId} widgetType="TODOS" summary={openSummary(roots, 'today')} />
+      <SpokeHeader
+        boardId={boardId}
+        widgetType="TODOS"
+        summary={openSummary(roots, "today")}
+      />
       <TaskViewControls boardId={boardId} state={state} byAssignee />
     </>
   );
@@ -146,11 +203,11 @@ export function TodosSpoke({ boardId }: { boardId: string }) {
   // `task.editFields` is the shared map's name for exactly that. Only in the
   // board's own order, unfiltered, which is the order a drag changes.
   if (
-    can('task.editFields') &&
+    can("task.editFields") &&
     canDragInView(state.view) &&
     // Swapping lists remounts the header, so the search field would lose the
     // keyboard on its first keystroke; while it is open, the plain list stays.
-    state.panel !== 'search' &&
+    state.panel !== "search" &&
     !tasks.isPending &&
     !tasks.error &&
     roots.length > 0
@@ -171,11 +228,13 @@ export function TodosSpoke({ boardId }: { boardId: string }) {
       error={tasks.error}
       onRetry={() => void tasks.refetch()}
       empty={roots.length === 0}
-      emptyIcon={{ sf: 'checklist', md: 'checklist' }}
+      emptyIcon={{ sf: "checklist", md: "checklist" }}
       {...emptyCopy(
         state,
-        'Nothing to do',
-        can('task.create') ? 'Tap + to add the first task.' : 'Tasks the band adds will show up here.',
+        "Nothing to do",
+        can("task.create")
+          ? "Tap + to add the first task."
+          : "Tasks the band adds will show up here.",
       )}
       header={header}
     >
@@ -184,7 +243,8 @@ export function TodosSpoke({ boardId }: { boardId: string }) {
   );
 }
 
-const pickUp = () => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+const pickUp = () =>
+  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
 /**
  * Hold a row, then drag it. The pan only activates after the long press, so
@@ -210,10 +270,15 @@ function ReorderableTodos({
 }) {
   const canvas = usePosterCanvas();
   const reorder = useReorderTask(boardId);
-  const [held, setHeld] = useState<{ ids: string[]; basis: number } | null>(null);
+  const [held, setHeld] = useState<{ ids: string[]; basis: number } | null>(
+    null,
+  );
 
   const byId = new Map(tasks.map((task) => [task.id, task]));
-  const ordered = held?.basis === basis ? held.ids.flatMap((id) => byId.get(id) ?? []) : tasks;
+  const ordered =
+    held?.basis === basis
+      ? held.ids.flatMap((id) => byId.get(id) ?? [])
+      : tasks;
 
   const move = (from: number, to: number) => {
     const plan = planMove(
@@ -231,9 +296,12 @@ function ReorderableTodos({
 
   // Just past Pressable's 500ms long press, per the library's guidance, so the
   // press picks the row up before the pan can claim the touch.
-  const panGesture = useMemo(() => Gesture.Pan().activateAfterLongPress(520), []);
+  const panGesture = useMemo(
+    () => Gesture.Pan().activateAfterLongPress(520),
+    [],
+  );
   const onDragStart = useCallback(() => {
-    'worklet';
+    "worklet";
     scheduleOnRN(pickUp);
   }, []);
 
@@ -293,12 +361,14 @@ function DraggableTaskRow({
       onLongPress={drag}
       // A screen reader cannot drag; it gets the same move one step at a time.
       accessibilityActions={[
-        ...(index > 0 ? [{ name: 'moveUp', label: 'Move up' }] : []),
-        ...(index < count - 1 ? [{ name: 'moveDown', label: 'Move down' }] : []),
+        ...(index > 0 ? [{ name: "moveUp", label: "Move up" }] : []),
+        ...(index < count - 1
+          ? [{ name: "moveDown", label: "Move down" }]
+          : []),
       ]}
       onAccessibilityAction={(action) => {
-        if (action === 'moveUp') onMove(index, index - 1);
-        if (action === 'moveDown') onMove(index, index + 1);
+        if (action === "moveUp") onMove(index, index - 1);
+        if (action === "moveDown") onMove(index, index + 1);
       }}
     />
   );
@@ -307,7 +377,7 @@ function DraggableTaskRow({
 /** The caller's own tasks, soonest due first unless sorted otherwise. */
 export function MyTasksSpoke({ boardId }: { boardId: string }) {
   const me = useMe(true);
-  const state = useTaskView('dueDate');
+  const state = useTaskView("dueDate");
   const tasks = useTasks(
     boardId,
     me.data ? taskQuery(state.view, { assigneeId: me.data.user.id }) : {},
@@ -322,20 +392,27 @@ export function MyTasksSpoke({ boardId }: { boardId: string }) {
       error={tasks.error}
       onRetry={() => void tasks.refetch()}
       empty={roots.length === 0}
-      emptyIcon={{ sf: 'person.crop.circle.badge.checkmark', md: 'assignment-ind' }}
+      emptyIcon={{
+        sf: "person.crop.circle.badge.checkmark",
+        md: "assignment-ind",
+      }}
       {...emptyCopy(
         state,
-        'Nothing assigned to you',
-        'Tasks someone assigns you will appear here.',
+        "Nothing assigned to you",
+        "Tasks someone assigns you will appear here.",
       )}
       header={
         <>
           <SpokeHeader
             boardId={boardId}
             widgetType="MY_TASKS"
-            summary={openSummary(roots, 'week')}
+            summary={openSummary(roots, "week")}
           />
-          <TaskViewControls boardId={boardId} state={state} byAssignee={false} />
+          <TaskViewControls
+            boardId={boardId}
+            state={state}
+            byAssignee={false}
+          />
         </>
       }
     >

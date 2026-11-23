@@ -12,6 +12,7 @@ import type {
   SetAssigneesDto,
   SetTaskReminderDto,
   TaskQueryDto,
+  SetTaskReminderResult,
   TaskReminderDto,
   UpdateChecklistItemDto,
   UpdateTaskDto,
@@ -439,7 +440,7 @@ export class TasksService {
     taskId: string,
     userId: string,
     dto: SetTaskReminderDto,
-  ): Promise<TaskReminderDto | null> {
+  ): Promise<SetTaskReminderResult> {
     const task = await this.prisma.task.findFirst({
       where: { id: taskId, boardId },
       select: { id: true },
@@ -448,7 +449,9 @@ export class TasksService {
 
     if (dto.remindAt === null) {
       await this.prisma.taskReminder.deleteMany({ where: { taskId, userId } });
-      return null;
+      // An object rather than `null`: Nest sends a null as an empty body,
+      // which the client can't parse as JSON.
+      return { taskId, remindAt: null };
     }
 
     const remindAt = new Date(dto.remindAt);

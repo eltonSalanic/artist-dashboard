@@ -84,3 +84,9 @@ export interface TaskReminderDto {
   taskId: string;
   remindAt: string;
 }
+
+/** What setting or clearing one answers: the time, or `null` once cleared. */
+export interface SetTaskReminderResult {
+  taskId: string;
+  remindAt: string | null;
+}

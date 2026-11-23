@@ -1,6 +1,6 @@
 # Notifications
 
-> **Status:** email and push shipped. All eight triggers below are live on both
+> **Status:** email and push shipped. All nine triggers below are live on both
 > channels, as are preferences, unsubscribe, and bounce/complaint suppression.
 > Push reaches any phone that signed in to the Band Wall development build and
 > allowed notifications (P13 in [docs/mobile-app.md](mobile-app.md)). Two
@@ -47,6 +47,7 @@ These are the rules the trigger table follows. New triggers should too.
 | 4 | **Show, rehearsal, or meeting added** | All board members, minus the actor | Immediate | `EventsService.create` | "New show: Bowery Ballroom" / when · location | No | ☑ |
 | 5 | **Show, rehearsal, or meeting moved** | All board members, minus the actor | Immediate | `EventsService.update` (diff on `startsAt` / `endsAt`) | "Bowery Ballroom was moved" / Now … (was …) | No | ☑ |
 | 6 | **Reminder due** | All board members | At `Reminder.remindAt` | `ReminderDueJob` (cron) | "Reminder: Load-in" / its first note, or the band's name | No | ☑ |
+| 6b | **"Remind me at" on a to-do** (`task-reminder-due`) | Only the person who set it | At `TaskReminder.remindAt` | `ReminderDueJob` (cron) | "Reminder: Mix notes" / Due Fri, Mar 14., or the band's name | No | ☑ |
 | 7 | **A member paid out of pocket** (`expense-owed`) | Board admins, minus the payer and whoever logged it | Immediate, when an expense becomes owed back (logged, or edited into someone's pocket) | `FinancesService.create` / `update` (`tellAdminsOwed`) | "Sam paid $50.00" / Paid for Van tire. | Yes (`PAYBACK`) | ☑ |
 | 8 | **You were paid back** (`expense-paid-back`) | The member who paid | Immediate; one alert for a pay-back-all | `FinancesService.payBack` / `payBackMember` (`markPaidBack`) | "You were paid back: Van tire ($50.00)" / Riley paid you back from the band fund. | Yes (`PAID_BACK`) | ☑ |
 
@@ -54,7 +55,7 @@ Push wording lives in each template's `push` block in
 [`apps/api/src/notifications/templates/index.ts`](../apps/api/src/notifications/templates/index.ts);
 the examples above use sample names. "In the Inbox" means the trigger also
 writes a `MentionNotification` row of that `InboxKind`, so it shows on the phone's
-Inbox tab until dismissed. The other five reach people only by push and email.
+Inbox tab until dismissed. The other six reach people only by push and email.
 
 Two further triggers were specified and then deliberately dropped — see
 [Considered and dropped](#considered-and-dropped).
@@ -104,12 +105,27 @@ The reminder's own state is read **at queue time**, not at send time: `done` and
 `archivedAt` are part of the job's `where`, and nothing re-reads the row before
 the mail goes out. Completing a reminder in the seconds between the two loops
 still sends — and after a failed send backs off, that gap can stretch to hours.
-The dispatcher is deliberately template-agnostic (one drain loop serves all eight
+The dispatcher is deliberately template-agnostic (one drain loop serves all nine
 triggers, knowing nothing about reminders), so closing this would mean giving
 templates a freshness hook. Not worth the concept for one trigger and a window
 this small; revisit if a second clock-driven trigger ever needs it.
 
-This is the only trigger that fires on a clock rather than on a mutation, and
+**6b — "Remind me at" on a to-do.** A personal alarm, set on the phone's
+to-do screen: one `TaskReminder` row per (task, person), written through
+`PUT /boards/:boardId/tasks/:taskId/reminder` (`{ remindAt }`, `null` clears it)
+and read back with `GET /boards/:boardId/tasks/reminders/mine`, which lists only
+the caller's upcoming ones. Any member can set one on any task, including one
+they can't edit, since nobody else sees it. The same job picks these up and
+pings only the person who set it, under the `REMINDERS` category, deep-linked
+to the task. It stays quiet if the task is done or archived by then, or if that
+person has left the band. Keyed
+`task-reminder:{taskId}:{remindAtMs}:{userId}`, so a new time notifies again.
+A fired reminder stays in the table; `/mine` simply stops returning it.
+
+The job runs **every minute** (it was every five), so a reminder lands within
+a minute of its time. Both queries are indexed range scans on `remindAt`.
+
+These are the only triggers that fire on a clock rather than on a mutation, and
 it fires at an *absolute* instant (`remindAt`), not a wall-clock hour — so
 unlike the two dropped triggers it needs no board-local hour selection and no
 DST reasoning. `Board.timezone` still decides how the time is *rendered*.

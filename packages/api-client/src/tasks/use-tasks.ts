@@ -8,6 +8,8 @@ import {
 import { notify } from "../client";
 import type {
   CreateTaskDto,
+  SetTaskReminderResult,
+  TaskReminderDto,
   UpdateTaskDto,
 } from "@artist/shared";
 import { apiFetch } from "../client";
@@ -189,4 +191,40 @@ export function useChecklist(boardId: string, taskId: string) {
     onError: showError,
   });
   return { add, update, remove };
+}
+
+/**
+ * The caller's own upcoming "Remind me at" times on this board, keyed by task.
+ * One request for the whole board, so a list can mark every to-do that has
+ * one without a call per row.
+ */
+export function useMyTaskReminders(boardId: string) {
+  return useQuery({
+    queryKey: ["task-reminders", boardId],
+    queryFn: () =>
+      apiFetch<TaskReminderDto[]>(`/boards/${boardId}/tasks/reminders/mine`),
+    select: (rows) => new Map(rows.map((r) => [r.taskId, r.remindAt])),
+    enabled: !!boardId,
+  });
+}
+
+/** Sets (an ISO instant) or clears (`null`) the caller's reminder on a task. */
+export function useSetTaskReminder(boardId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      taskId,
+      remindAt,
+    }: {
+      taskId: string;
+      remindAt: string | null;
+    }) =>
+      apiFetch<SetTaskReminderResult>(
+        `/boards/${boardId}/tasks/${taskId}/reminder`,
+        { method: "PUT", body: { remindAt } },
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["task-reminders", boardId] }),
+    onError: showError,
+  });
 }
