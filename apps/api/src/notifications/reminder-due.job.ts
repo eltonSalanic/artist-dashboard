@@ -11,7 +11,7 @@ import { parseAppEnv } from '@artist/shared';
 const MONITORED = parseAppEnv(process.env.APP_ENV) !== 'development';
 
 const REMINDER_MONITOR = {
-  schedule: { type: 'interval', value: 5, unit: 'minute' },
+  schedule: { type: 'interval', value: 1, unit: 'minute' },
   checkinMargin: 2,
   maxRuntime: 4,
   // One bad tick is noise; two in a row is a problem.
@@ -19,8 +19,12 @@ const REMINDER_MONITOR = {
   recoveryThreshold: 1,
 } as const;
 
-/** How often the job looks for reminders that have come due. */
-const EVERY_5_MINUTES = 5 * 60_000;
+/**
+ * How often the job looks for reminders that have come due. A minute, so a
+ * "Remind me at 3:00" lands at 3:00 and not at 3:04; the queries are two
+ * indexed range scans.
+ */
+const EVERY_MINUTE = 60_000;
 
 /**
  * How far back a due reminder still counts. Without it, a first deploy — or a
@@ -35,7 +39,9 @@ const BACKFILL_WINDOW_MS = 24 * 60 * 60_000;
  * is an absolute instant, so there is no board-local hour to select on and no
  * DST edge — the board's timezone only decides how the time is rendered.
  *
- * Reminders have no owner column, so the whole board is notified. Safe to run
+ * Reminders have no owner column, so the whole board is notified. A to-do's
+ * "Remind me at" (`TaskReminder`) is personal and goes only to whoever set
+ * it. Safe to run
  * on every instance: `queue()` writes through a unique `dedupeKey`, so a second
  * instance waking at the same moment adds nothing.
  */
@@ -48,7 +54,7 @@ export class ReminderDueJob {
     private readonly notifications: NotificationsService,
   ) {}
 
-  @Interval(EVERY_5_MINUTES)
+  @Interval(EVERY_MINUTE)
   async tick(): Promise<void> {
     try {
       // Own scope, so this job's breadcrumbs never leak into an HTTP error;
@@ -72,6 +78,10 @@ export class ReminderDueJob {
   }
 
   async run(now = new Date()): Promise<number> {
+    return (await this.boardReminders(now)) + (await this.taskReminders(now));
+  }
+
+  private async boardReminders(now: Date): Promise<number> {
     const due = await this.prisma.reminder.findMany({
       where: {
         done: false,
@@ -122,5 +132,60 @@ export class ReminderDueJob {
       queued += recipients.length;
     }
     return queued;
+  }
+
+  /**
+   * Personal to-do reminders. The task's state is read now, so a to-do that
+   * was finished or archived before its time stays quiet, and someone who has
+   * left the band is not pinged about its work.
+   */
+  private async taskReminders(now: Date): Promise<number> {
+    const due = await this.prisma.taskReminder.findMany({
+      where: {
+        remindAt: {
+          lte: now,
+          gte: new Date(now.getTime() - BACKFILL_WINDOW_MS),
+        },
+        task: { archivedAt: null, status: { isDone: false } },
+      },
+      select: {
+        userId: true,
+        remindAt: true,
+        task: {
+          select: {
+            id: true,
+            boardId: true,
+            title: true,
+            dueDate: true,
+            board: {
+              select: {
+                memberships: { select: { userId: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const inputs = due
+      .filter((row) =>
+        row.task.board.memberships.some((m) => m.userId === row.userId),
+      )
+      .map((row) => ({
+        boardId: row.task.boardId,
+        userId: row.userId,
+        category: 'REMINDERS' as const,
+        template: 'task-reminder-due',
+        dedupeKey: `task-reminder:${row.task.id}:${row.remindAt.getTime()}:${row.userId}`,
+        payload: {
+          taskId: row.task.id,
+          taskTitle: row.task.title,
+          dueDate: row.task.dueDate?.toISOString() ?? null,
+          remindAt: row.remindAt.toISOString(),
+        },
+      }));
+
+    await this.notifications.queue(this.prisma, inputs);
+    return inputs.length;
   }
 }

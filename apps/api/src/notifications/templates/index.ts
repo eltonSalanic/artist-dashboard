@@ -236,6 +236,34 @@ const reminderDue: TemplateRenderer = (payload, ctx) => {
   };
 };
 
+/** Trigger 6b — your own "Remind me at" on a to-do came due. */
+const taskReminderDue: TemplateRenderer = (payload, ctx) => {
+  const taskTitle = str(payload, 'taskTitle') || 'A to-do';
+  const dueDate = str(payload, 'dueDate');
+  const url = taskLink(ctx.webUrl, str(payload, 'taskId'));
+  const due = dueDate ? `Due ${formatDate(dueDate, ctx.timezone)}.` : '';
+
+  return {
+    subject: `Reminder: ${taskTitle}`,
+    html: renderLayout({
+      heading: 'Reminder',
+      bodyHtml: `<p style="margin:0">You asked to be reminded about <strong>${esc(taskTitle)}</strong>.</p>${
+        due ? `<p style="margin:12px 0 0;color:#6f6862">${esc(due)}</p>` : ''
+      }`,
+      cta: { label: 'Open the to-do', url },
+      boardName: ctx.boardName,
+      unsubscribeUrl: ctx.unsubscribeUrl,
+    }),
+    text: `You asked to be reminded about "${taskTitle}".${due ? ` ${due}` : ''}\n\nOpen it: ${url}\nTurn these off: ${ctx.unsubscribeUrl}`,
+    // Like a board reminder, it arrives at the time it names, so the body
+    // carries the due date if there is one and otherwise the band.
+    push: {
+      title: `Reminder: ${taskTitle}`,
+      body: due || ctx.boardName,
+    },
+  };
+};
+
 /** The Finances page; members are paid back there, on both web and phone. */
 const financesLink = (webUrl: string) => `${webUrl}/finances`;
 
@@ -306,6 +334,7 @@ export const templates: Record<string, TemplateRenderer> = {
   'event-created': eventCreated,
   'event-moved': eventMoved,
   'reminder-due': reminderDue,
+  'task-reminder-due': taskReminderDue,
   'expense-owed': expenseOwed,
   'expense-paid-back': expensePaidBack,
 };

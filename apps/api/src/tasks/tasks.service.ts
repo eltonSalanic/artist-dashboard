@@ -10,7 +10,9 @@ import type {
   CreateTaskDto,
   ReorderTaskDto,
   SetAssigneesDto,
+  SetTaskReminderDto,
   TaskQueryDto,
+  TaskReminderDto,
   UpdateChecklistItemDto,
   UpdateTaskDto,
 } from '@artist/shared';
@@ -404,6 +406,59 @@ export class TasksService {
         meta: { taskId: task.id, taskTitle: task.title },
       });
     }
+  }
+
+  /**
+   * The caller's own upcoming "Remind me at" times on this board. Past ones
+   * are left out: once a reminder has fired it is spent, and the app shows
+   * the field as empty again.
+   */
+  async myReminders(
+    boardId: string,
+    userId: string,
+    now = new Date(),
+  ): Promise<TaskReminderDto[]> {
+    const rows = await this.prisma.taskReminder.findMany({
+      where: { userId, remindAt: { gt: now }, task: { boardId } },
+      select: { taskId: true, remindAt: true },
+      orderBy: { remindAt: 'asc' },
+    });
+    return rows.map((row) => ({
+      taskId: row.taskId,
+      remindAt: row.remindAt.toISOString(),
+    }));
+  }
+
+  /**
+   * Sets or clears the caller's own reminder on a task. Any member may set one
+   * on any task, including one they can't edit: it changes nothing anyone
+   * else sees.
+   */
+  async setMyReminder(
+    boardId: string,
+    taskId: string,
+    userId: string,
+    dto: SetTaskReminderDto,
+  ): Promise<TaskReminderDto | null> {
+    const task = await this.prisma.task.findFirst({
+      where: { id: taskId, boardId },
+      select: { id: true },
+    });
+    if (!task) throw new NotFoundException('Task not found');
+
+    if (dto.remindAt === null) {
+      await this.prisma.taskReminder.deleteMany({ where: { taskId, userId } });
+      return null;
+    }
+
+    const remindAt = new Date(dto.remindAt);
+    const row = await this.prisma.taskReminder.upsert({
+      where: { taskId_userId: { taskId, userId } },
+      create: { taskId, userId, remindAt },
+      update: { remindAt },
+      select: { taskId: true, remindAt: true },
+    });
+    return { taskId: row.taskId, remindAt: row.remindAt.toISOString() };
   }
 
   async remove(boardId: string, taskId: string) {

@@ -82,6 +82,24 @@ describe('push copy', () => {
   });
 
   // It fires at the time it names; the band says which band it came from.
+  it('names the to-do on a "Remind me at", with its due date or the band', () => {
+    expect(
+      pushFor('task-reminder-due', {
+        taskId: 't1',
+        taskTitle: 'Send the rider',
+        remindAt: at,
+      }),
+    ).toEqual({ title: 'Reminder: Send the rider', body: 'Neon Harbor' });
+    expect(
+      pushFor('task-reminder-due', {
+        taskId: 't1',
+        taskTitle: 'Send the rider',
+        dueDate: '2026-09-12T12:00:00.000Z',
+        remindAt: at,
+      })?.body,
+    ).toMatch(/^Due /);
+  });
+
   it('gives a reminder its note, or the band when it has none', () => {
     expect(
       pushFor('reminder-due', {

@@ -33,6 +33,7 @@ model User {
   sentInvites            Invite[]                 @relation("InvitedBy")
   createdTasks           Task[]                   @relation("TaskCreatedBy")
   taskAssignees          TaskAssignee[]
+  taskReminders          TaskReminder[]
   layouts                UserLayout[]
   mobileLayouts          MobileLayout[]
   comments               Comment[]
@@ -198,6 +199,7 @@ model Task {
   comments       Comment[]
   attachments    Attachment[]
   links          ItemLink[]
+  reminders      TaskReminder[]
 
   @@index([boardId, sortOrder])
   @@index([parentTaskId])
@@ -296,6 +298,23 @@ model Reminder {
 
   @@index([boardId, remindAt])
   @@index([boardId, archivedAt])
+}
+
+/// "Remind me at" on a to-do: a personal alarm. One row per (task, person);
+/// only that person is pinged, by `ReminderDueJob`, and only while the task is
+/// open and unarchived. Rescheduling overwrites `remindAt`, which is part of
+/// the notification's dedupe key, so a new time notifies again.
+model TaskReminder {
+  taskId    String   @db.Uuid
+  userId    String   @db.Uuid
+  remindAt  DateTime
+  createdAt DateTime @default(now())
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, userId])
+  @@index([remindAt])
+  @@index([userId])
 }
 
 model TaskAssignee {

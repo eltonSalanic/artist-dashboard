@@ -1,10 +1,10 @@
-import { z } from 'zod';
-import { Priorities } from '../enums';
+import { z } from "zod";
+import { Priorities } from "../enums";
 
 export const createTaskSchema = z.object({
   title: z.string().trim().min(1).max(200),
   description: z.string().max(10_000).optional(),
-  priority: z.enum(Priorities).default('MEDIUM'),
+  priority: z.enum(Priorities).default("MEDIUM"),
   statusId: z.uuid().optional(),
   dueDate: z.iso.datetime().nullish(),
   parentTaskId: z.uuid().optional(),
@@ -34,15 +34,15 @@ export const taskQuerySchema = z.object({
   priority: z.enum(Priorities).optional(),
   goalId: z.uuid().optional(),
   eventId: z.uuid().optional(),
-  sort: z.enum(['order', 'dueDate', 'priority', 'createdAt']).default('order'),
+  sort: z.enum(["order", "dueDate", "priority", "createdAt"]).default("order"),
   /**
    * Include archived tasks. Used when listing the tasks of a goal or event
    * that is itself archived — there, the archived ones are the point.
    */
   includeArchived: z
-    .enum(['true', 'false'])
-    .default('false')
-    .transform((v) => v === 'true'),
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
 });
 export type TaskQueryDto = z.infer<typeof taskQuerySchema>;
 
@@ -69,3 +69,18 @@ export const updateChecklistItemSchema = z
   })
   .partial();
 export type UpdateChecklistItemDto = z.infer<typeof updateChecklistItemSchema>;
+
+/**
+ * "Remind me at" on a to-do. Personal: it belongs to whoever sets it, and only
+ * they are pinged. `null` clears it.
+ */
+export const setTaskReminderSchema = z.object({
+  remindAt: z.iso.datetime().nullable(),
+});
+export type SetTaskReminderDto = z.infer<typeof setTaskReminderSchema>;
+
+/** One of the caller's own upcoming to-do reminders. */
+export interface TaskReminderDto {
+  taskId: string;
+  remindAt: string;
+}

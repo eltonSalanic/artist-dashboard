@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Req,
 } from '@nestjs/common';
@@ -14,6 +15,7 @@ import {
   createTaskSchema,
   reorderTaskSchema,
   setAssigneesSchema,
+  setTaskReminderSchema,
   taskQuerySchema,
   updateChecklistItemSchema,
   updateTaskSchema,
@@ -21,6 +23,7 @@ import {
   type CreateTaskDto,
   type ReorderTaskDto,
   type SetAssigneesDto,
+  type SetTaskReminderDto,
   type TaskQueryDto,
   type UpdateChecklistItemDto,
   type UpdateTaskDto,
@@ -45,6 +48,15 @@ export class TasksController {
     @Query(new ZodValidationPipe(taskQuerySchema)) query: TaskQueryDto,
   ) {
     return this.tasks.list(boardId, query);
+  }
+
+  /** The caller's own upcoming "Remind me at" times on this board. */
+  @Get('reminders/mine')
+  myReminders(
+    @Param('boardId') boardId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.tasks.myReminders(boardId, user.userId);
   }
 
   @Get(':taskId')
@@ -104,6 +116,17 @@ export class TasksController {
     @Body(new ZodValidationPipe(setAssigneesSchema)) dto: SetAssigneesDto,
   ) {
     return this.tasks.setAssignees(boardId, taskId, user.userId, dto);
+  }
+
+  /** Sets or clears the caller's own "Remind me at" on this task. */
+  @Put(':taskId/reminder')
+  setMyReminder(
+    @Param('boardId') boardId: string,
+    @Param('taskId') taskId: string,
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(setTaskReminderSchema)) dto: SetTaskReminderDto,
+  ) {
+    return this.tasks.setMyReminder(boardId, taskId, user.userId, dto);
   }
 
   @Post(':taskId/checklist')
