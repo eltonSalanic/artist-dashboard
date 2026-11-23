@@ -1,15 +1,20 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { View } from 'react-native';
 import { router } from 'expo-router';
 import { EventTypes, type EventType } from '@artist/shared';
 import {
   useCreateEvent,
+  useMyEventReminders,
+  useSetEventReminder,
   useDeleteEvent,
   useEvent,
   usePermissions,
   useUpdateEvent,
   type EventDto,
 } from '@artist/api-client';
+import { PosterText } from '@/components/poster-text';
+import { MY_REMINDER_HINT, PAST_REMINDER_ERROR } from '@/features/reminders/my-reminder-section';
+import { useThemeColors } from '@/theme';
 import { FormGate } from './form-gate';
 import { FormScreen } from './form-screen';
 import { useRequiredFields } from './required-fields';
@@ -74,6 +79,8 @@ function EventFields({
   const create = useCreateEvent(boardId);
   const update = useUpdateEvent(boardId);
   const remove = useDeleteEvent(boardId);
+  const myReminders = useMyEventReminders(boardId);
+  const setReminder = useSetEventReminder(boardId);
 
   const initial = {
     type: event?.type ?? initialType ?? ('SHOW' as EventType),
@@ -88,13 +95,27 @@ function EventFields({
   const [startsAt, setStartsAt] = useState<Date | null>(initial.startsAt);
   const [endsAt, setEndsAt] = useState<Date | null>(initial.endsAt);
 
+  // "Remind me at": the editor's own reminder, not part of the event. Saved
+  // alongside it, once the event exists to hang it on.
+  const savedReminder = event ? (myReminders.data?.get(event.id) ?? null) : null;
+  const initialReminder = savedReminder ? new Date(savedReminder) : null;
+  const [remindAt, setRemindAt] = useState<Date | null>(initialReminder);
+  const touchedReminder = useRef(false);
+  // On edit the list can land after the form opened.
+  useEffect(() => {
+    if (!touchedReminder.current) setRemindAt(savedReminder ? new Date(savedReminder) : null);
+  }, [savedReminder]);
+  // Checked when picked (a clock read can't happen during render).
+  const [reminderInPast, setReminderInPast] = useState(false);
+
   const iso = (d: Date | null) => d?.toISOString() ?? null;
   const dirty =
     type !== initial.type ||
     title !== initial.title ||
     location !== initial.location ||
     iso(startsAt) !== iso(initial.startsAt) ||
-    iso(endsAt) !== iso(initial.endsAt);
+    iso(endsAt) !== iso(initial.endsAt) ||
+    iso(remindAt) !== iso(initialReminder);
   // The API refuses this too; saying so here keeps the person on the form.
   const endsBeforeStart = !!startsAt && !!endsAt && endsAt < startsAt;
   const label = TYPE_LABEL[type].toLowerCase();
@@ -108,14 +129,16 @@ function EventFields({
 
   const save = async () => {
     if (!startsAt) return;
+    let eventId = event?.id;
     if (!event) {
-      await create.mutateAsync({
+      const created = await create.mutateAsync({
         type,
         title: title.trim(),
         location: location.trim() || undefined,
         startsAt: startsAt.toISOString(),
         endsAt: iso(endsAt),
       });
+      eventId = created.id;
     } else {
       const dto = {
         ...(type !== initial.type && { type }),
@@ -126,20 +149,24 @@ function EventFields({
         }),
         ...(iso(endsAt) !== iso(initial.endsAt) && { endsAt: iso(endsAt) }),
       };
-      await update.mutateAsync({ eventId: event.id, dto });
+      if (Object.keys(dto).length > 0) await update.mutateAsync({ eventId: event.id, dto });
+    }
+    if (eventId && iso(remindAt) !== iso(initialReminder)) {
+      await setReminder.mutateAsync({ eventId, remindAt: iso(remindAt) });
     }
   };
 
   // Follows the type chips, so switching a show to a rehearsal repaints the
   // block in Next Rehearsals' colour before it is saved.
   const ink = useWidgetInk(boardId, EVENT_WIDGET[type]);
+  const colors = useThemeColors();
 
   return (
     <FormScreen
       title={event ? `Edit ${label}` : `New ${label}`}
       dirty={dirty}
-      canSave={!endsBeforeStart && (dirty || !event)}
-      saving={create.isPending || update.isPending}
+      canSave={!endsBeforeStart && !reminderInPast && (dirty || !event)}
+      saving={create.isPending || update.isPending || setReminder.isPending}
       onSave={save}
       postered
       required={required}
@@ -193,7 +220,22 @@ function EventFields({
           onChangeText={setLocation}
           maxLength={300}
         />
+        <DateTile
+          ink={ink}
+          label="Remind me at"
+          mode="datetime"
+          value={remindAt}
+          onChange={(next) => {
+            touchedReminder.current = true;
+            setRemindAt(next);
+            setReminderInPast(!!next && next.getTime() <= Date.now());
+          }}
+          error={reminderInPast ? PAST_REMINDER_ERROR : null}
+        />
       </FactGrid>
+      <PosterText variant="cardMeta" color={colors.mutedForeground}>
+        {MY_REMINDER_HINT}
+      </PosterText>
 
       {event && (
         <ItemActions

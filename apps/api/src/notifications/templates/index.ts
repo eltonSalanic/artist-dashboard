@@ -121,6 +121,17 @@ const taskReminderDue: TemplateRenderer = (payload, ctx) => {
   };
 };
 
+/** Trigger 6c — your own "Remind me at" on a show, rehearsal or meeting. */
+const eventReminderDue: TemplateRenderer = (payload, ctx) => {
+  const title = str(payload, 'title') || 'Untitled';
+  const location = str(payload, 'location');
+  const when = formatDateTime(str(payload, 'startsAt'), ctx.timezone);
+  return {
+    title: `Reminder: ${title}`,
+    body: location ? `${when} · ${location}` : when,
+  };
+};
+
 /** Trigger 7 — to admins: a member paid for an expense out of pocket. */
 const expenseOwed: TemplateRenderer = (payload) => {
   const actorName = str(payload, 'actorName') || 'A bandmate';
@@ -153,6 +164,7 @@ export const templates: Record<string, TemplateRenderer> = {
   'event-moved': eventMoved,
   'reminder-due': reminderDue,
   'task-reminder-due': taskReminderDue,
+  'event-reminder-due': eventReminderDue,
   'expense-owed': expenseOwed,
   'expense-paid-back': expensePaidBack,
 };

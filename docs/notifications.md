@@ -1,6 +1,6 @@
 # Notifications
 
-> **Status:** push only, live. All nine triggers below reach the phone, with a
+> **Status:** push only, live. All ten triggers below reach the phone, with a
 > mute setting per category per band. **Notification emails were removed on
 > 2026-11-23** to keep the product on the phone app: no notification sends an
 > email any more, and the unsubscribe link and page went with them. Email is
@@ -49,6 +49,7 @@ These are the rules the trigger table follows. New triggers should too.
 | 5 | **Show, rehearsal, or meeting moved** | All board members, minus the actor | Immediate | `EventsService.update` (diff on `startsAt` / `endsAt`) | "Bowery Ballroom was moved" / Now … (was …) | No | ☑ |
 | 6 | **Reminder due** | All board members | At `Reminder.remindAt` | `ReminderDueJob` (cron) | "Reminder: Load-in" / its first note, or the band's name | No | ☑ |
 | 6b | **"Remind me at" on a to-do** (`task-reminder-due`) | Only the person who set it | At `TaskReminder.remindAt` | `ReminderDueJob` (cron) | "Reminder: Mix notes" / Due Fri, Mar 14., or the band's name | No | ☑ |
+| 6c | **"Remind me at" on a show, rehearsal or meeting** (`event-reminder-due`) | Only the person who set it | At `EventReminder.remindAt` | `ReminderDueJob` (cron) | "Reminder: Bowery Ballroom" / when · location | No | ☑ |
 | 7 | **A member paid out of pocket** (`expense-owed`) | Board admins, minus the payer and whoever logged it | Immediate, when an expense becomes owed back (logged, or edited into someone's pocket) | `FinancesService.create` / `update` (`tellAdminsOwed`) | "Sam paid $50.00" / Paid for Van tire. | Yes (`PAYBACK`) | ☑ |
 | 8 | **You were paid back** (`expense-paid-back`) | The member who paid | Immediate; one alert for a pay-back-all | `FinancesService.payBack` / `payBackMember` (`markPaidBack`) | "You were paid back: Van tire ($50.00)" / Riley paid you back from the band fund. | Yes (`PAID_BACK`) | ☑ |
 
@@ -56,7 +57,7 @@ Push wording lives in each template's `push` block in
 [`apps/api/src/notifications/templates/index.ts`](../apps/api/src/notifications/templates/index.ts);
 the examples above use sample names. "In the Inbox" means the trigger also
 writes a `MentionNotification` row of that `InboxKind`, so it shows on the phone's
-Inbox tab until dismissed. The other six reach people only by push.
+Inbox tab until dismissed. The other seven reach people only by push.
 
 Two further triggers were specified and then deliberately dropped — see
 [Considered and dropped](#considered-and-dropped).
@@ -106,7 +107,7 @@ The reminder's own state is read **at queue time**, not at send time: `done` and
 `archivedAt` are part of the job's `where`, and nothing re-reads the row before
 the push goes out. Completing a reminder in the seconds between the two loops
 still sends — and after a failed send backs off, that gap can stretch to hours.
-The dispatcher is deliberately template-agnostic (one drain loop serves all nine
+The dispatcher is deliberately template-agnostic (one drain loop serves all ten
 triggers, knowing nothing about reminders), so closing this would mean giving
 templates a freshness hook. Not worth the concept for one trigger and a window
 this small; revisit if a second clock-driven trigger ever needs it.
@@ -122,6 +123,15 @@ to the task. It stays quiet if the task is done or archived by then, or if that
 person has left the band. Keyed
 `task-reminder:{taskId}:{remindAtMs}:{userId}`, so a new time notifies again.
 A fired reminder stays in the table; `/mine` simply stops returning it.
+
+**6c — "Remind me at" on an event.** The same thing for shows, rehearsals and
+meetings: one `EventReminder` row per (event, person), set from the event form
+(saved alongside the event, so it can be picked while creating one) or from the
+event screen, through `PUT /boards/:boardId/events/:eventId/reminder`, and read
+back with `GET /boards/:boardId/events/reminders/mine`. Any member can set one
+on any event, though only admins edit events. Only the person who set it is
+pinged, deep-linked to the event; nothing is sent for an archived event or to
+someone who has left. Keyed `event-reminder:{eventId}:{remindAtMs}:{userId}`.
 
 The job runs **every minute** (it was every five), so a reminder lands within
 a minute of its time. Both queries are indexed range scans on `remindAt`.
@@ -263,7 +273,7 @@ quiet in the other. Categories are coarser than triggers on purpose:
 | `mentions` | 1 |
 | `assignments` | 2, 3 |
 | `schedule` | 4, 5 |
-| `reminders` | 6 |
+| `reminders` | 6, 6b, 6c |
 | `approvals` (shown as "Paybacks") | 7, 8 |
 
 All default to on. They are set in the band's Settings on the phone (and on

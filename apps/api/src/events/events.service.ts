@@ -11,6 +11,9 @@ import {
   type ChangeShowStatusDto,
   type CreateEventDto,
   type EventQueryDto,
+  type EventReminderDto,
+  type SetEventReminderDto,
+  type SetEventReminderResult,
   type EventType,
   type ShowStatusCategory,
   type UpdateEventDto,
@@ -271,6 +274,60 @@ export class EventsService {
    * With `cascadeTasks`, the event's tasks are deleted with it (attachments and
    * all). Without it they survive and `Task.eventId` is nulled by the database.
    */
+  /**
+   * The caller's own upcoming "Remind me at" times on this board's events.
+   * Past ones are left out: once fired, a reminder is spent.
+   */
+  async myReminders(
+    boardId: string,
+    userId: string,
+    now = new Date(),
+  ): Promise<EventReminderDto[]> {
+    const rows = await this.prisma.eventReminder.findMany({
+      where: { userId, remindAt: { gt: now }, event: { boardId } },
+      select: { eventId: true, remindAt: true },
+      orderBy: { remindAt: 'asc' },
+    });
+    return rows.map((row) => ({
+      eventId: row.eventId,
+      remindAt: row.remindAt.toISOString(),
+    }));
+  }
+
+  /**
+   * Sets or clears the caller's own reminder on an event. Any member may set
+   * one, though only admins edit events: it changes nothing anyone else sees.
+   */
+  async setMyReminder(
+    boardId: string,
+    eventId: string,
+    userId: string,
+    dto: SetEventReminderDto,
+  ): Promise<SetEventReminderResult> {
+    const event = await this.prisma.event.findFirst({
+      where: { id: eventId, boardId },
+      select: { id: true },
+    });
+    if (!event) throw new NotFoundException('Event not found');
+
+    if (dto.remindAt === null) {
+      await this.prisma.eventReminder.deleteMany({
+        where: { eventId, userId },
+      });
+      // An object rather than `null`: Nest sends a null as an empty body,
+      // which the client can't parse as JSON.
+      return { eventId, remindAt: null };
+    }
+
+    const remindAt = new Date(dto.remindAt);
+    await this.prisma.eventReminder.upsert({
+      where: { eventId_userId: { eventId, userId } },
+      create: { eventId, userId, remindAt },
+      update: { remindAt },
+    });
+    return { eventId, remindAt: remindAt.toISOString() };
+  }
+
   async remove(boardId: string, eventId: string, cascadeTasks = false) {
     const event = await this.prisma.event.findFirst({
       where: { id: eventId, boardId },

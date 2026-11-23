@@ -49,3 +49,24 @@ export const eventQuerySchema = z.object({
     .optional(),
 });
 export type EventQueryDto = z.infer<typeof eventQuerySchema>;
+
+/**
+ * "Remind me at" on a show, rehearsal or meeting. Personal, like a to-do's:
+ * only whoever sets it is pinged. `null` clears it.
+ */
+export const setEventReminderSchema = z.object({
+  remindAt: z.iso.datetime().nullable(),
+});
+export type SetEventReminderDto = z.infer<typeof setEventReminderSchema>;
+
+/** One of the caller's own upcoming event reminders. */
+export interface EventReminderDto {
+  eventId: string;
+  remindAt: string;
+}
+
+/** What setting or clearing one answers: the time, or `null` once cleared. */
+export interface SetEventReminderResult {
+  eventId: string;
+  remindAt: string | null;
+}

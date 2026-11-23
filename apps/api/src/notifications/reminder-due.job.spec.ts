@@ -28,14 +28,31 @@ const taskReminder = (overrides: Partial<Record<string, unknown>> = {}) => ({
   ...overrides,
 });
 
+const eventReminder = (overrides: Partial<Record<string, unknown>> = {}) => ({
+  userId: 'u1',
+  remindAt: new Date('2026-09-05T17:59:00.000Z'),
+  event: {
+    id: 'e1',
+    boardId: 'b1',
+    type: 'SHOW',
+    title: 'Bowery Ballroom',
+    location: 'NYC',
+    startsAt: new Date('2026-09-06T03:00:00.000Z'),
+    board: { memberships: [{ userId: 'u1' }, { userId: 'u2' }] },
+  },
+  ...overrides,
+});
+
 function setup(
   rows: ReturnType<typeof reminder>[],
   members = ['u1', 'u2'],
   taskRows: ReturnType<typeof taskReminder>[] = [],
+  eventRows: ReturnType<typeof eventReminder>[] = [],
 ) {
   const prisma = {
     reminder: { findMany: jest.fn().mockResolvedValue(rows) },
     taskReminder: { findMany: jest.fn().mockResolvedValue(taskRows) },
+    eventReminder: { findMany: jest.fn().mockResolvedValue(eventRows) },
     membership: {
       findMany: jest
         .fn()
@@ -202,5 +219,48 @@ describe('ReminderDueJob — "Remind me at" on a to-do', () => {
 
     const keys = new Set(queuedRows(prisma).map((r) => r.dedupeKey));
     expect(keys.size).toBe(2);
+  });
+});
+
+describe('ReminderDueJob — "Remind me at" on an event', () => {
+  it('pings only the person who set it, deep-linked to the event', async () => {
+    const { job, prisma } = setup([], ['u1', 'u2'], [], [eventReminder()]);
+
+    await expect(job.run(NOW)).resolves.toBe(1);
+    const [args] = prisma.notificationDelivery.createMany.mock.calls[0] as [
+      {
+        data: {
+          userId: string;
+          template: string;
+          payload: { eventId: string };
+        }[];
+      },
+    ];
+    expect(args.data.map((r) => r.userId)).toEqual(['u1']);
+    expect(args.data[0].template).toBe('event-reminder-due');
+    expect(args.data[0].payload.eventId).toBe('e1');
+  });
+
+  it('selects only due reminders on unarchived events', async () => {
+    const { job, prisma } = setup([], ['u1'], [], []);
+    await job.run(NOW);
+
+    const [args] = prisma.eventReminder.findMany.mock.calls[0] as [
+      { where: { remindAt: { lte: Date }; event: { archivedAt: null } } },
+    ];
+    expect(args.where.remindAt.lte).toEqual(NOW);
+    expect(args.where.event.archivedAt).toBeNull();
+  });
+
+  it('skips someone who has left the band since setting it', async () => {
+    const { job, prisma } = setup(
+      [],
+      ['u1'],
+      [],
+      [eventReminder({ userId: 'gone' })],
+    );
+
+    await expect(job.run(NOW)).resolves.toBe(0);
+    expect(prisma.notificationDelivery.createMany).not.toHaveBeenCalled();
   });
 });

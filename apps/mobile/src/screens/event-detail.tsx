@@ -19,6 +19,7 @@ import { daysAway, timeOfDay } from '@/features/board/format';
 import { EVENT_WIDGET, useWidgetInk } from '@/features/board/spoke-header';
 import { ItemLinksSection } from '@/features/item-links/item-links-section';
 import { ItemNotesSection } from '@/features/item-notes/item-notes-section';
+import { EventReminderSection } from '@/features/reminders/event-reminder-section';
 import { LinkedTasks } from '@/features/links/linked-tasks';
 import { ShowMoney } from '@/features/board/show-money';
 import { showStatusLabel } from '@/features/board/show-status';
@@ -208,6 +209,11 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
                 accessibilityHint="Opens Maps"
               />
             ) : null}
+            {!e.archivedAt && (
+              <FactTile ink={ink} wide label="Remind me at" value="">
+                <EventReminderSection boardId={boardId} eventId={e.id} bare />
+              </FactTile>
+            )}
           </FactGrid>
 
           <SectionCards>
