@@ -5,7 +5,9 @@ import { notify } from "../client";
 import type {
   ChangeShowStatusDto,
   CreateEventDto,
+  EventReminderDto,
   EventType,
+  SetEventReminderResult,
   UpdateEventDto,
 } from "@artist/shared";
 import { apiFetch } from "../client";
@@ -144,6 +146,41 @@ export function useChangeShowStatus(boardId: string) {
         invalidate(),
         queryClient.invalidateQueries({ queryKey: ["activity", boardId] }),
       ]),
+    onError: showError,
+  });
+}
+
+/**
+ * The caller's own upcoming "Remind me at" times on this board's events,
+ * keyed by event. One request for the whole board.
+ */
+export function useMyEventReminders(boardId: string) {
+  return useQuery({
+    queryKey: ["event-reminders", boardId],
+    queryFn: () =>
+      apiFetch<EventReminderDto[]>(`/boards/${boardId}/events/reminders/mine`),
+    select: (rows) => new Map(rows.map((r) => [r.eventId, r.remindAt])),
+    enabled: !!boardId,
+  });
+}
+
+/** Sets (an ISO instant) or clears (`null`) the caller's reminder on an event. */
+export function useSetEventReminder(boardId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      eventId,
+      remindAt,
+    }: {
+      eventId: string;
+      remindAt: string | null;
+    }) =>
+      apiFetch<SetEventReminderResult>(
+        `/boards/${boardId}/events/${eventId}/reminder`,
+        { method: "PUT", body: { remindAt } },
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["event-reminders", boardId] }),
     onError: showError,
   });
 }

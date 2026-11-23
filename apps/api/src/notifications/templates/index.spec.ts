@@ -98,6 +98,26 @@ describe('push copy', () => {
     ).toMatch(/^Due /);
   });
 
+  it('gives an event reminder its time and place', () => {
+    expect(
+      pushFor('event-reminder-due', {
+        eventId: 'e1',
+        title: 'Bowery Ballroom',
+        location: 'NYC',
+        startsAt: at,
+        remindAt: at,
+      }),
+    ).toMatchObject({ title: 'Reminder: Bowery Ballroom' });
+    expect(
+      pushFor('event-reminder-due', {
+        eventId: 'e1',
+        title: 'Bowery Ballroom',
+        location: 'NYC',
+        startsAt: at,
+      })?.body,
+    ).toMatch(/· NYC$/);
+  });
+
   it('gives a reminder its note, or the band when it has none', () => {
     expect(
       pushFor('reminder-due', {

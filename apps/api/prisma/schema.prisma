@@ -34,6 +34,7 @@ model User {
   createdTasks           Task[]                   @relation("TaskCreatedBy")
   taskAssignees          TaskAssignee[]
   taskReminders          TaskReminder[]
+  eventReminders         EventReminder[]
   layouts                UserLayout[]
   mobileLayouts          MobileLayout[]
   comments               Comment[]
@@ -267,6 +268,7 @@ model Event {
   notes          Note[]
   financeEntries FinanceEntry[]
   links          ItemLink[]
+  reminders      EventReminder[]
 
   @@index([boardId, startsAt])
   @@index([boardId, archivedAt])
@@ -313,6 +315,22 @@ model TaskReminder {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([taskId, userId])
+  @@index([remindAt])
+  @@index([userId])
+}
+
+/// "Remind me at" on a show, rehearsal or meeting: the event twin of
+/// `TaskReminder`. Personal; only that person is pinged, while the event is
+/// unarchived.
+model EventReminder {
+  eventId   String   @db.Uuid
+  userId    String   @db.Uuid
+  remindAt  DateTime
+  createdAt DateTime @default(now())
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, userId])
   @@index([remindAt])
   @@index([userId])
 }

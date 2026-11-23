@@ -56,6 +56,11 @@ describe('EventsService notifications', () => {
     financeEntry: { aggregate: jest.fn() },
     membership: { findMany: jest.fn() },
     notificationDelivery: { createMany: jest.fn() },
+    eventReminder: {
+      findMany: jest.fn().mockResolvedValue([]),
+      upsert: jest.fn(),
+      deleteMany: jest.fn(),
+    },
     $transaction: jest.fn(),
   };
   prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
@@ -406,6 +411,58 @@ describe('EventsService notifications', () => {
           'ADMIN',
         ),
       ).rejects.toThrow('Only shows have a status');
+    });
+  });
+
+  describe('"Remind me at"', () => {
+    const at = '2026-12-01T17:00:00.000Z';
+
+    it("upserts the caller's own reminder, keyed by event and person", async () => {
+      prisma.event.findFirst.mockResolvedValue({ id: 'e1' });
+
+      await expect(
+        service.setMyReminder('b1', 'e1', 'u1', { remindAt: at }),
+      ).resolves.toEqual({ eventId: 'e1', remindAt: at });
+      expect(prisma.eventReminder.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { eventId_userId: { eventId: 'e1', userId: 'u1' } },
+          update: { remindAt: new Date(at) },
+        }),
+      );
+    });
+
+    it("clears it with null, touching only the caller's row", async () => {
+      prisma.event.findFirst.mockResolvedValue({ id: 'e1' });
+
+      await expect(
+        service.setMyReminder('b1', 'e1', 'u1', { remindAt: null }),
+      ).resolves.toEqual({ eventId: 'e1', remindAt: null });
+      expect(prisma.eventReminder.deleteMany).toHaveBeenCalledWith({
+        where: { eventId: 'e1', userId: 'u1' },
+      });
+    });
+
+    it('404s for an event on another board', async () => {
+      prisma.event.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.setMyReminder('b1', 'elsewhere', 'u1', { remindAt: at }),
+      ).rejects.toThrow('Event not found');
+    });
+
+    it("lists only the caller's upcoming ones on this board", async () => {
+      const now = new Date('2026-11-23T12:00:00.000Z');
+      await service.myReminders('b1', 'u1', now);
+
+      expect(prisma.eventReminder.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            userId: 'u1',
+            remindAt: { gt: now },
+            event: { boardId: 'b1' },
+          },
+        }),
+      );
     });
   });
 });

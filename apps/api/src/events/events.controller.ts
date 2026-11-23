@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Req,
 } from '@nestjs/common';
@@ -14,12 +15,14 @@ import {
   changeShowStatusSchema,
   createEventSchema,
   eventQuerySchema,
+  setEventReminderSchema,
   updateEventSchema,
   type BoardRole,
   type CascadeQueryDto,
   type ChangeShowStatusDto,
   type CreateEventDto,
   type EventQueryDto,
+  type SetEventReminderDto,
   type UpdateEventDto,
 } from '@artist/shared';
 import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
@@ -42,6 +45,15 @@ export class EventsController {
     @Query(new ZodValidationPipe(eventQuerySchema)) query: EventQueryDto,
   ) {
     return this.events.list(boardId, query);
+  }
+
+  /** The caller's own upcoming "Remind me at" times on this board's events. */
+  @Get('reminders/mine')
+  myReminders(
+    @Param('boardId') boardId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.events.myReminders(boardId, user.userId);
   }
 
   @Get(':eventId')
@@ -90,6 +102,18 @@ export class EventsController {
       user.userId,
       req.membership.role,
     );
+  }
+
+  /** Sets or clears the caller's own "Remind me at" on this event. */
+  @Put(':eventId/reminder')
+  setMyReminder(
+    @Param('boardId') boardId: string,
+    @Param('eventId') eventId: string,
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(setEventReminderSchema))
+    dto: SetEventReminderDto,
+  ) {
+    return this.events.setMyReminder(boardId, eventId, user.userId, dto);
   }
 
   @Delete(':eventId')

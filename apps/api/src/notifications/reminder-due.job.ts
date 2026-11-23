@@ -78,7 +78,11 @@ export class ReminderDueJob {
   }
 
   async run(now = new Date()): Promise<number> {
-    return (await this.boardReminders(now)) + (await this.taskReminders(now));
+    return (
+      (await this.boardReminders(now)) +
+      (await this.taskReminders(now)) +
+      (await this.eventReminders(now))
+    );
   }
 
   private async boardReminders(now: Date): Promise<number> {
@@ -181,6 +185,60 @@ export class ReminderDueJob {
           taskId: row.task.id,
           taskTitle: row.task.title,
           dueDate: row.task.dueDate?.toISOString() ?? null,
+          remindAt: row.remindAt.toISOString(),
+        },
+      }));
+
+    await this.notifications.queue(this.prisma, inputs);
+    return inputs.length;
+  }
+
+  /**
+   * Personal event reminders, the event twin of `taskReminders`: only the
+   * person who set it, and not for an archived event or after they left.
+   */
+  private async eventReminders(now: Date): Promise<number> {
+    const due = await this.prisma.eventReminder.findMany({
+      where: {
+        remindAt: {
+          lte: now,
+          gte: new Date(now.getTime() - BACKFILL_WINDOW_MS),
+        },
+        event: { archivedAt: null },
+      },
+      select: {
+        userId: true,
+        remindAt: true,
+        event: {
+          select: {
+            id: true,
+            boardId: true,
+            type: true,
+            title: true,
+            location: true,
+            startsAt: true,
+            board: { select: { memberships: { select: { userId: true } } } },
+          },
+        },
+      },
+    });
+
+    const inputs = due
+      .filter((row) =>
+        row.event.board.memberships.some((m) => m.userId === row.userId),
+      )
+      .map((row) => ({
+        boardId: row.event.boardId,
+        userId: row.userId,
+        category: 'REMINDERS' as const,
+        template: 'event-reminder-due',
+        dedupeKey: `event-reminder:${row.event.id}:${row.remindAt.getTime()}:${row.userId}`,
+        payload: {
+          eventId: row.event.id,
+          type: row.event.type,
+          title: row.event.title,
+          location: row.event.location,
+          startsAt: row.event.startsAt.toISOString(),
           remindAt: row.remindAt.toISOString(),
         },
       }));
