@@ -181,6 +181,7 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
                 value={status.label}
                 lead={<Dot color={e.showStatus.color} size={11} />}
                 onPress={openStatus}
+                picker
                 accessibilityHint="Changes the show's status"
               />
             ) : null}

@@ -96,10 +96,8 @@ export function TaskDetailScreen({
       ? [
           {
             key: 'status',
-            label: t.status.isDone ? 'Reopen' : 'Status',
-            icon: t.status.isDone
-              ? { sf: 'arrow.uturn.backward', md: 'undo' }
-              : { sf: 'checkmark.circle', md: 'check-circle-outline' },
+            label: 'Status',
+            icon: { sf: 'circle.dashed', md: 'donut-large' },
             accessibilityLabel: 'Change status',
             accessibilityHint: 'Opens the status list',
             onPress: openStatus,
@@ -191,6 +189,7 @@ export function TaskDetailScreen({
             value={t.status.name}
             lead={<Dot color={t.status.color} size={11} />}
             onPress={openStatus}
+            picker
             accessibilityHint="Changes the status"
           />
           <FactTile
@@ -204,7 +203,11 @@ export function TaskDetailScreen({
           />
           <FactTile
             ink={ink}
-            icon={{ sf: 'flag', md: 'outlined-flag' }}
+            icon={
+              t.priority === 'HIGH'
+                ? { sf: 'flag.fill', md: 'flag' }
+                : { sf: 'flag', md: 'outlined-flag' }
+            }
             label="Priority"
             value={PRIORITY[t.priority]}
           />

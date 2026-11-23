@@ -12,6 +12,11 @@ import { PosterText } from './poster-text';
  */
 const SectionCardContext = createContext(false);
 
+/** Inside a card-drawn section: a row there reaches into the card's padding. */
+export function useInSectionCard(): boolean {
+  return use(SectionCardContext);
+}
+
 export function SectionCards({ children }: { children: ReactNode }) {
   return <SectionCardContext.Provider value>{children}</SectionCardContext.Provider>;
 }

@@ -120,6 +120,8 @@ type TileProps = {
   /** Both columns. A lone tile at the end of a row takes both anyway. */
   wide?: boolean;
   onPress?: () => void;
+  /** The press opens a choice (a sheet), not a place: an up-down chevron. */
+  picker?: boolean;
   accessibilityHint?: string;
   /** For a tile that holds a control instead of a value (the reminder picker). */
   children?: ReactNode;
@@ -140,6 +142,7 @@ export function FactTile({
   empty = false,
   alert = false,
   onPress,
+  picker = false,
   accessibilityHint,
   children,
 }: TileProps) {
@@ -174,7 +177,11 @@ export function FactTile({
         </PosterText>
         {onPress && (
           <Icon
-            name={{ sf: 'chevron.right', md: 'chevron-right' }}
+            name={
+              picker
+                ? { sf: 'chevron.up.chevron.down', md: 'unfold-more' }
+                : { sf: 'chevron.right', md: 'chevron-right' }
+            }
             size={12}
             color={colors.mutedForeground}
           />

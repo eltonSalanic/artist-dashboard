@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, View, type AccessibilityActionInfo } from 'react-native';
 import { radius, spacing, useTokens } from '@/theme';
 import { PosterText } from './poster-text';
+import { useInSectionCard } from './section';
 
 /**
  * A list row: something small on the left, a title, a quieter line under it,
@@ -41,6 +42,10 @@ export function Row({
   onAccessibilityAction?: (actionName: string) => void;
 }) {
   const tokens = useTokens();
+  // In a card the row's own inset would sit inside the card's padding, so its
+  // text would start a step in from the card's caption. Pulled out by that
+  // inset, the text lines up and the press highlight reaches the card's edge.
+  const inCard = useInSectionCard();
 
   const body = (
     <>
@@ -83,6 +88,7 @@ export function Row({
     // 44pt is the smallest comfortable touch target; rows grow past it when
     // the text does, which is what lets Dynamic Type work here.
     minHeight: 48,
+    marginHorizontal: inCard ? -spacing.sm : 0,
   };
 
   if (!onPress && !onLongPress) return <View style={layout}>{body}</View>;
