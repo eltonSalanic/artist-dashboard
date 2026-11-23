@@ -14,14 +14,14 @@ import {
   useUpdateGoal,
   type GoalDto,
 } from '@artist/api-client';
-import { ChoiceChips } from '@/components/choice-chips';
-import { DateField } from '@/components/date-field';
 import { FormGate } from './form-gate';
 import { FormScreen } from './form-screen';
 import { useRequiredFields } from './required-fields';
 import type { TextInput } from '@/components/text-input';
 import { useWidgetInk } from '@/features/board/spoke-header';
 import { FormPoster } from './form-poster';
+import { ChoiceTile, DateTile } from './form-tiles';
+import { FactGrid } from '@/features/board/detail-tiles';
 import { ItemActions } from './item-actions';
 
 // Web's labels (`goalPeriodLabel`), so a goal reads the same on both.
@@ -122,13 +122,23 @@ function GoalFields({ boardId, goal }: { boardId: string; goal: GoalDto | null }
         error={required.error('title')}
         maxLength={200}
       />
-      <ChoiceChips
-        label="Period"
-        choices={GoalPeriods.map((p) => ({ value: p, label: PERIOD_LABEL[p] }))}
-        value={period}
-        onChange={setPeriod}
-      />
-      <DateField label="Target date" value={due} onChange={setDue} />
+      <FactGrid>
+        <ChoiceTile
+          ink={ink}
+          icon={{ sf: 'repeat', md: 'repeat' }}
+          label="Period"
+          choices={GoalPeriods.map((p) => ({ value: p, label: PERIOD_LABEL[p] }))}
+          value={period}
+          onChange={setPeriod}
+        />
+        <DateTile
+          ink={ink}
+          icon={{ sf: 'calendar', md: 'event' }}
+          label="Target date"
+          value={due}
+          onChange={setDue}
+        />
+      </FactGrid>
 
       {goal && (
         <ItemActions

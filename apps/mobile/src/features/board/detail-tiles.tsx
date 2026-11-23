@@ -125,6 +125,10 @@ type TileProps = {
   accessibilityHint?: string;
   /** For a tile that holds a control instead of a value (the reminder picker). */
   children?: ReactNode;
+  /** A form field that must be filled: a red asterisk after the label. */
+  required?: boolean;
+  /** A form field a save found missing: a red outline. */
+  invalid?: boolean;
 };
 
 /**
@@ -145,6 +149,8 @@ export function FactTile({
   picker = false,
   accessibilityHint,
   children,
+  required = false,
+  invalid = false,
 }: TileProps) {
   const colors = useThemeColors();
   const shadows = useShadows();
@@ -174,6 +180,11 @@ export function FactTile({
           style={{ flex: 1 }}
         >
           {label.toUpperCase()}
+          {required && (
+            <PosterText variant="label" color={colors.destructive} accessible={false}>
+              {' *'}
+            </PosterText>
+          )}
         </PosterText>
         {onPress && (
           <Icon
@@ -223,6 +234,9 @@ export function FactTile({
     borderRadius: radius.lg,
     borderCurve: 'continuous' as const,
     boxShadow: shadows.card,
+    // Always there, transparent, so an error outline doesn't shift the tile.
+    borderWidth: 1.5,
+    borderColor: invalid ? colors.destructive : 'transparent',
   };
 
   if (children) return <View style={style}>{body}</View>;

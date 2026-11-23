@@ -8,13 +8,14 @@ import {
   useUpdateReminder,
   type ReminderDto,
 } from '@artist/api-client';
-import { DateField } from '@/components/date-field';
 import { FormGate } from './form-gate';
 import { FormScreen } from './form-screen';
 import { useRequiredFields } from './required-fields';
 import type { TextInput } from '@/components/text-input';
 import { useWidgetInk } from '@/features/board/spoke-header';
 import { FormPoster } from './form-poster';
+import { DateTile } from './form-tiles';
+import { FactGrid } from '@/features/board/detail-tiles';
 import { ItemActions } from './item-actions';
 
 /**
@@ -108,13 +109,17 @@ function ReminderFields({ boardId, reminder }: { boardId: string; reminder: Remi
         error={required.error('title')}
         maxLength={300}
       />
-      <DateField
-        label="When"
-        mode="datetime"
-        value={remindAt}
-        onChange={setRemindAt}
-        emptyLabel="No date"
-      />
+      <FactGrid>
+        <DateTile
+          ink={ink}
+          icon={{ sf: 'bell', md: 'notifications-none' }}
+          label="When"
+          mode="datetime"
+          value={remindAt}
+          onChange={setRemindAt}
+          emptyLabel="No date"
+        />
+      </FactGrid>
 
       {reminder && (
         <ItemActions

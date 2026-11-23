@@ -13,6 +13,9 @@ import {
   type WidgetInk,
 } from '@/theme';
 
+/** The detail header's title, as typed: `title` set a size up. */
+const TITLE = { ...poster.title, fontSize: 24, lineHeight: 29, letterSpacing: -0.6 };
+
 /**
  * The top of a create/edit form: the block the item will open as
  * (`DetailPoster`), with its title typed straight onto it. So a new task is
@@ -68,18 +71,33 @@ export function FormPoster({
         backgroundColor: ink.bg,
         borderRadius: posterRadius.block,
         borderCurve: 'continuous',
-        padding: spacing.md + 2,
-        gap: spacing.sm,
+        paddingHorizontal: spacing.md,
+        paddingTop: spacing.md - 2,
+        paddingBottom: spacing.md,
+        gap: spacing.sm + 2,
         // Always there, transparent, so an error outline doesn't shift the block.
         borderWidth: 2,
         borderColor: failed ? tokens.destructive : 'transparent',
-        boxShadow: ink.plain ? shadows.card : shadows.raised,
+        boxShadow: ink.plain ? shadows.card : shadows.edge,
       }}
     >
-      <BandTag boardId={boardId} ink={ink} />
-      <PosterText variant="label" color={ink.ink} accessibilityRole="header">
-        {label.toUpperCase()}
-      </PosterText>
+      {/* Set as the detail screen's header band, so the form reads as the
+          screen it will open as. */}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          columnGap: spacing.sm,
+          rowGap: spacing.xs,
+        }}
+      >
+        <PosterText variant="label" color={ink.ink} accessibilityRole="header">
+          {label.toUpperCase()}
+        </PosterText>
+        <View style={{ flex: 1 }} />
+        <BandTag boardId={boardId} ink={ink} />
+      </View>
       <View style={{ flexDirection: 'row', gap: spacing.xs }}>
         <TextInput
           ref={ref}
@@ -99,16 +117,17 @@ export function FormPoster({
           returnKeyType="done"
           maxFontSizeMultiplier={DISPLAY_SCALE}
           style={[
-            poster.statement,
-            { flex: 1, color: ink.ink, padding: 0, minHeight: poster.statement.lineHeight },
+            TITLE,
+            { flex: 1, color: ink.ink, padding: 0, minHeight: TITLE.lineHeight },
           ]}
         />
         {required && (
           <PosterText
-            variant="statement"
+            variant="title"
             color={tokens.destructive}
             accessible={false}
             maxFontSizeMultiplier={DISPLAY_SCALE}
+            style={{ fontSize: TITLE.fontSize, lineHeight: TITLE.lineHeight }}
           >
             *
           </PosterText>

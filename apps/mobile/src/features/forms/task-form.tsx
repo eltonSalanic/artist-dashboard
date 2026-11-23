@@ -21,13 +21,14 @@ import {
   type TaskDetailDto,
 } from '@artist/api-client';
 import { ChoiceChips } from '@/components/choice-chips';
-import { DateField } from '@/components/date-field';
 import { PickOne, type PickOption } from '@/components/pick-one';
 import { FormScreen } from './form-screen';
 import { useRequiredFields } from './required-fields';
 import type { TextInput } from '@/components/text-input';
 import { useWidgetInk } from '@/features/board/spoke-header';
 import { FormPoster } from './form-poster';
+import { ChoiceTile, DateTile } from './form-tiles';
+import { FactGrid } from '@/features/board/detail-tiles';
 import { FormGate } from './form-gate';
 import { ItemActions } from './item-actions';
 import { shortDate } from '@/features/board/format';
@@ -202,13 +203,27 @@ function TaskFields({
         error={required.error('title')}
         maxLength={200}
       />
-      <ChoiceChips
-        label="Priority"
-        choices={PRIORITY_CHOICES}
-        value={priority}
-        onChange={setPriority}
-      />
-      <DateField label="Due" value={due} onChange={setDue} />
+      <FactGrid>
+        <ChoiceTile
+          ink={ink}
+          icon={
+            priority === 'HIGH'
+              ? { sf: 'flag.fill', md: 'flag' }
+              : { sf: 'flag', md: 'outlined-flag' }
+          }
+          label="Priority"
+          choices={PRIORITY_CHOICES}
+          value={priority}
+          onChange={setPriority}
+        />
+        <DateTile
+          ink={ink}
+          icon={{ sf: 'calendar', md: 'event' }}
+          label="Due"
+          value={due}
+          onChange={setDue}
+        />
+      </FactGrid>
       {/* Assigning on create is part of the create call, which a member may
           make for a subtask; changing assignees later is admin-only. */}
       {members.length > 0 && (!task || can('task.editFields')) && (

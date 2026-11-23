@@ -10,17 +10,14 @@ import {
   useUpdateEvent,
   type EventDto,
 } from '@artist/api-client';
-import { ChoiceChips } from '@/components/choice-chips';
-import { DateField } from '@/components/date-field';
-import { TextField } from '@/components/text-field';
-import { PosterText } from '@/components/poster-text';
 import { FormGate } from './form-gate';
 import { FormScreen } from './form-screen';
 import { useRequiredFields } from './required-fields';
 import type { TextInput } from '@/components/text-input';
 import { EVENT_WIDGET, useWidgetInk } from '@/features/board/spoke-header';
 import { FormPoster } from './form-poster';
-import { useThemeColors } from '@/theme';
+import { ChoiceTile, DateTile, TextTile } from './form-tiles';
+import { FactGrid } from '@/features/board/detail-tiles';
 import { ItemActions } from './item-actions';
 
 const TYPE_LABEL: Record<EventType, string> = {
@@ -136,7 +133,6 @@ function EventFields({
   // Follows the type chips, so switching a show to a rehearsal repaints the
   // block in Next Rehearsals' colour before it is saved.
   const ink = useWidgetInk(boardId, EVENT_WIDGET[type]);
-  const colors = useThemeColors();
 
   return (
     <FormScreen
@@ -162,34 +158,46 @@ function EventFields({
         error={required.error('title')}
         maxLength={200}
       />
-      <ChoiceChips
-        label="Type"
-        choices={EventTypes.map((t) => ({ value: t, label: TYPE_LABEL[t] }))}
-        value={type}
-        onChange={setType}
-      />
-      <DateField
-        label="Starts"
-        mode="datetime"
-        value={startsAt}
-        onChange={setStartsAt}
-        clearable={false}
-        required
-        ref={startsRow}
-        error={required.error('starts')}
-      />
-      <DateField label="Ends" mode="datetime" value={endsAt} onChange={setEndsAt} />
-      {endsBeforeStart && (
-        <PosterText variant="meta" color={colors.destructive}>
-          {"It can't end before it starts."}
-        </PosterText>
-      )}
-      <TextField
-        label="Location"
-        value={location}
-        onChangeText={setLocation}
-        maxLength={300}
-      />
+      <FactGrid>
+        <ChoiceTile
+          ink={ink}
+          icon={{ sf: 'square.grid.2x2', md: 'category' }}
+          label="Type"
+          choices={EventTypes.map((t) => ({ value: t, label: TYPE_LABEL[t] }))}
+          value={type}
+          onChange={setType}
+        />
+        <DateTile
+          ink={ink}
+          icon={{ sf: 'calendar', md: 'event' }}
+          label="Starts"
+          mode="datetime"
+          value={startsAt}
+          onChange={setStartsAt}
+          clearable={false}
+          required
+          ref={startsRow}
+          error={required.error('starts')}
+        />
+        <DateTile
+          ink={ink}
+          icon={{ sf: 'clock', md: 'schedule' }}
+          label="Ends"
+          mode="datetime"
+          value={endsAt}
+          onChange={setEndsAt}
+          error={endsBeforeStart ? "It can't end before it starts." : null}
+        />
+        <TextTile
+          ink={ink}
+          icon={{ sf: 'mappin.and.ellipse', md: 'place' }}
+          label="Venue"
+          placeholder="Where is it?"
+          value={location}
+          onChangeText={setLocation}
+          maxLength={300}
+        />
+      </FactGrid>
 
       {event && (
         <ItemActions

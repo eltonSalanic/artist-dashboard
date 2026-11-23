@@ -27,6 +27,7 @@ export function DateField({
   emptyLabel = 'None',
   required,
   error,
+  bare = false,
   ref,
 }: {
   label: string;
@@ -42,6 +43,12 @@ export function DateField({
   required?: boolean;
   /** Shown under the row, which takes a red outline, as a `TextField` does. */
   error?: string | null;
+  /**
+   * No heading, no name in the row and no box: just the value and its clear
+   * button, for a tile that names the field itself. The label still names it
+   * to a screen reader.
+   */
+  bare?: boolean;
   ref?: Ref<View>;
 }) {
   const tokens = useTokens();
@@ -49,7 +56,7 @@ export function DateField({
   // In a form the name is a heading over the row, as every other field's is,
   // and the row holds only the date. Elsewhere it stays a settings-style row
   // with the name on the left.
-  const headed = useFieldLabelStyle() === 'heading';
+  const headed = useFieldLabelStyle() === 'heading' && !bare;
 
   // Where a picker opens when there is no value yet: today, at the next hour
   // for a date-time — a show is never at the current minute.
@@ -101,7 +108,7 @@ export function DateField({
 
   return (
     <View style={{ gap: spacing.xs + 2 }}>
-      {headed && (
+      {headed && !bare && (
         <FieldLabel required={required} hint={hint}>
           {label}
         </FieldLabel>
@@ -118,22 +125,33 @@ export function DateField({
         accessibilityLabel={opens ? `${label}: ${formatted}` : undefined}
         accessibilityHint={opens ? 'Opens a date picker' : undefined}
         onPress={open}
-        style={({ pressed }) => ({
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: headed ? 'center' : undefined,
-          gap: spacing.sm,
-          minHeight: 48,
-          paddingHorizontal: headed && clearable && value ? spacing.md + 26 : spacing.md,
-          borderRadius: posterRadius.block,
-          borderCurve: 'continuous',
-          backgroundColor: tokens.muted,
-          borderWidth: 1.5,
-          borderColor: failed ? tokens.destructive : 'transparent',
-          opacity: pressed ? 0.75 : 1,
-        })}
+        style={({ pressed }) =>
+          bare
+            ? {
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: spacing.sm,
+                minHeight: 44,
+                opacity: pressed ? 0.6 : 1,
+              }
+            : {
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: headed ? 'center' : undefined,
+                gap: spacing.sm,
+                minHeight: 48,
+                paddingHorizontal: headed && clearable && value ? spacing.md + 26 : spacing.md,
+                borderRadius: posterRadius.block,
+                borderCurve: 'continuous',
+                backgroundColor: tokens.muted,
+                borderWidth: 1.5,
+                borderColor: failed ? tokens.destructive : 'transparent',
+                opacity: pressed ? 0.75 : 1,
+              }
+        }
       >
-        {!headed && (
+        {!headed && !bare && (
           <PosterText variant="rowTitle" color={tokens.foreground} style={{ flex: 1 }}>
             {label}
             {required && <RequiredMark color={tokens.destructive} variant="rowTitle" />}
@@ -150,7 +168,11 @@ export function DateField({
         ) : (
           // Empty, the action is set a weight up so it reads as tappable
           // without borrowing the app's blue onto the poster screens.
-          <PosterText variant={value ? 'field' : 'rowTitle'} color={tokens.foreground}>
+          <PosterText
+            variant={value ? 'field' : 'rowTitle'}
+            color={tokens.foreground}
+            style={bare ? { flexShrink: 1 } : undefined}
+          >
             {value ? formatted : `Add ${mode === 'date' ? 'date' : 'time'}`}
           </PosterText>
         )}
@@ -161,7 +183,7 @@ export function DateField({
             accessibilityLabel={`Clear ${label.toLowerCase()}`}
             hitSlop={10}
             onPress={() => onChange(null)}
-            style={headed ? { position: 'absolute', right: spacing.md } : undefined}
+            style={headed && !bare ? { position: 'absolute', right: spacing.md } : undefined}
           >
             <Icon
               name={{ sf: 'xmark.circle.fill', md: 'cancel' }}
