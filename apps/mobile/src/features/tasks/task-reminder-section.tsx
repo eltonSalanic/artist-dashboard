@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import { useMyTaskReminders, useSetTaskReminder } from "@artist/api-client";
-import { DateField } from "@/components/date-field";
-import { PosterText } from "@/components/poster-text";
-import { Section } from "@/components/section";
-import { useTokens } from "@/theme";
+import { useEffect, useRef, useState } from 'react';
+import { useMyTaskReminders, useSetTaskReminder } from '@artist/api-client';
+import { DateField } from '@/components/date-field';
+import { PosterText } from '@/components/poster-text';
+import { Section } from '@/components/section';
+import { useTokens } from '@/theme';
 
 /** iOS's compact picker reports every spin of the wheel; save once it settles. */
 const SAVE_AFTER_MS = 600;
@@ -17,22 +17,14 @@ const SAVE_AFTER_MS = 600;
  * Hidden on a finished or archived task: the reminder job skips those, so a
  * time set there would never ring.
  */
-export function TaskReminderSection({
-  boardId,
-  taskId,
-}: {
-  boardId: string;
-  taskId: string;
-}) {
+export function TaskReminderSection({ boardId, taskId }: { boardId: string; taskId: string }) {
   const tokens = useTokens();
   const mine = useMyTaskReminders(boardId);
   const setReminder = useSetTaskReminder(boardId);
   const saved = mine.data?.get(taskId) ?? null;
 
   // Local so the picker answers instantly; the server catches up after a beat.
-  const [value, setValue] = useState<Date | null>(
-    saved ? new Date(saved) : null,
-  );
+  const [value, setValue] = useState<Date | null>(saved ? new Date(saved) : null);
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -53,16 +45,13 @@ export function TaskReminderSection({
     if (timer.current) clearTimeout(timer.current);
     if (next !== null && next.getTime() <= Date.now()) {
       timer.current = null;
-      setError("Pick a time that hasn’t passed yet.");
+      setError('Pick a time that hasn’t passed yet.');
       return;
     }
     setError(null);
     timer.current = setTimeout(() => {
       timer.current = null;
-      setReminder.mutate({
-        taskId,
-        remindAt: next ? next.toISOString() : null,
-      });
+      setReminder.mutate({ taskId, remindAt: next ? next.toISOString() : null });
     }, SAVE_AFTER_MS);
   };
 

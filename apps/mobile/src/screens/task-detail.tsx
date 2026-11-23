@@ -1,46 +1,41 @@
-import { router, Stack } from "expo-router";
-import { useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Pressable,
-  ScrollView,
-  View,
-} from "react-native";
-import * as Haptics from "expo-haptics";
+import { router, Stack } from 'expo-router';
+import { useState } from 'react';
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import {
   useCanChangeStatus,
   useChecklist,
   usePermissions,
   useTask,
-} from "@artist/api-client";
-import { TextInput } from "@/components/text-input";
-import { Badge } from "@/components/badge";
-import { Icon } from "@/components/icon";
-import { PosterText } from "@/components/poster-text";
-import { Dot, Row } from "@/components/row";
-import { Section } from "@/components/section";
-import { TaskAttachments } from "@/features/attachments/task-attachments";
+} from '@artist/api-client';
+import { TextInput } from '@/components/text-input';
+import { Badge } from '@/components/badge';
+import { Icon } from '@/components/icon';
+import { PosterText } from '@/components/poster-text';
+import { Dot, Row } from '@/components/row';
+import { Section } from '@/components/section';
+import { TaskAttachments } from '@/features/attachments/task-attachments';
 import {
   DetailLoading,
   DetailMissing,
   DetailPoster,
   HeaderEdit,
   PosterMeta,
-} from "@/features/board/detail-poster";
-import { dueDay, shortDate } from "@/features/board/format";
-import { useWidgetInk } from "@/features/board/spoke-header";
-import { StatusPill } from "@/features/board/status-pill";
-import { ItemLinksSection } from "@/features/item-links/item-links-section";
-import { TaskReminderSection } from "@/features/tasks/task-reminder-section";
-import { ItemNotesSection } from "@/features/item-notes/item-notes-section";
-import { CommentsSection } from "@/features/comments/comments-section";
+} from '@/features/board/detail-poster';
+import { dueDay, shortDate } from '@/features/board/format';
+import { useWidgetInk } from '@/features/board/spoke-header';
+import { StatusPill } from '@/features/board/status-pill';
+import { ItemLinksSection } from '@/features/item-links/item-links-section';
+import { TaskReminderSection } from '@/features/tasks/task-reminder-section';
+import { ItemNotesSection } from '@/features/item-notes/item-notes-section';
+import { CommentsSection } from '@/features/comments/comments-section';
 import {
   posterInput,
   posterRadius,
   spacing,
   useThemeColors,
   useTokens,
-} from "@/theme";
+} from '@/theme';
 
 /**
  * One task. Status, the checklist, comments and attachments are writable
@@ -65,7 +60,7 @@ export function TaskDetailScreen({
   const task = useTask(boardId, taskId);
   const canChangeStatus = useCanChangeStatus();
   const { can } = usePermissions();
-  const ink = useWidgetInk(boardId, "TODOS");
+  const ink = useWidgetInk(boardId, 'TODOS');
 
   if (task.isPending) return <DetailLoading />;
 
@@ -82,9 +77,7 @@ export function TaskDetailScreen({
   const t = task.data;
   const meta = [
     t.dueDate ? `Due ${shortDate(dueDay(t.dueDate))}` : null,
-    t.priority !== "MEDIUM"
-      ? `${t.priority === "HIGH" ? "High" : "Low"} priority`
-      : null,
+    t.priority !== 'MEDIUM' ? `${t.priority === 'HIGH' ? 'High' : 'Low'} priority` : null,
   ].filter((part): part is string => part !== null);
 
   return (
@@ -93,17 +86,15 @@ export function TaskDetailScreen({
     // edge-to-edge, where the window no longer resizes, so it gets padding.
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: colors.background }}
-      behavior={process.env.EXPO_OS === "android" ? "padding" : undefined}
+      behavior={process.env.EXPO_OS === 'android' ? 'padding' : undefined}
     >
       <Stack.Screen
         options={{
-          headerRight: can("task.editFields")
+          headerRight: can('task.editFields')
             ? () => (
                 <HeaderEdit
                   label="Edit task"
-                  onPress={() =>
-                    router.push(`/board/${boardId}/form/task?id=${t.id}`)
-                  }
+                  onPress={() => router.push(`/board/${boardId}/form/task?id=${t.id}`)}
                 />
               )
             : undefined,
@@ -122,15 +113,13 @@ export function TaskDetailScreen({
         <DetailPoster
           boardId={boardId}
           ink={ink}
-          label={t.parentTaskId === null ? "Task" : "Subtask"}
+          label={t.parentTaskId === null ? 'Task' : 'Subtask'}
           // Reached from the Archive; Edit → Unarchive brings it back.
-          aside={t.archivedAt ? "Archived" : null}
+          aside={t.archivedAt ? 'Archived' : null}
           title={t.title}
           done={t.status.isDone}
         >
-          {meta.length > 0 && (
-            <PosterMeta ink={ink}>{meta.join(" · ")}</PosterMeta>
-          )}
+          {meta.length > 0 && <PosterMeta ink={ink}>{meta.join(' · ')}</PosterMeta>}
           <StatusPill
             ink={ink}
             name={t.status.name}
@@ -151,7 +140,7 @@ export function TaskDetailScreen({
           boardId={boardId}
           kind="TASK"
           parentId={t.id}
-          canEdit={can("task.editFields")}
+          canEdit={can('task.editFields')}
         />
 
         <ItemLinksSection boardId={boardId} kind="TASK" parentId={t.id} />
@@ -160,8 +149,8 @@ export function TaskDetailScreen({
           <Section title="ASSIGNED TO">
             <View
               style={{
-                flexDirection: "row",
-                flexWrap: "wrap",
+                flexDirection: 'row',
+                flexWrap: 'wrap',
                 gap: spacing.xs,
               }}
             >
@@ -179,9 +168,7 @@ export function TaskDetailScreen({
                 first
                 title={t.goal.title}
                 meta="goal"
-                onPress={() =>
-                  router.push(`/board/${boardId}/goal/${t.goal!.id}`)
-                }
+                onPress={() => router.push(`/board/${boardId}/goal/${t.goal!.id}`)}
               />
             )}
             {t.event && (
@@ -190,9 +177,7 @@ export function TaskDetailScreen({
                 title={t.event.title}
                 meta={t.event.type.toLowerCase()}
                 trailing={shortDate(t.event.startsAt)}
-                onPress={() =>
-                  router.push(`/board/${boardId}/event/${t.event!.id}`)
-                }
+                onPress={() => router.push(`/board/${boardId}/event/${t.event!.id}`)}
               />
             )}
           </Section>
@@ -201,24 +186,17 @@ export function TaskDetailScreen({
         <ChecklistSection boardId={boardId} taskId={t.id} items={t.checklist} />
 
         {/* Web offers subtasks on root tasks only; so does this. */}
-        {(t.subtasks.length > 0 ||
-          (t.parentTaskId === null && can("task.createSubtask"))) && (
+        {(t.subtasks.length > 0 || (t.parentTaskId === null && can('task.createSubtask'))) && (
           <Section
-            title={
-              t.subtasks.length > 0
-                ? `SUBTASKS · ${t.subtasks.length}`
-                : "SUBTASKS"
-            }
+            title={t.subtasks.length > 0 ? `SUBTASKS · ${t.subtasks.length}` : 'SUBTASKS'}
             action={
-              t.parentTaskId === null && can("task.createSubtask") ? (
+              t.parentTaskId === null && can('task.createSubtask') ? (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Add subtask"
                   hitSlop={10}
                   onPress={() =>
-                    router.push(
-                      `/board/${boardId}/form/task?parentTaskId=${t.id}`,
-                    )
+                    router.push(`/board/${boardId}/form/task?parentTaskId=${t.id}`)
                   }
                 >
                   <PosterText variant="chip" color={colors.primary}>
@@ -236,14 +214,8 @@ export function TaskDetailScreen({
                 meta={subtask.status.name}
                 dim={subtask.status.isDone}
                 lead={<Dot color={subtask.status.color} />}
-                trailing={
-                  subtask.dueDate
-                    ? shortDate(dueDay(subtask.dueDate))
-                    : undefined
-                }
-                onPress={() =>
-                  router.push(`/board/${boardId}/task/${subtask.id}`)
-                }
+                trailing={subtask.dueDate ? shortDate(dueDay(subtask.dueDate)) : undefined}
+                onPress={() => router.push(`/board/${boardId}/task/${subtask.id}`)}
               />
             ))}
           </Section>
@@ -281,7 +253,7 @@ function ChecklistSection({
 }) {
   const tokens = useTokens();
   const checklist = useChecklist(boardId, taskId);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState('');
   const done = items.filter((i) => i.done).length;
 
   // Return hands over the field's own text: `draft` can trail a fast typist
@@ -291,29 +263,21 @@ function ChecklistSection({
     const text = typed.trim();
     if (!text || checklist.add.isPending) return;
     checklist.add.mutate(text, {
-      onSuccess: () =>
-        setDraft((current) => (current.trim() === text ? "" : current)),
+      onSuccess: () => setDraft((current) => (current.trim() === text ? '' : current)),
     });
   };
 
   return (
-    <Section
-      title={
-        items.length > 0 ? `CHECKLIST · ${done}/${items.length}` : "CHECKLIST"
-      }
-    >
+    <Section title={items.length > 0 ? `CHECKLIST · ${done}/${items.length}` : 'CHECKLIST'}>
       {items.map((item, index) => {
         // While a tick is in flight, show where it is going. The mutation
         // stays pending until the refetch lands, so this never flickers
         // back to the old value in between.
         const pending =
-          checklist.update.isPending &&
-          checklist.update.variables?.itemId === item.id;
+          checklist.update.isPending && checklist.update.variables?.itemId === item.id;
         const removing =
           checklist.remove.isPending && checklist.remove.variables === item.id;
-        const ticked = pending
-          ? (checklist.update.variables?.dto.done ?? item.done)
-          : item.done;
+        const ticked = pending ? (checklist.update.variables?.dto.done ?? item.done) : item.done;
         return (
           <Row
             key={item.id}
@@ -325,22 +289,19 @@ function ChecklistSection({
                 ? undefined
                 : () => {
                     void Haptics.selectionAsync();
-                    checklist.update.mutate({
-                      itemId: item.id,
-                      dto: { done: !item.done },
-                    });
+                    checklist.update.mutate({ itemId: item.id, dto: { done: !item.done } });
                   }
             }
-            accessibilityActions={[{ name: "delete", label: "Remove item" }]}
+            accessibilityActions={[{ name: 'delete', label: 'Remove item' }]}
             onAccessibilityAction={(name) => {
-              if (name === "delete") checklist.remove.mutate(item.id);
+              if (name === 'delete') checklist.remove.mutate(item.id);
             }}
             lead={
               <Icon
                 name={
                   ticked
-                    ? { sf: "checkmark.circle.fill", md: "check-circle" }
-                    : { sf: "circle", md: "radio-button-unchecked" }
+                    ? { sf: 'checkmark.circle.fill', md: 'check-circle' }
+                    : { sf: 'circle', md: 'radio-button-unchecked' }
                 }
                 size={17}
                 color={ticked ? tokens.primary : undefined}
@@ -356,16 +317,9 @@ function ChecklistSection({
                   void Haptics.selectionAsync();
                   checklist.remove.mutate(item.id);
                 }}
-                style={({ pressed }) => ({
-                  opacity: pressed ? 0.4 : 1,
-                  padding: spacing.xs,
-                })}
+                style={({ pressed }) => ({ opacity: pressed ? 0.4 : 1, padding: spacing.xs })}
               >
-                <Icon
-                  name={{ sf: "xmark", md: "close" }}
-                  size={14}
-                  color={tokens.mutedForeground}
-                />
+                <Icon name={{ sf: 'xmark', md: 'close' }} size={14} color={tokens.mutedForeground} />
               </Pressable>
             }
           />
@@ -373,8 +327,8 @@ function ChecklistSection({
       })}
       <View
         style={{
-          flexDirection: "row",
-          alignItems: "center",
+          flexDirection: 'row',
+          alignItems: 'center',
           gap: spacing.sm,
           marginTop: items.length > 0 ? spacing.xs : 0,
         }}
@@ -398,13 +352,13 @@ function ChecklistSection({
               color: tokens.foreground,
               backgroundColor: tokens.muted,
               borderRadius: posterRadius.block,
-              borderCurve: "continuous",
+              borderCurve: 'continuous',
               paddingHorizontal: spacing.md,
               paddingVertical: spacing.sm + 3,
             },
           ]}
         />
-        {draft.trim() !== "" && (
+        {draft.trim() !== '' && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Add checklist item"
@@ -413,7 +367,7 @@ function ChecklistSection({
             onPress={() => add()}
           >
             <PosterText variant="chip" color={tokens.primary}>
-              {checklist.add.isPending ? "Adding…" : "Add"}
+              {checklist.add.isPending ? 'Adding…' : 'Add'}
             </PosterText>
           </Pressable>
         )}
@@ -421,3 +375,4 @@ function ChecklistSection({
     </Section>
   );
 }
+
