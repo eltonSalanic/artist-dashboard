@@ -1,12 +1,12 @@
 import { Logger } from '@nestjs/common';
 
 /**
- * Email bodies are read outside the app, where there's no browser locale to
- * lean on — every timestamp is rendered in the board's own timezone and says
- * which one it is, so nobody has to work it out.
+ * Push text is rendered on the server, where there's no phone locale to lean
+ * on — every timestamp is rendered in the board's own timezone and says which
+ * one it is, so nobody has to work it out.
  */
 const SAFE_ZONE = 'UTC';
-const logger = new Logger('EmailFormat');
+const logger = new Logger('NotificationFormat');
 const warnedZones = new Set<string>();
 
 const withZone = (timeZone: string, options: Intl.DateTimeFormatOptions) => {
@@ -17,7 +17,7 @@ const withZone = (timeZone: string, options: Intl.DateTimeFormatOptions) => {
     // Said once per bad zone, so the board's setting can be fixed.
     if (!warnedZones.has(timeZone)) {
       warnedZones.add(timeZone);
-      logger.warn(`Unknown timezone "${timeZone}", rendering email in UTC`);
+      logger.warn(`Unknown timezone "${timeZone}", rendering in UTC`);
     }
     return new Intl.DateTimeFormat('en-US', {
       ...options,

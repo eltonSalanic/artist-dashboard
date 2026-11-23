@@ -3,9 +3,8 @@ import { parseAppEnv } from '@artist/shared';
 
 /**
  * Checked once at boot by ConfigModule. A deploy missing a variable used to
- * start fine and fail later and quietly: unsubscribe links pointing at
- * localhost, invite emails redirecting to a dev server. Now it refuses to
- * start and says which variable is missing.
+ * start fine and fail later and quietly: invite emails redirecting to a dev
+ * server. Now it refuses to start and says which variable is missing.
  *
  * Only what the app can't run without is required everywhere; the public URLs
  * are required only outside development, where the localhost fallbacks would

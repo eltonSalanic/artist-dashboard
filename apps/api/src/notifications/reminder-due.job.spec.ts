@@ -53,12 +53,7 @@ function setup(
   return { job, prisma };
 }
 
-/**
- * Queued rows, narrowed to the email channel. `queue()` fans every
- * notification out across channels, and these tests are about *who* gets told
- * and *how often* — questions that are the same on every channel, so counting
- * one channel keeps them readable.
- */
+/** Queued push rows: who gets told and how often. */
 const queuedRows = (prisma: {
   notificationDelivery: { createMany: jest.Mock };
 }) =>
@@ -68,7 +63,7 @@ const queuedRows = (prisma: {
         { data: { userId: string; dedupeKey: string; channel: string }[] },
       ]) => args.data,
     )
-    .filter((row) => row.channel === 'EMAIL');
+    .filter((row) => row.channel === 'PUSH');
 
 describe('ReminderDueJob', () => {
   it('notifies every board member — reminders have no owner', async () => {
@@ -163,7 +158,7 @@ describe('ReminderDueJob — "Remind me at" on a to-do', () => {
         }[];
       },
     ];
-    expect(args.data.map((r) => r.userId)).toEqual(['u1', 'u1']);
+    expect(args.data.map((r) => r.userId)).toEqual(['u1']);
     expect(args.data[0].template).toBe('task-reminder-due');
     expect(args.data[0].payload.taskId).toBe('t1');
   });

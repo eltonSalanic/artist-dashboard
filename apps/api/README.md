@@ -34,7 +34,7 @@ variable is missing, and outside development also requires `WEB_URL` and
 - **Permissions** come from the shared `can()` map in
   `packages/shared/src/permissions.ts`, never a hardcoded role check.
 - **`prisma/`** holds the schema, migrations, the destructive demo seed
-  (`npm run db:seed`) and the diagnostic mail script (`npm run mail:test`).
+  (`npm run db:seed`) and the diagnostic push script (`npm run push:test`).
 
 ## Tests
 

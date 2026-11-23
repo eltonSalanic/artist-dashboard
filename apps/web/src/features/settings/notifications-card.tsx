@@ -20,7 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 
 /**
- * Personal, not administrative — these are *your* emails for this board, so
+ * Personal, not administrative — these are *your* notifications for this board, so
  * this card is the one part of settings every member sees.
  */
 export function NotificationsCard({ boardId }: { boardId: string }) {
@@ -32,8 +32,8 @@ export function NotificationsCard({ boardId }: { boardId: string }) {
       <CardHeader>
         <CardTitle>Notifications</CardTitle>
         <CardDescription>
-          What this board is allowed to tell you about, by email and on your
-          phone. Everything else stays in the activity feed.
+          What this board is allowed to notify you about on your phone.
+          Everything else stays in the activity feed.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

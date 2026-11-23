@@ -171,12 +171,12 @@ describe('TasksService', () => {
       // what key — identical on every channel.
       return calls.length
         ? calls[calls.length - 1][0].data.filter(
-            (row) => row.channel === 'EMAIL',
+            (row) => row.channel === 'PUSH',
           )
         : [];
     };
 
-    it('queues an assignment email keyed on the new assignment row', async () => {
+    it('queues an assignment push keyed on the new assignment row', async () => {
       withCurrentAssignee();
       prisma.membership.findMany.mockResolvedValue([
         { userId: 'u2' },
@@ -200,7 +200,7 @@ describe('TasksService', () => {
       ]);
     });
 
-    it('queues an unassignment email keyed on the assignment that ended', async () => {
+    it('queues an unassignment push keyed on the assignment that ended', async () => {
       withCurrentAssignee();
       prisma.membership.findMany.mockResolvedValue([]);
       prisma.taskAssignee.findMany.mockResolvedValue([]);
@@ -216,7 +216,7 @@ describe('TasksService', () => {
       ]);
     });
 
-    it('never emails you about your own assignment', async () => {
+    it('never notifies you about your own assignment', async () => {
       withCurrentAssignee();
       prisma.membership.findMany.mockResolvedValue([
         { userId: 'u2' },

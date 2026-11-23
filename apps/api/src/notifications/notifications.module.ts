@@ -1,10 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DispatcherService } from './dispatcher.service';
-import {
-  NotificationPreferencesController,
-  UnsubscribeController,
-} from './notifications.controller';
+import { NotificationPreferencesController } from './notifications.controller';
 import { ResendWebhookController } from './resend-webhook.controller';
 import { SuppressionsService } from './suppressions.service';
 import { MAIL_TRANSPORT } from './mail/mail-transport';
@@ -16,22 +13,20 @@ import { DevicesController } from './devices.controller';
 import { DevicesService } from './devices.service';
 import { PUSH_TRANSPORT } from './push/push-transport';
 import { pushTransportFor } from './push/push-transport.factory';
-import { UnsubscribeService } from './unsubscribe.service';
 import { ReminderDueJob } from './reminder-due.job';
 
 /**
- * Global for the same reason ActivityModule is: most domain services queue mail
- * as part of a mutation they already own, and making each one import this would
- * be noise.
+ * Global for the same reason ActivityModule is: most domain services queue a
+ * notification as part of a mutation they already own, and making each one
+ * import this would be noise.
  *
- * The transport is chosen once, here. Anywhere but production the mail goes to
- * Mailpit and physically cannot reach a real person — which is what makes the
- * destructive demo seed safe to re-run.
+ * The mail transport here sends account email only (the sign-up code, invite
+ * codes); notifications are push. It is chosen once: anywhere but production
+ * the mail goes to Mailpit and physically cannot reach a real person.
  */
 @Global()
 @Module({
   controllers: [
-    UnsubscribeController,
     NotificationPreferencesController,
     ResendWebhookController,
     DevicesController,
@@ -39,7 +34,6 @@ import { ReminderDueJob } from './reminder-due.job';
   providers: [
     NotificationsService,
     DevicesService,
-    UnsubscribeService,
     SuppressionsService,
     DispatcherService,
     ReminderDueJob,

@@ -1,12 +1,12 @@
 /**
- * Queues one diagnostic email and lets the running API's dispatcher pick it up.
+ * Queues one diagnostic push and lets the running API's dispatcher pick it up.
  *
- *   npm run mail:test -w apps/api             (to the smoke-test account)
- *   MAIL_TEST_EMAIL=me@example.com npm run mail:test -w apps/api
+ *   npm run push:test -w apps/api             (to the smoke-test account)
+ *   PUSH_TEST_EMAIL=me@example.com npm run push:test -w apps/api
  *
  * Proves the whole pipe — outbox row, claim, render, transport — without
- * waiting for a real trigger. In dev the mail lands in Mailpit at
- * 127.0.0.1:54324; it only reaches a real inbox with NODE_ENV=production.
+ * waiting for a real trigger. The account needs a phone with the app's
+ * notifications turned on; with none, the row is SUPPRESSED.
  *
  * The API has to be running, since the dispatcher lives there.
  */
@@ -17,7 +17,7 @@ import { createPgAdapter } from '../src/prisma/pg-adapter';
 const prisma = new PrismaClient({ adapter: createPgAdapter() });
 
 async function main() {
-  const email = process.env.MAIL_TEST_EMAIL ?? 'elton.salanic@gmail.com';
+  const email = process.env.PUSH_TEST_EMAIL ?? 'elton.salanic@gmail.com';
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user)
     throw new Error(`No user with email ${email} — log in once first.`);
@@ -35,6 +35,7 @@ async function main() {
       boardId: membership.boardId,
       userId: user.id,
       category: 'MENTIONS',
+      channel: 'PUSH',
       template: 'diagnostic',
       dedupeKey,
       payload: { note: `Queued at ${new Date().toISOString()}.` },
@@ -42,7 +43,7 @@ async function main() {
   });
 
   console.log(`Queued ${dedupeKey} for ${email}.`);
-  console.log('The API dispatcher sends within ~10s → http://127.0.0.1:54324');
+  console.log('The API dispatcher sends it within ~10s.');
 }
 
 main()

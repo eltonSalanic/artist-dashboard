@@ -6,7 +6,7 @@ import {
   type MailTransport,
   type OutgoingMail,
 } from '../notifications/mail/mail-transport';
-import { esc } from '../notifications/templates/layout';
+import { esc } from '../notifications/mail/escape';
 
 /**
  * Sends the invite email when Better Auth hands us a 6-digit sign-in code.

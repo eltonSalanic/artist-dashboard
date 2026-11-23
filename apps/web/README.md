@@ -19,7 +19,7 @@ and `NEXT_PUBLIC_SENTRY_DSN` are described in
 
 ## Layout
 
-- **`src/app`** holds only routes: `/login`, `/auth/callback`, `/unsubscribe`,
+- **`src/app`** holds only routes: `/login`, `/auth/callback`,
   and inside `(app)` the signed-in pages `/dashboard`, `/calendar`,
   `/finances`, `/archive` and `/settings`, plus the error and not-found pages.
 - **`src/features`** holds the screens and components, one folder per area

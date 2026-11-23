@@ -19,7 +19,7 @@ import { ItemActions } from './item-actions';
 
 /**
  * A reminder: board-wide, optionally at a moment. The moment is an instant (it
- * is when the email goes out), so it converts with `toISOString()`. No date at
+ * is when the push goes out), so it converts with `toISOString()`. No date at
  * all is valid — a standing note.
  */
 export function ReminderForm({ boardId, reminderId }: { boardId: string; reminderId?: string }) {

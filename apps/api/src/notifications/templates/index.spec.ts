@@ -2,8 +2,6 @@ import { templates } from './index';
 
 const ctx = {
   boardName: 'Neon Harbor',
-  webUrl: 'https://band.test',
-  unsubscribeUrl: 'https://band.test/unsubscribe',
   timezone: 'America/Los_Angeles',
 };
 
@@ -12,7 +10,7 @@ const at = '2026-11-01T04:00:00.000Z';
 const minimal = { startsAt: at, previousStartsAt: at, remindAt: at };
 
 const pushFor = (template: string, payload: Record<string, unknown>) =>
-  templates[template](payload, ctx).push;
+  templates[template](payload, ctx);
 
 describe('push copy', () => {
   // Every trigger needs its own: the fallback repeats the subject on a phone.

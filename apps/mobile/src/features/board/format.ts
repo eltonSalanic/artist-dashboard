@@ -3,7 +3,7 @@
  * better than a date.
  *
  * All comparisons are in the **device's** local day, not the board's timezone.
- * The board has one (`Board.timezone`, used for email send times), but a card
+ * The board has one (`Board.timezone`, used for notification text), but a card
  * saying "Today" has to agree with the phone's own clock or it reads as a bug —
  * and someone on tour is in their own day, not the band's.
  */

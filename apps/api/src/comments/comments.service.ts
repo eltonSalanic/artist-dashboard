@@ -123,7 +123,7 @@ export class CommentsService {
 
     // Trigger 1. Keyed on (comment, recipient) rather than on the notification
     // row's id, which createMany doesn't hand back — one comment mentioning
-    // one person is one email either way.
+    // one person is one notification either way.
     await this.notifications.queue(
       tx,
       recipients.map((userId) => ({

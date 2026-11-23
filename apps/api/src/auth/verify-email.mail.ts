@@ -5,7 +5,7 @@ import {
   type MailTransport,
   type OutgoingMail,
 } from '../notifications/mail/mail-transport';
-import { esc } from '../notifications/templates/layout';
+import { esc } from '../notifications/mail/escape';
 
 /**
  * Sends the 6-digit code that confirms a new account's email, when Better
@@ -48,7 +48,9 @@ const MUTED = '#6f6862';
 const CREAM = '#faf6f0';
 
 /** Just the code, big enough to read off one screen and type on another. */
-export function renderVerifyEmailMail(input: VerifyEmailMailInput): OutgoingMail {
+export function renderVerifyEmailMail(
+  input: VerifyEmailMailInput,
+): OutgoingMail {
   const subject = `${input.code} is your Band Wall code`;
   const html = `<!doctype html>
 <html><body style="margin:0;padding:24px;background:${CREAM};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:${INK}">

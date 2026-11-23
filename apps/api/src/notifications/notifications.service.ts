@@ -18,14 +18,14 @@ import { PrismaService } from '../prisma/prisma.service';
 export type NotificationWriter = PrismaService | Prisma.TransactionClient;
 
 /**
- * Every notification is queued on every channel, and the dispatcher decides at
- * send time whether each one can actually go out — a push row for someone with
- * no registered device is SUPPRESSED exactly as an email row for a bounced
- * address is. That follows the pipeline's existing rule that recipients are
- * resolved at send time, not at queue time, and keeps `queue()` a single cheap
- * write inside the caller's transaction instead of a per-recipient lookup.
+ * Notifications go to the phone only. They used to go out by email too (the
+ * EMAIL value stays in the enum for the rows already written); that was dropped
+ * on 2026-11-23 to keep the product on the phone app. The dispatcher still
+ * decides at send time whether each push can go out — a row for someone with no
+ * registered device is SUPPRESSED — so `queue()` stays a single cheap write
+ * inside the caller's transaction.
  */
-const FAN_OUT: NotificationChannel[] = ['EMAIL', 'PUSH'];
+const FAN_OUT: NotificationChannel[] = ['PUSH'];
 
 export interface QueueNotificationInput {
   boardId: string;
@@ -50,7 +50,7 @@ export class NotificationsService {
 
   /**
    * Everyone on the board except the person who caused the thing — the
-   * recipient list for every board-wide trigger. Design rule 2: never email
+   * recipient list for every board-wide trigger. Design rule 2: never notify
    * the actor for their own action.
    */
   async boardRecipients(
@@ -108,10 +108,10 @@ export class NotificationsService {
     boardId: string,
     userId: string,
   ): Promise<NotificationPreferencesDto> {
-    // Scoped to email on purpose. The table now carries a channel, but the
-    // only UI that exists is the email settings card, and widening this DTO
-    // would change apps/web for no user-visible gain. Push preferences get
-    // surfaced when the mobile app has a screen for them.
+    // The mute rows carry channel EMAIL for historical reasons: they were
+    // written when notifications also went by email, and the dispatcher reads
+    // an EMAIL row as the mute for the push. Kept that way rather than
+    // migrating every existing row; there is one setting per category.
     const rows = await this.prisma.notificationPreference.findMany({
       where: { boardId, userId, channel: 'EMAIL' },
       select: { category: true, enabled: true },

@@ -1,36 +1,18 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { Interval } from '@nestjs/schedule';
 import type { NotificationDelivery } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { MAIL_TRANSPORT, type MailTransport } from './mail/mail-transport';
 import { PUSH_TRANSPORT, type PushTransport } from './push/push-transport';
 import { templates, type RenderedNotification } from './templates';
-import { signUnsubscribeToken } from './unsubscribe-token';
 import { reportError } from '../common/error-reporter';
 import * as Sentry from '@sentry/nestjs';
-
-/**
- * First non-empty line of a plaintext body — the push fallback when a template
- * offers no push copy of its own. Email bodies open with the sentence that
- * matters, so this reads correctly rather than truncating mid-greeting.
- */
-function firstLine(text: string): string {
-  return (
-    text
-      .split('\n')
-      .map((l) => l.trim())
-      .find((l) => l.length > 0) ?? ''
-  );
-}
 
 /**
  * What the app reads on tap to open the thing the notification is about.
  *
  * The board id alone would only ever land someone on the board root, which for
  * a mention is the one place the comment *isn't*. The entity id is already in
- * the snapshotted payload — the email templates build their deep links from
- * exactly these keys — so it costs nothing to pass through.
+ * the snapshotted payload, so it costs nothing to pass through.
  *
  * Whitelisted rather than spread: the payload is a template's render snapshot
  * and can hold a comment excerpt or a task title, none of which belongs in a
@@ -54,11 +36,7 @@ function deepLinkData(row: NotificationDelivery): Record<string, string> {
 
 /** Waits between retries. Index by attempts-so-far; past the end, give up. */
 const BACKOFF_MS = [60_000, 5 * 60_000, 30 * 60_000, 2 * 60 * 60_000];
-/**
- * Rows claimed per tick. Doubled when `queue()` began fanning out per channel:
- * one trigger to a twenty-member board now writes forty rows, and leaving this
- * at 20 would have halved effective email throughput during a burst.
- */
+/** Rows claimed per tick. */
 const BATCH = 40;
 
 /**
@@ -72,8 +50,6 @@ export class DispatcherService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly config: ConfigService,
-    @Inject(MAIL_TRANSPORT) private readonly transport: MailTransport,
     @Inject(PUSH_TRANSPORT) private readonly push: PushTransport,
   ) {}
 
@@ -135,35 +111,14 @@ export class DispatcherService {
       const render = templates[row.template];
       if (!render) throw new Error(`Unknown template "${row.template}"`);
 
-      const [user, board] = await Promise.all([
-        this.prisma.user.findUniqueOrThrow({ where: { id: row.userId } }),
-        this.prisma.board.findUniqueOrThrow({ where: { id: row.boardId } }),
-      ]);
-
-      const token = this.unsubscribeToken(row);
-      const unsubscribeUrl = `${this.webUrl()}/unsubscribe?token=${token}`;
+      const board = await this.prisma.board.findUniqueOrThrow({
+        where: { id: row.boardId },
+      });
       const rendered = render(row.payload as Record<string, unknown>, {
         boardName: board.name,
-        webUrl: this.webUrl(),
-        unsubscribeUrl,
         timezone: board.timezone,
       });
-
-      // One rendered notification, two ways out. The template is rendered once
-      // either way so email and push can never describe the event differently.
-      if (row.channel === 'PUSH') {
-        await this.deliverPush(row, rendered);
-      } else {
-        await this.transport.send({
-          to: user.email,
-          subject: rendered.subject,
-          html: rendered.html,
-          text: rendered.text,
-          idempotencyKey: row.dedupeKey,
-          unsubscribeUrl,
-          unsubscribePostUrl: `${this.apiUrl()}/unsubscribe?token=${token}`,
-        });
-      }
+      await this.deliverPush(row, rendered);
 
       await this.prisma.notificationDelivery.update({
         where: { id: row.id },
@@ -200,8 +155,8 @@ export class DispatcherService {
 
     const { invalidTokens } = await this.push.send({
       tokens: devices.map((d) => d.token),
-      title: rendered.push?.title ?? rendered.subject,
-      body: rendered.push?.body ?? firstLine(rendered.text),
+      title: rendered.title,
+      body: rendered.body,
       data: deepLinkData(row),
       idempotencyKey: row.dedupeKey,
     });
@@ -221,54 +176,41 @@ export class DispatcherService {
   private async suppressionReason(
     row: NotificationDelivery,
   ): Promise<string | null> {
-    const [user, membership, preferences] = await Promise.all([
+    // Notification emails were retired on 2026-11-23. A row queued before
+    // then is let go rather than sent.
+    if (row.channel !== 'PUSH') return 'email notifications are retired';
+
+    const [user, membership, preference, devices] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: row.userId },
-        select: { email: true },
+        select: { id: true },
       }),
       this.prisma.membership.findUnique({
         where: { boardId_userId: { boardId: row.boardId, userId: row.userId } },
         select: { id: true },
       }),
-      // Both channels for this category, so a push row can honour an email
-      // mute. Nothing writes PUSH preference rows yet — the settings card and
-      // the unsubscribe link are email-scoped — so reading only `row.channel`
-      // would mean a muted category still buzzed the phone, and no API existed
-      // to stop it. Someone who mutes "mentions" means it; the explicit PUSH
-      // row wins once a screen exists to write one.
-      this.prisma.notificationPreference.findMany({
+      // The band's mute setting for this category. It is stored with channel
+      // EMAIL, from when notifications also went by email (see
+      // NotificationsService.preferences).
+      this.prisma.notificationPreference.findUnique({
         where: {
-          boardId: row.boardId,
-          userId: row.userId,
-          category: row.category,
+          boardId_userId_category_channel: {
+            boardId: row.boardId,
+            userId: row.userId,
+            category: row.category,
+            channel: 'EMAIL',
+          },
         },
-        select: { channel: true, enabled: true },
+        select: { enabled: true },
       }),
+      this.prisma.deviceToken.count({ where: { userId: row.userId } }),
     ]);
-
-    const forChannel = preferences.find((p) => p.channel === row.channel);
-    const forEmail = preferences.find((p) => p.channel === 'EMAIL');
-    const preference = forChannel ?? forEmail;
 
     if (!user) return 'recipient no longer exists';
     if (!membership) return 'recipient is no longer a board member';
     // A missing preference row means enabled — nothing to backfill.
     if (preference && !preference.enabled) return 'category muted';
-
-    // Undeliverability means different things per channel. An email bounces;
-    // a push has nowhere to go. Everything above this line is shared.
-    if (row.channel === 'PUSH') {
-      const devices = await this.prisma.deviceToken.count({
-        where: { userId: row.userId },
-      });
-      return devices === 0 ? 'recipient has no registered device' : null;
-    }
-
-    const suppressed = await this.prisma.emailSuppression.findUnique({
-      where: { email: user.email },
-      select: { reason: true },
-    });
-    return suppressed ? `address suppressed (${suppressed.reason})` : null;
+    return devices === 0 ? 'recipient has no registered device' : null;
   }
 
   private async recordFailure(
@@ -300,22 +242,5 @@ export class DispatcherService {
         sendAfter: new Date(Date.now() + backoff),
       },
     });
-  }
-
-  private webUrl(): string {
-    return this.config.get<string>('WEB_URL') ?? 'http://localhost:3000';
-  }
-
-  /** Where the one-click header points. The web app is a static client bundle
-   * and cannot answer a POST; this endpoint can. */
-  private apiUrl(): string {
-    return this.config.get<string>('API_URL') ?? 'http://localhost:3001';
-  }
-
-  private unsubscribeToken(row: NotificationDelivery): string {
-    return signUnsubscribeToken(
-      { userId: row.userId, boardId: row.boardId, category: row.category },
-      this.config.getOrThrow<string>('UNSUBSCRIBE_SECRET'),
-    );
   }
 }

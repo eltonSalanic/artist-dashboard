@@ -15,8 +15,8 @@ export const NotificationCategories = [
 ] as const;
 export type NotificationCategory = (typeof NotificationCategories)[number];
 
-/** One line of copy per category, shared by the settings card and the
- * unsubscribe page so both name the same thing the same way. */
+/** One line of copy per category, shared by the web and phone settings so
+ * both name the same thing the same way. */
 export const NOTIFICATION_CATEGORY_COPY: Record<
   NotificationCategory,
   { label: string; description: string }
@@ -54,12 +54,6 @@ export type UpdateNotificationPreferenceDto = z.infer<
 
 /** Every category with its current state — absent rows come back as `true`. */
 export type NotificationPreferencesDto = Record<NotificationCategory, boolean>;
-
-/** What the unsubscribe page shows after one click. */
-export interface UnsubscribeResultDto {
-  category: NotificationCategory;
-  boardName: string;
-}
 
 /** Platforms we mint push tokens for. Mirrors the Prisma `DevicePlatform`. */
 export const DevicePlatforms = ['IOS', 'ANDROID'] as const;

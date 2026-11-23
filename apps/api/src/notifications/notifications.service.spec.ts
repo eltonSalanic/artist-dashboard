@@ -15,10 +15,8 @@ describe('NotificationsService.queue', () => {
 
   beforeEach(() => jest.clearAllMocks());
 
-  // One notification now becomes one row per channel. The dispatcher decides
-  // at send time whether each can actually go out, which is what lets queue()
-  // stay a single write inside the caller's transaction.
-  it('writes one row per recipient per channel', async () => {
+  // Notifications are push only: one row per recipient.
+  it('writes one push row per recipient', async () => {
     await service.queue(prisma as unknown as PrismaService, [
       input,
       { ...input, userId: 'u2', dedupeKey: 'mention:m2' },
@@ -27,28 +25,10 @@ describe('NotificationsService.queue', () => {
     const [args] = prisma.notificationDelivery.createMany.mock.calls[0] as [
       { data: { userId: string; channel: string; dedupeKey: string }[] },
     ];
-    expect(args.data).toHaveLength(4);
-    expect(args.data).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ userId: 'u1', channel: 'EMAIL' }),
-        expect.objectContaining({ userId: 'u1', channel: 'PUSH' }),
-        expect.objectContaining({ userId: 'u2', channel: 'EMAIL' }),
-        expect.objectContaining({ userId: 'u2', channel: 'PUSH' }),
-      ]),
-    );
-  });
-
-  // The email and push rows for one trigger share a dedupeKey; only the
-  // composite [dedupeKey, channel] index keeps them from colliding.
-  it('reuses the same dedupeKey across channels', async () => {
-    await service.queue(prisma as unknown as PrismaService, input);
-
-    const [args] = prisma.notificationDelivery.createMany.mock.calls[0] as [
-      { data: { dedupeKey: string }[] },
-    ];
-    expect(new Set(args.data.map((r) => r.dedupeKey))).toEqual(
-      new Set(['mention:m1']),
-    );
+    expect(args.data).toEqual([
+      expect.objectContaining({ userId: 'u1', channel: 'PUSH' }),
+      expect.objectContaining({ userId: 'u2', channel: 'PUSH' }),
+    ]);
   });
 
   it('skips duplicates rather than throwing, so a unique violation cannot poison the caller transaction', async () => {

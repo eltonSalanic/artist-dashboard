@@ -137,7 +137,7 @@ function NotificationsSection({ boardId }: { boardId: string }) {
   return (
     <SectionCard
       title="Notifications"
-      description="What this band may tell you about, by email and on your phone. Everything else stays in the activity feed."
+      description="What this band may notify you about on your phone. Everything else stays in the activity feed."
     >
       {!preferences.data ? (
         <Skeleton width="100%" height={120} />

@@ -356,7 +356,7 @@ export class BoardsService {
       // and leaving them would have made this board's text readable to someone
       // removed from it.
       await tx.mentionNotification.deleteMany({ where: { boardId, userId } });
-      // Their choices about this board's mail, which they can no longer
+      // Their mute settings for this board, which they can no longer
       // receive. Harmless if left, but they would silently resurrect if the
       // person were ever re-invited.
       await tx.notificationPreference.deleteMany({

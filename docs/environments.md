@@ -126,13 +126,15 @@ staging or production deploy has to set each one:
 **Send a real email from your Mac.** Start the API with
 `NODE_ENV=production`, a real `RESEND_API_KEY`, and `MAIL_FROM` on a domain
 verified in Resend. Leave `APP_ENV` as `development` to keep debug-level logs.
-Push also becomes real, and sign-in rate limiting turns on. Then
-`MAIL_TEST_EMAIL=you@example.com npm run mail:test -w apps/api` queues one
-test email through the whole pipeline. The address must belong to an account
-that is already in a band.
+Push also becomes real, and sign-in rate limiting turns on. Account mail
+(invites, sign-up codes) is the only email the app sends; notifications are
+push only.
 
 **Get a push on a real phone from a local API.** Set `PUSH_IN_DEV=true` and
 leave `NODE_ENV` alone. Mail still goes to Mailpit.
+`PUSH_TEST_EMAIL=you@example.com npm run push:test -w apps/api` then queues one
+test push through the whole pipeline; the account must be in a band and have
+the app's notifications on.
 
 **Set up staging.** `APP_ENV=staging`, `NODE_ENV=production`, `WEB_URL`,
 `API_URL`, and staging's own Resend key and sending domain. Build the web app

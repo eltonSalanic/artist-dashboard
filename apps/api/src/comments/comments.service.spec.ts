@@ -94,7 +94,7 @@ describe('CommentsService', () => {
       });
     });
 
-    it('queues a mention email for everyone notified in-app, and no one else', async () => {
+    it('queues a mention push for everyone notified in-app, and no one else', async () => {
       prisma.task.findFirst.mockResolvedValue({ id: 't1', title: 'Mix' });
       prisma.membership.findMany.mockResolvedValue([
         { userId: 'u1' },
@@ -113,21 +113,19 @@ describe('CommentsService', () => {
       const [args] = prisma.notificationDelivery.createMany.mock.calls[0] as [
         { data: { userId: string; channel: string }[] },
       ];
-      // One recipient, one row per channel — u1 is the author and is excluded
-      // from both.
-      expect(args.data).toHaveLength(2);
+      // One recipient, one push row — u1 is the author and is excluded.
+      expect(args.data).toHaveLength(1);
       expect(args.data).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
             userId: 'u2',
             category: 'MENTIONS',
-            channel: 'EMAIL',
+            channel: 'PUSH',
             template: 'comment-mention',
             // Keyed on (comment, recipient): a replay of the same comment
             // can never produce a second notification.
             dedupeKey: 'mention:c1:u2',
           }),
-          expect.objectContaining({ userId: 'u2', channel: 'PUSH' }),
         ]),
       );
     });

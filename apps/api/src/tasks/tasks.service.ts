@@ -216,7 +216,7 @@ export class TasksService {
       }
 
       // Trigger 2, for people handed a task the moment it exists.
-      await this.queueAssignmentEmails(tx, {
+      await this.queueAssignmentNotices(tx, {
         boardId,
         actorId: userId,
         taskId: created.id,
@@ -638,7 +638,7 @@ export class TasksService {
           : [];
 
       // Triggers 2 and 3 — only the people whose membership actually changed.
-      await this.queueAssignmentEmails(tx, {
+      await this.queueAssignmentNotices(tx, {
         boardId,
         actorId,
         taskId,
@@ -665,7 +665,7 @@ export class TasksService {
    * genuine unassign-then-reassign is a new row and notifies again, while two
    * concurrent writes can only produce one row and so one email.
    */
-  private async queueAssignmentEmails(
+  private async queueAssignmentNotices(
     tx: Prisma.TransactionClient,
     input: {
       boardId: string;

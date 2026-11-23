@@ -72,7 +72,7 @@ With `BILLING_ENFORCED=true`, **every board route answers `402` with code `BOARD
 | Joining with an invite (`/me/bootstrap` email match, the invite-code sign-in) | No board route involved |
 | `GET /boards/:boardId/subscription` (`@SkipSubscription`) | What tells the apps which screen to show |
 | `GET /me/subscription`, `POST /me/subscription/sync` | About you, not a band |
-| `POST /billing/revenuecat/webhook`, `/webhooks/resend`, `/unsubscribe`, `/health` | No board |
+| `POST /billing/revenuecat/webhook`, `/webhooks/resend`, `/health` | No board |
 
 **Narrowed rather than refused:** the cross-board `GET /calendar` and `/mentions` skip locked bands (`UserBoardsGuard` drops them), the same way their own routes answer 402.
 

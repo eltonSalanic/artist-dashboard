@@ -398,9 +398,7 @@ export class FinancesService {
   ) {
     if (can(actor.role, 'finance.manage')) return;
     if (dto.handledById && dto.handledById !== actor.userId) {
-      throw new ForbiddenException(
-        'You can only log money you paid yourself',
-      );
+      throw new ForbiddenException('You can only log money you paid yourself');
     }
   }
 
@@ -487,7 +485,7 @@ export class FinancesService {
   /**
    * Puts an out-of-pocket expense in front of every admin, as a reminder that
    * the band owes the member who paid: an inbox row each, and when `fresh`, a
-   * push and email. Rows are rewritten rather than updated so they always
+   * push. Rows are rewritten rather than updated so they always
    * restate the entry as it stands. Nobody is told about their own expense,
    * or about one they just logged or changed themselves.
    */
@@ -597,9 +595,7 @@ export class FinancesService {
     const total = updated.reduce((sum, e) => sum + e.amountCents, 0);
     const amount = formatMoney(total, currency);
     const single = updated.length === 1 ? updated[0] : null;
-    const label = single
-      ? entryLabel(single)
-      : `${updated.length} expenses`;
+    const label = single ? entryLabel(single) : `${updated.length} expenses`;
 
     await this.activity.log(tx, {
       boardId,
