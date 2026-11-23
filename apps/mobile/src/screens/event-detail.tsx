@@ -1,15 +1,20 @@
 import { router, Stack } from 'expo-router';
-import { ScrollView, View } from 'react-native';
-import { useEvent, usePermissions } from '@artist/api-client';
-import { PosterText } from '@/components/poster-text';
+import { Linking, ScrollView, View } from 'react-native';
+import { notify, useEvent, usePermissions, useShowSettlement } from '@artist/api-client';
+import { formatMoney } from '@artist/shared';
+import { Dot } from '@/components/row';
+import { SectionCards } from '@/components/section';
 import { TaskAttachments } from '@/features/attachments/task-attachments';
+import { DetailLoading, DetailMissing, HeaderEdit } from '@/features/board/detail-poster';
 import {
-  DetailLoading,
-  DetailMissing,
-  DetailPoster,
-  HeaderEdit,
-  PosterMeta,
-} from '@/features/board/detail-poster';
+  ActionCapsule,
+  CAPSULE_ROOM,
+  DetailHeader,
+  FactGrid,
+  FactTile,
+  useScrollAnchors,
+  type CapsuleAction,
+} from '@/features/board/detail-tiles';
 import { daysAway, timeOfDay } from '@/features/board/format';
 import { EVENT_WIDGET, useWidgetInk } from '@/features/board/spoke-header';
 import { ItemLinksSection } from '@/features/item-links/item-links-section';
@@ -17,12 +22,20 @@ import { ItemNotesSection } from '@/features/item-notes/item-notes-section';
 import { LinkedTasks } from '@/features/links/linked-tasks';
 import { ShowMoney } from '@/features/board/show-money';
 import { showStatusLabel } from '@/features/board/show-status';
-import { StatusPill } from '@/features/board/status-pill';
 import { spacing, useThemeColors } from '@/theme';
 
 const TYPE_TITLE = { SHOW: 'Show', REHEARSAL: 'Rehearsal', MEETING: 'Meeting' } as const;
 
-/** The widget each kind of event lives in: its colour here and on the calendar. */
+/** The phone's maps app, searching for a venue as written. */
+function openDirections(place: string) {
+  const query = encodeURIComponent(place);
+  const url =
+    process.env.EXPO_OS === 'ios'
+      ? `https://maps.apple.com/?q=${query}`
+      : `geo:0,0?q=${query}`;
+  void Linking.openURL(url).catch(() => notify.error('Could not open Maps.'));
+}
+
 /**
  * One show, rehearsal or meeting: when, where, the notes, its tasks, and its
  * files.
@@ -33,17 +46,21 @@ const TYPE_TITLE = { SHOW: 'Show', REHEARSAL: 'Rehearsal', MEETING: 'Meeting' } 
  * Read-only otherwise; Edit in the header opens that form for whoever may
  * change events. Wrapped by its route in `BoardPermissions`.
  *
- * The top is a poster for the date, in its widget's colour: the day set huge
- * as on the calendar, and how far off it is in the corner — so a meeting that
- * has already happened says so, rather than looking like the next one.
+ * A slim block in its widget's colour names it; the when, where, how far off,
+ * status and the night's net are tiles; Status / Files / Directions sit in the
+ * capsule at the bottom.
  */
 export function EventDetailScreen({ boardId, eventId }: { boardId: string; eventId: string }) {
   const colors = useThemeColors();
   const event = useEvent(boardId, eventId);
   const { can } = usePermissions();
+  const { scroll, anchor, scrollTo } = useScrollAnchors<'files' | 'money'>();
   // Until the event lands its type is unknown; Shows is only a placeholder,
   // and the loading state paints no block with it.
   const ink = useWidgetInk(boardId, EVENT_WIDGET[event.data?.type ?? 'SHOW']);
+  // The same query the money card below makes, so the tile costs no request.
+  const moneyVisible = can('finance.view') && event.data?.type === 'SHOW';
+  const settlement = useShowSettlement(boardId, moneyVisible ? eventId : null);
 
   if (event.isPending) return <DetailLoading />;
 
@@ -58,18 +75,45 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
   const status = showStatusLabel(e.showStatus, e.startsAt, e.endsAt);
   const starts = new Date(e.startsAt);
   // An end equal to the start is "no end set", not a zero-length show.
-  const time =
-    e.endsAt && e.endsAt !== e.startsAt
-      ? `${timeOfDay(e.startsAt)} – ${timeOfDay(e.endsAt)}`
-      : timeOfDay(e.startsAt);
+  const ends = e.endsAt && e.endsAt !== e.startsAt ? e.endsAt : null;
   const sameYear = starts.getFullYear() === new Date().getFullYear();
-  const dayLabel = starts
-    .toLocaleDateString(undefined, {
-      weekday: 'short',
-      month: 'short',
-      ...(sameYear ? {} : { year: 'numeric' }),
-    })
-    .toUpperCase();
+  const openStatus =
+    status && can('show.changeStatus') && !e.archivedAt
+      ? () => router.push(`/board/${boardId}/show-status/${e.id}`)
+      : undefined;
+  const money = settlement.data;
+
+  const actions: CapsuleAction[] = [
+    ...(openStatus
+      ? [
+          {
+            key: 'status',
+            label: 'Status',
+            icon: { sf: 'ticket', md: 'confirmation-number' },
+            accessibilityLabel: 'Change show status',
+            onPress: openStatus,
+          } satisfies CapsuleAction,
+        ]
+      : []),
+    {
+      key: 'files',
+      label: 'Files',
+      icon: { sf: 'doc.on.doc', md: 'description' },
+      accessibilityHint: 'Jumps to the files',
+      onPress: () => scrollTo('files'),
+    },
+    ...(e.location
+      ? [
+          {
+            key: 'directions',
+            label: 'Directions',
+            icon: { sf: 'map', md: 'map' },
+            accessibilityHint: 'Opens Maps',
+            onPress: () => openDirections(e.location!),
+          } satisfies CapsuleAction,
+        ]
+      : []),
+  ];
 
   return (
     <>
@@ -85,70 +129,121 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
             : undefined,
         }}
       />
-      <ScrollView
-        style={{ flex: 1, backgroundColor: colors.background }}
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ padding: spacing.md, gap: spacing.lg }}
-      >
-        <DetailPoster
-          boardId={boardId}
-          ink={ink}
-          label={kind}
-          aside={e.archivedAt ? 'Archived' : daysAway(e.startsAt)}
-          title={e.title}
+      <View style={{ flex: 1, backgroundColor: colors.background }}>
+        <ScrollView
+          ref={scroll}
+          style={{ flex: 1 }}
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={{
+            padding: spacing.md,
+            paddingBottom: spacing.md + CAPSULE_ROOM,
+            gap: spacing.md,
+          }}
         >
-          <View
-            accessible
-            accessibilityLabel={`${starts.toLocaleDateString(undefined, {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-              ...(sameYear ? {} : { year: 'numeric' }),
-            })}, ${time}`}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}
-          >
-            <PosterText variant="figure" color={ink.ink}>
-              {starts.getDate()}
-            </PosterText>
-            <View style={{ flex: 1, gap: 2 }}>
-              <PosterText variant="label" color={ink.ink}>
-                {dayLabel}
-              </PosterText>
-              <PosterMeta ink={ink}>{time}</PosterMeta>
-            </View>
-          </View>
-          {e.location ? <PosterMeta ink={ink}>{e.location}</PosterMeta> : null}
-          {status && e.showStatus ? (
-            <View style={{ flexDirection: 'row' }}>
-              <StatusPill
+          <DetailHeader
+            boardId={boardId}
+            ink={ink}
+            label={kind}
+            aside={e.archivedAt ? 'Archived' : null}
+            title={e.title}
+          />
+
+          <FactGrid>
+            <FactTile
+              ink={ink}
+              icon={{ sf: 'calendar', md: 'event' }}
+              label="Date"
+              value={starts.toLocaleDateString(undefined, {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short',
+              })}
+              sub={sameYear ? null : String(starts.getFullYear())}
+            />
+            <FactTile
+              ink={ink}
+              icon={{ sf: 'clock', md: 'schedule' }}
+              label="Time"
+              value={timeOfDay(e.startsAt)}
+              sub={ends ? `until ${timeOfDay(ends)}` : null}
+            />
+            <FactTile
+              ink={ink}
+              icon={{ sf: 'hourglass', md: 'hourglass-empty' }}
+              label="When"
+              value={daysAway(e.startsAt)}
+            />
+            {status && e.showStatus ? (
+              <FactTile
                 ink={ink}
-                name={status.label}
-                color={e.showStatus.color}
-                onPress={
-                  can('show.changeStatus') && !e.archivedAt
-                    ? () => router.push(`/board/${boardId}/show-status/${e.id}`)
-                    : undefined
-                }
+                icon={{ sf: 'ticket', md: 'confirmation-number' }}
+                label="Status"
+                value={status.label}
+                lead={<Dot color={e.showStatus.color} size={11} />}
+                onPress={openStatus}
+                accessibilityHint="Changes the show's status"
               />
+            ) : null}
+            {moneyVisible ? (
+              <FactTile
+                ink={ink}
+                icon={{ sf: 'banknote', md: 'payments' }}
+                label="Net"
+                value={money ? formatMoney(money.netCents, money.currency) : '…'}
+                empty={!money || money.entries.length === 0}
+                sub={
+                  money
+                    ? money.entries.length === 0
+                      ? 'Nothing logged yet'
+                      : `${money.entries.length} ${money.entries.length === 1 ? 'entry' : 'entries'}`
+                    : null
+                }
+                onPress={() => scrollTo('money')}
+                accessibilityHint="Jumps to the money"
+              />
+            ) : null}
+            {e.location ? (
+              <FactTile
+                ink={ink}
+                wide
+                icon={{ sf: 'mappin.and.ellipse', md: 'place' }}
+                label="Venue"
+                value={e.location}
+                onPress={() => openDirections(e.location!)}
+                accessibilityHint="Opens Maps"
+              />
+            ) : null}
+          </FactGrid>
+
+          <SectionCards>
+            <ItemNotesSection
+              boardId={boardId}
+              kind="EVENT"
+              parentId={e.id}
+              canEdit={can('event.manage')}
+            />
+
+            <ItemLinksSection boardId={boardId} kind="EVENT" parentId={e.id} />
+
+            <LinkedTasks
+              boardId={boardId}
+              link={{ eventId: e.id }}
+              archived={e.archivedAt !== null}
+            />
+
+            <View {...anchor('files')}>
+              <TaskAttachments boardId={boardId} parent={{ eventId: e.id }} />
             </View>
-          ) : null}
-        </DetailPoster>
 
-        <ItemNotesSection
-          boardId={boardId}
-          kind="EVENT"
-          parentId={e.id}
-          canEdit={can('event.manage')}
-        />
-
-        <ItemLinksSection boardId={boardId} kind="EVENT" parentId={e.id} />
-
-        <LinkedTasks boardId={boardId} link={{ eventId: e.id }} archived={e.archivedAt !== null} />
-
-        <TaskAttachments boardId={boardId} parent={{ eventId: e.id }} />
-
-        {e.type === 'SHOW' && <ShowMoney boardId={boardId} eventId={e.id} />}
-      </ScrollView>
+            {moneyVisible && (
+              <View {...anchor('money')}>
+                <ShowMoney boardId={boardId} eventId={e.id} />
+              </View>
+            )}
+          </SectionCards>
+        </ScrollView>
+        <ActionCapsule ink={ink} actions={actions} />
+      </View>
     </>
   );
 }
