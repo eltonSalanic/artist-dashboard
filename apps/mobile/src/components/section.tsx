@@ -62,7 +62,13 @@ export function Section({
           minHeight: 20,
         }}
       >
-        <PosterText variant="label" color={tokens.mutedForeground} accessibilityRole="header">
+        <PosterText
+          variant="label"
+          color={tokens.mutedForeground}
+          accessibilityRole="header"
+          // On a card, the caption matches the fact tiles' labels a size up.
+          style={card ? { fontSize: 13, lineHeight: 17 } : undefined}
+        >
           {title}
         </PosterText>
         {action}
