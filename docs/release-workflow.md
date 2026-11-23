@@ -2,7 +2,8 @@
 
 > **Status:** staging API live at `https://staging-api.bandwall.app` and the
 > `preview` build installs on a registered iPhone and in the Simulator
-> (2026-11-16). Prod hosting, the staging web app, EAS Update, store
+> (2026-11-16). Billing is enforced on staging, and an Apple sandbox purchase
+> on the `preview` build works end to end (2026-11-23). Prod hosting, the staging web app, EAS Update, store
 > submission and the beta groups are not set up yet. See
 > [What exists and what's left](#what-exists-and-whats-left).
 
@@ -66,6 +67,10 @@ The point of staging is to run the same kind of build your testers get.
     or untar the build and `xcrun simctl install booted <BandWall.app>`.
     `eas build:run` needs macOS to let the terminal control System Events
     (Privacy & Security → Automation).
+- **Buying.** `preview` uses RevenueCat's Apple key (`appl_…`), so purchases
+  go to Apple's sandbox with a sandbox tester. It can't use the Test Store
+  key: RevenueCat crashes any Release build that has one. See
+  [billing.md → Testing on staging](billing.md#testing-on-staging).
 - **Checking a build end to end.** The You tab has **Send test error** in dev
   and preview builds (not production). Its event should reach Sentry tagged
   with the build's environment and a readable stack trace.
@@ -126,9 +131,21 @@ Nothing to install: share the prod URL.
 4. **Prod.** Deploy the API and web to prod and run `prisma migrate deploy`
    against the prod database. Deploy the API **before** the app update, so
    the app never calls an endpoint that isn't there yet.
-   - **The first time billing goes out**, follow [billing.md → Deploying it](billing.md#deploying-it):
-     grant existing band owners with `billing:grant --all` before setting
-     `BILLING_ENFORCED=true`, or every band locks.
+   - **The first time billing goes out**, follow [billing.md → Deploying it](billing.md#deploying-it),
+     the way staging did on 2026-11-16:
+     1. In App Store Connect, the Paid Apps agreement must be **Active** (bank
+        account and tax form in), or StoreKit returns no products.
+     2. In RevenueCat: the store products in the `default` offering, and a
+        webhook for that API's host.
+     3. On the API host: `REVENUECAT_WEBHOOK_AUTH` (the same value goes in the
+        webhook's Authorization field in RevenueCat) and
+        `REVENUECAT_SECRET_API_KEY` (a V1 secret key). Add secrets in the
+        dashboards, not in chat.
+     4. Grant existing band owners with `billing:grant --all` **before**
+        `BILLING_ENFORCED=true` takes effect, or every band locks. On Railway
+        this can run from the pre-deploy command for one deploy; set it back
+        afterwards (billing.md has the steps).
+     5. The phone keys in that EAS environment, then a new build.
    - **The first time file storage moves to R2**, follow [storage.md → Setting up R2](storage.md#setting-up-r2)
      on staging first, then prod:
      - Each bucket needs a **CORS policy** listing that environment's web
@@ -185,23 +202,31 @@ Checked against the repo and the hosted services on 2026-11-16.
   staging from prod, and staging runs with `NODE_ENV=production` so mail and
   push are real.
 - **The staging API is live** at `https://staging-api.bandwall.app` (a CNAME to
-  Railway). Railway project "charismatic-integrity" has one service, the API.
+  Railway). Railway project "bandwall" has one service, "API Staging".
   Its Railway environment is named "production" but it is staging:
-  `APP_ENV=staging`, `NODE_ENV=production`. `API_URL` must match the custom
+  `APP_ENV=staging`, `NODE_ENV=production`, `BILLING_ENFORCED=true`, with the
+  RevenueCat webhook value and secret key set
+  ([billing.md → Staging today](billing.md#staging-today)). `API_URL` must match the custom
   domain, because Better Auth builds its links from it.
   - Build: `npm ci --include=dev && cd apps/api && npx prisma generate && npm run build`
   - Pre-deploy: `cd apps/api && npx prisma migrate deploy`
   - Start: `cd apps/api && npm run start:prod` (`node --enable-source-maps`)
   - Deploys are started by hand ("Deploy latest commit" in the Railway
-    dashboard). Auto-deploy from GitHub is off.
+    dashboard). Auto-deploy from GitHub is off. A variable added in the
+    dashboard is staged until you press **Deploy** on the banner.
+  - The Railway connector shows variable names but not values, and can't run
+    one-off commands. For a script against the staging database
+    (`billing:grant`), use `railway login` then `railway run` on the Mac, or
+    the pre-deploy route in billing.md.
 - **Domains.** Planned: `api.bandwall.app` and `bandwall.app` for prod,
   `staging-api.bandwall.app` and `staging.bandwall.app` for staging. Each
   environment gets its own database and its own `BETTER_AUTH_SECRET`, so a
   staging session can never pass on prod.
 - **EAS environment variables.** Variables live in EAS environments named after
   the profiles (`development`, `preview`, `production`). `preview` has
-  `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SUPABASE_URL` and
-  `EXPO_PUBLIC_SENTRY_DSN`; `SENTRY_AUTH_TOKEN` is a secret in all three. Add
+  `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SUPABASE_URL`,
+  `EXPO_PUBLIC_SENTRY_DSN` and `EXPO_PUBLIC_REVENUECAT_IOS_KEY` (the `appl_`
+  key); `SENTRY_AUTH_TOKEN` is a secret in all three. Add
   or change one with `eas env:set` (`env:create` is deprecated in eas-cli 27).
   `EXPO_PUBLIC_*` values are inlined, so a change needs a new build.
 - **Sentry source maps.**
@@ -219,11 +244,10 @@ Checked against the repo and the hosted services on 2026-11-16.
   Vercel project). Until the staging web app is up, the staging API's
   `WEB_URL` isn't `https://staging.bandwall.app`, so browser requests from it
   get "Invalid origin".
-- **RevenueCat and Google keys for `preview`.** Neither is set in the EAS
-  `preview` environment, so buying and Google sign-in are hidden in the
-  `preview` build. `BILLING_ENFORCED` is off on staging, so creating a band
-  skips the paywall. Turning billing on follows
-  [billing.md → Deploying it](billing.md#deploying-it).
+- **Android RevenueCat key and Google sign-in for `preview`.** Neither is set
+  in the EAS `preview` environment, so buying on Android and Google sign-in
+  are hidden in the `preview` build. (The iOS key is set, and billing is
+  enforced on staging.)
 - **Lock the database's Data API.** Nothing reads Supabase's Data API (the
   API talks to Postgres directly), so for each hosted project: in
   Settings → Data API, remove `public` from the exposed schemas (or turn the
