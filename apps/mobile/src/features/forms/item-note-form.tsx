@@ -11,9 +11,9 @@ import { FormScreen, useLeaveForm } from './form-screen';
 import { useRequiredFields } from './required-fields';
 
 /**
- * One titled note on a task, event, goal or reminder: a title and plain text.
- * New when `noteId` is absent. Not to be confused with `NoteForm`, the band's
- * Notes widget, which is a single rich document and stays as it was.
+ * One titled note: a title and plain text, on a task, event, goal or
+ * reminder, or one of the band's own in the Notes widget (kind `BAND`, no
+ * `parentId`). New when `noteId` is absent.
  */
 export function ItemNoteForm({
   boardId,
@@ -23,7 +23,7 @@ export function ItemNoteForm({
 }: {
   boardId: string;
   kind: NoteParentKind;
-  parentId: string;
+  parentId?: string;
   noteId?: string;
 }) {
   const { can } = usePermissions();

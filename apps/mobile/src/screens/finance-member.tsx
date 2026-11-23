@@ -19,7 +19,7 @@ import { PosterText } from '@/components/poster-text';
 import { SpokeList } from '@/components/spoke-list';
 import { FinanceEntryRow } from '@/features/finances/entry-row';
 import { FinanceFilters } from '@/features/finances/entry-filters';
-import { FinanceSearch } from '@/features/finances/finance-search';
+import { SearchField } from '@/components/search-field';
 import { groupByMonth } from '@/features/finances/wallet-helpers';
 import { SpotlightFace, StatTiles } from '@/features/finances/owed-spotlight';
 import { expenseCount } from '@/features/finances/owed-spotlight-helpers';
@@ -211,7 +211,7 @@ export function FinanceMemberScreen({ boardId, userId }: { boardId: string; user
                       { value: 'all', label: `All · ${theirs.length}` },
                     ]}
                   />
-                  <FinanceSearch
+                  <SearchField
                     value={filters.query}
                     onChange={(query) => setFilters({ ...filters, query })}
                     placeholder={you ? 'Search your expenses…' : 'Search their expenses…'}

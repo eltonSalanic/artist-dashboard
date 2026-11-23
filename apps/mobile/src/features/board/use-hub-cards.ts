@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import {
   useActivityFeed,
-  useCustomWidget,
+  useBandNotes,
   useEvents,
   useFinanceSummary,
   useFocus,
@@ -28,7 +28,6 @@ import {
 } from '@artist/shared';
 import type { IconName } from '@/components/icon';
 import { count, dueDay, isThisWeek, isToday, shortAgo, shortDate } from './format';
-import { noteBlocks, notePreview } from './note-preview';
 import { useVisibleWidgets } from './use-visible-widgets';
 import { WIDGET_ICONS } from './widget-icons';
 
@@ -103,7 +102,7 @@ export function useHubCards(boardId: string, theme: BoardTheme): HubCards {
   const from = useMemo(() => new Date().toISOString(), []);
 
   const focus = useFocus(boardId);
-  const note = useCustomWidget(boardId);
+  const notes = useBandNotes(boardId);
   const tasks = useTasks(boardId);
   const myTasks = useTasks(
     boardId,
@@ -146,16 +145,22 @@ export function useHubCards(boardId: string, theme: BoardTheme): HubCards {
       };
     })(),
 
-    CUSTOM: {
-      primary: notePreview(note.data?.content),
-      qualifier: note.data?.updatedAt ? `edited ${shortAgo(note.data.updatedAt)}` : null,
-      urgent: false,
-      loading: note.isPending,
-      // The paragraphs after the first, which `primary` already shows.
-      lines: noteBlocks(note.data?.content)
-        .slice(1, 1 + LINES)
-        .map((text, index) => ({ key: String(index), text, meta: null })),
-    },
+    CUSTOM: (() => {
+      // Last edited first, as the ledger lists them: the card leads with
+      // that note's title, and a tall card lists the ones after it.
+      const all = notes.data ?? [];
+      return {
+        primary: all[0]?.title ?? null,
+        qualifier: all[0] ? `edited ${shortAgo(all[0].updatedAt)}` : null,
+        urgent: false,
+        loading: notes.isPending,
+        lines: all.slice(1, 1 + LINES).map((note) => ({
+          key: note.id,
+          text: note.title,
+          meta: shortAgo(note.updatedAt),
+        })),
+      };
+    })(),
 
     TODOS: (() => {
       // Subtasks belong to their parent, so the board's own count is roots only.

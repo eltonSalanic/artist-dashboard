@@ -18,7 +18,7 @@ describe('package barrel', () => {
     const hooks = [
       'useActivityFeed', 'useBoardTheme', 'useSaveBoardTheme', 'useArchive',
       'useArchiveItem', 'useRestoreItem', 'useMe', 'useComments',
-      'useCreateComment', 'useCustomWidget', 'useLayout', 'useSaveLayout',
+      'useCreateComment', 'useLayout', 'useSaveLayout',
       'useMentions', 'useCalendar', 'useEvents', 'useFocus', 'useGoals',
       'useReminders', 'useTasks', 'useCanChangeStatus',
       // The cross-board pair the mobile Calendar and Inbox tabs read.
@@ -36,6 +36,8 @@ describe('package barrel', () => {
       'useBoardSubscription', 'useMySubscription', 'useRefreshSubscription',
       'useDeleteBoard', 'useTransferBoard',
       'isSubscriptionRequired',
+      // Titled notes, on items and the band's own (the Notes widget).
+      'useNotes', 'useBandNotes',
     ];
     for (const name of hooks) {
       expect(typeof (api as Record<string, unknown>)[name]).toBe('function');

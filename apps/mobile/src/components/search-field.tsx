@@ -3,15 +3,21 @@ import { Icon } from '@/components/icon';
 import { TextInput } from '@/components/text-input';
 import { posterInput, radius, spacing, useTokens } from '@/theme';
 
-/** The search box over a ledger list: what it was for, the note, who was paid. */
-export function FinanceSearch({
+/**
+ * The capsule search box over a list: the finance ledger (what it was for,
+ * the note, who was paid) and the band's notes.
+ */
+export function SearchField({
   value,
   onChange,
   placeholder = 'Search entries…',
+  label = 'Search entries',
 }: {
   value: string;
   onChange: (text: string) => void;
   placeholder?: string;
+  /** What a screen reader calls the box. */
+  label?: string;
 }) {
   const tokens = useTokens();
   return (
@@ -32,7 +38,7 @@ export function FinanceSearch({
         color={tokens.mutedForeground}
       />
       <TextInput
-        accessibilityLabel="Search entries"
+        accessibilityLabel={label}
         placeholder={placeholder}
         placeholderTextColor={tokens.mutedForeground}
         value={value}

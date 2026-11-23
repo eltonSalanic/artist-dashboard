@@ -22,7 +22,7 @@ import { radius, spacing, useScheme, useShadows, useTokens } from '@/theme';
 import { shareFinanceCsv } from '../../finances/export-csv';
 import { FilterSheet } from '../../finances/filter-sheet';
 import { OwedSpotlight } from '../../finances/owed-spotlight';
-import { FinanceSearch } from '../../finances/finance-search';
+import { SearchField } from '@/components/search-field';
 import { QuickFilters } from '../../finances/quick-filters';
 import { FinanceTimeline } from '../../finances/timeline';
 import { timelineGroups } from '../../finances/timeline-groups';
@@ -486,7 +486,7 @@ function Entries({
 
   return (
     <View style={{ gap: spacing.md }}>
-      <FinanceSearch
+      <SearchField
         value={filters.query}
         onChange={(query) => setFilters({ ...filters, query })}
       />
