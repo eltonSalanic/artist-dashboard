@@ -103,9 +103,11 @@ export function DetailHeader({
   );
 }
 
+/** A tile's caption: the poster label a size up, so it reads as the tile's title. */
+const TILE_LABEL = { fontSize: 13, lineHeight: 17 } as const;
+
 type TileProps = {
   ink: WidgetInk;
-  icon: IconName;
   label: string;
   /** The fact, set large. Empty facts pass `empty` and say so in words. */
   value: string;
@@ -132,13 +134,12 @@ type TileProps = {
 };
 
 /**
- * One fact as a small solid card: a symbol in the widget's colour, a small
- * caps label, then the value large. Tappable tiles carry a chevron in the
- * corner and open what changes the fact (the status sheet) or show more of it.
+ * One fact as a small solid card: a small caps label, then the value large.
+ * Tappable tiles carry a chevron in the corner and open what changes the fact
+ * (the status sheet) or show more of it.
  */
 export function FactTile({
   ink,
-  icon,
   label,
   value,
   sub,
@@ -154,34 +155,24 @@ export function FactTile({
 }: TileProps) {
   const colors = useThemeColors();
   const shadows = useShadows();
-  const chipBg = ink.plain ? colors.muted : ink.bg;
-  const chipInk = ink.plain ? colors.foreground : ink.ink;
 
   const body = (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-        <View
-          style={{
-            width: 26,
-            height: 26,
-            borderRadius: radius.sm - 2,
-            borderCurve: 'continuous',
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: chipBg,
-          }}
-        >
-          <Icon name={icon} size={14} color={chipInk} />
-        </View>
         <PosterText
           variant="label"
           color={colors.mutedForeground}
           numberOfLines={1}
-          style={{ flex: 1 }}
+          style={[TILE_LABEL, { flex: 1 }]}
         >
           {label.toUpperCase()}
           {required && (
-            <PosterText variant="label" color={colors.destructive} accessible={false}>
+            <PosterText
+              variant="label"
+              color={colors.destructive}
+              accessible={false}
+              style={TILE_LABEL}
+            >
               {' *'}
             </PosterText>
           )}

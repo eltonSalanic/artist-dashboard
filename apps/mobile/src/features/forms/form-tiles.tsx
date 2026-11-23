@@ -2,14 +2,13 @@ import type { Ref } from 'react';
 import { ActionSheetIOS, Alert, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { DateField } from '@/components/date-field';
-import type { IconName } from '@/components/icon';
 import { TextInput } from '@/components/text-input';
 import { FactTile } from '@/features/board/detail-tiles';
 import { posterInput, posterRadius, spacing, useTokens, type WidgetInk } from '@/theme';
 
 /*
  * The form's short fields as the detail screen's fact tiles, so a form reads
- * as the screen it saves into: the same symbol, label and large value, and a
+ * as the screen it saves into: the same label and large value, and a
  * tap where the detail tile shows a value.
  */
 
@@ -21,7 +20,6 @@ import { posterInput, posterRadius, spacing, useTokens, type WidgetInk } from '@
  */
 export function ChoiceTile<T extends string>({
   ink,
-  icon,
   label,
   choices,
   value,
@@ -29,7 +27,6 @@ export function ChoiceTile<T extends string>({
   wide,
 }: {
   ink: WidgetInk;
-  icon: IconName;
   label: string;
   choices: { value: T; label: string }[];
   value: T;
@@ -65,7 +62,6 @@ export function ChoiceTile<T extends string>({
   return (
     <FactTile
       ink={ink}
-      icon={icon}
       label={label}
       value={current}
       wide={wide}
@@ -79,7 +75,6 @@ export function ChoiceTile<T extends string>({
 /** A date, or a date and time, as a tile holding the system's own picker. */
 export function DateTile({
   ink,
-  icon,
   label,
   value,
   onChange,
@@ -92,7 +87,6 @@ export function DateTile({
   ref,
 }: {
   ink: WidgetInk;
-  icon: IconName;
   label: string;
   value: Date | null;
   onChange: (value: Date | null) => void;
@@ -108,7 +102,6 @@ export function DateTile({
   return (
     <FactTile
       ink={ink}
-      icon={icon}
       label={label}
       value=""
       wide={wide ?? mode === 'datetime'}
@@ -134,7 +127,6 @@ export function DateTile({
 /** A short line of text (a venue) typed straight into a tile. */
 export function TextTile({
   ink,
-  icon,
   label,
   placeholder,
   value,
@@ -142,7 +134,6 @@ export function TextTile({
   maxLength,
 }: {
   ink: WidgetInk;
-  icon: IconName;
   label: string;
   placeholder: string;
   value: string;
@@ -151,7 +142,7 @@ export function TextTile({
 }) {
   const tokens = useTokens();
   return (
-    <FactTile ink={ink} icon={icon} label={label} value="" wide>
+    <FactTile ink={ink} label={label} value="" wide>
       <TextInput
         accessibilityLabel={label}
         placeholder={placeholder}

@@ -184,7 +184,6 @@ export function TaskDetailScreen({
         <FactGrid>
           <FactTile
             ink={ink}
-            icon={{ sf: 'circle.dashed', md: 'donut-large' }}
             label="Status"
             value={t.status.name}
             lead={<Dot color={t.status.color} size={11} />}
@@ -194,7 +193,6 @@ export function TaskDetailScreen({
           />
           <FactTile
             ink={ink}
-            icon={{ sf: 'calendar', md: 'event' }}
             label="Due"
             value={due ? shortDate(due) : 'No date'}
             empty={due === null}
@@ -203,17 +201,11 @@ export function TaskDetailScreen({
           />
           <FactTile
             ink={ink}
-            icon={
-              t.priority === 'HIGH'
-                ? { sf: 'flag.fill', md: 'flag' }
-                : { sf: 'flag', md: 'outlined-flag' }
-            }
             label="Priority"
             value={PRIORITY[t.priority]}
           />
           <FactTile
             ink={ink}
-            icon={{ sf: 'person.2', md: 'people-outline' }}
             label="Assigned"
             // A long list of names gets the whole row.
             wide={t.assignees.length > 2}
@@ -234,7 +226,7 @@ export function TaskDetailScreen({
           {/* Personal, and spent once it rings: hidden on a finished or
               archived task, where the reminder job would skip it. */}
           {!t.status.isDone && !t.archivedAt && (
-            <FactTile ink={ink} wide icon={{ sf: 'bell', md: 'notifications-none' }} label="Remind me at" value="">
+            <FactTile ink={ink} wide label="Remind me at" value="">
               <TaskReminderSection boardId={boardId} taskId={t.id} bare />
             </FactTile>
           )}

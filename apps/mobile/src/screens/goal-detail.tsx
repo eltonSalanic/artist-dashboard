@@ -137,13 +137,11 @@ export function GoalDetailScreen({ boardId, goalId }: { boardId: string; goalId:
           <FactGrid>
             <FactTile
               ink={ink}
-              icon={{ sf: 'target', md: 'track-changes' }}
               label="State"
               value={archived ? 'Archived' : done ? 'Completed' : 'Open'}
             />
             <FactTile
               ink={ink}
-              icon={{ sf: 'calendar', md: 'event' }}
               label="Due"
               value={due ? shortDate(due) : 'No date'}
               empty={due === null}
@@ -152,14 +150,12 @@ export function GoalDetailScreen({ boardId, goalId }: { boardId: string; goalId:
             />
             <FactTile
               ink={ink}
-              icon={{ sf: 'checklist', md: 'checklist' }}
               label="Tasks done"
               value={tasks.isPending ? '…' : roots.length === 0 ? 'None yet' : `${finished} of ${roots.length}`}
               empty={tasks.isPending || roots.length === 0}
             />
             <FactTile
               ink={ink}
-              icon={{ sf: 'repeat', md: 'repeat' }}
               label="Period"
               value={PERIOD_LABEL[g.period]}
             />

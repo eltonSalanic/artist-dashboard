@@ -125,7 +125,6 @@ function GoalFields({ boardId, goal }: { boardId: string; goal: GoalDto | null }
       <FactGrid>
         <ChoiceTile
           ink={ink}
-          icon={{ sf: 'repeat', md: 'repeat' }}
           label="Period"
           choices={GoalPeriods.map((p) => ({ value: p, label: PERIOD_LABEL[p] }))}
           value={period}
@@ -133,7 +132,6 @@ function GoalFields({ boardId, goal }: { boardId: string; goal: GoalDto | null }
         />
         <DateTile
           ink={ink}
-          icon={{ sf: 'calendar', md: 'event' }}
           label="Target date"
           value={due}
           onChange={setDue}

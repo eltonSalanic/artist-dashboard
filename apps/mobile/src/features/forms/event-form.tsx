@@ -161,7 +161,6 @@ function EventFields({
       <FactGrid>
         <ChoiceTile
           ink={ink}
-          icon={{ sf: 'square.grid.2x2', md: 'category' }}
           label="Type"
           choices={EventTypes.map((t) => ({ value: t, label: TYPE_LABEL[t] }))}
           value={type}
@@ -169,7 +168,6 @@ function EventFields({
         />
         <DateTile
           ink={ink}
-          icon={{ sf: 'calendar', md: 'event' }}
           label="Starts"
           mode="datetime"
           value={startsAt}
@@ -181,7 +179,6 @@ function EventFields({
         />
         <DateTile
           ink={ink}
-          icon={{ sf: 'clock', md: 'schedule' }}
           label="Ends"
           mode="datetime"
           value={endsAt}
@@ -190,7 +187,6 @@ function EventFields({
         />
         <TextTile
           ink={ink}
-          icon={{ sf: 'mappin.and.ellipse', md: 'place' }}
           label="Venue"
           placeholder="Where is it?"
           value={location}

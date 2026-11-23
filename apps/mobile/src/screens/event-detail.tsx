@@ -151,7 +151,6 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
           <FactGrid>
             <FactTile
               ink={ink}
-              icon={{ sf: 'calendar', md: 'event' }}
               label="Date"
               value={starts.toLocaleDateString(undefined, {
                 weekday: 'short',
@@ -162,21 +161,18 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
             />
             <FactTile
               ink={ink}
-              icon={{ sf: 'clock', md: 'schedule' }}
               label="Time"
               value={timeOfDay(e.startsAt)}
               sub={ends ? `until ${timeOfDay(ends)}` : null}
             />
             <FactTile
               ink={ink}
-              icon={{ sf: 'hourglass', md: 'hourglass-empty' }}
               label="When"
               value={daysAway(e.startsAt)}
             />
             {status && e.showStatus ? (
               <FactTile
                 ink={ink}
-                icon={{ sf: 'ticket', md: 'confirmation-number' }}
                 label="Status"
                 value={status.label}
                 lead={<Dot color={e.showStatus.color} size={11} />}
@@ -188,7 +184,6 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
             {moneyVisible ? (
               <FactTile
                 ink={ink}
-                icon={{ sf: 'banknote', md: 'payments' }}
                 label="Net"
                 value={money ? formatMoney(money.netCents, money.currency) : '…'}
                 empty={!money || money.entries.length === 0}
@@ -207,7 +202,6 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
               <FactTile
                 ink={ink}
                 wide
-                icon={{ sf: 'mappin.and.ellipse', md: 'place' }}
                 label="Venue"
                 value={e.location}
                 onPress={() => openDirections(e.location!)}

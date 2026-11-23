@@ -112,7 +112,6 @@ function ReminderFields({ boardId, reminder }: { boardId: string; reminder: Remi
       <FactGrid>
         <DateTile
           ink={ink}
-          icon={{ sf: 'bell', md: 'notifications-none' }}
           label="When"
           mode="datetime"
           value={remindAt}

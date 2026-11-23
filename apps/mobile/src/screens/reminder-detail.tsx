@@ -111,7 +111,6 @@ export function ReminderDetailScreen({
             {r.remindAt ? (
               <FactTile
                 ink={ink}
-                icon={{ sf: 'calendar', md: 'event' }}
                 label="Date"
                 value={shortDate(r.remindAt)}
                 sub={done ? null : daysAway(r.remindAt)}
@@ -120,14 +119,12 @@ export function ReminderDetailScreen({
             {r.remindAt ? (
               <FactTile
                 ink={ink}
-                icon={{ sf: 'clock', md: 'schedule' }}
                 label="Time"
                 value={timeOfDay(r.remindAt)}
               />
             ) : null}
             <FactTile
               ink={ink}
-              icon={{ sf: 'bell', md: 'notifications-none' }}
               label="State"
               value={archived ? 'Archived' : done ? 'Done' : overdue ? 'Due now' : r.remindAt ? 'Upcoming' : 'Standing note'}
               sub={r.remindAt ? null : 'No date set'}

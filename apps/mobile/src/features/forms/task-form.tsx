@@ -206,11 +206,6 @@ function TaskFields({
       <FactGrid>
         <ChoiceTile
           ink={ink}
-          icon={
-            priority === 'HIGH'
-              ? { sf: 'flag.fill', md: 'flag' }
-              : { sf: 'flag', md: 'outlined-flag' }
-          }
           label="Priority"
           choices={PRIORITY_CHOICES}
           value={priority}
@@ -218,7 +213,6 @@ function TaskFields({
         />
         <DateTile
           ink={ink}
-          icon={{ sf: 'calendar', md: 'event' }}
           label="Due"
           value={due}
           onChange={setDue}
