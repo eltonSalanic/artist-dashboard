@@ -1,5 +1,6 @@
 import { useState, type Ref } from 'react';
-import { Alert, Pressable, View, type TextInput } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
+import type { TextInput } from '@/components/text-input';
 import {
   collectMentionIds,
   splitMentions,

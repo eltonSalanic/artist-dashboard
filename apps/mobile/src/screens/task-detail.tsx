@@ -1,6 +1,6 @@
 import { router, Stack } from 'expo-router';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, View, type TextInput as NativeTextInput } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import {
   useCanChangeStatus,
@@ -10,7 +10,6 @@ import {
 } from '@artist/api-client';
 import { daysFromToday } from '@artist/shared';
 import { TextInput } from '@/components/text-input';
-import { Badge } from '@/components/badge';
 import { Icon } from '@/components/icon';
 import { PosterText } from '@/components/poster-text';
 import { Dot, Row } from '@/components/row';
@@ -69,7 +68,7 @@ export function TaskDetailScreen({
   const { can } = usePermissions();
   const ink = useWidgetInk(boardId, 'TODOS');
   const { scroll, anchor, scrollTo } = useScrollAnchors<'comments' | 'files'>();
-  const composer = useRef<NativeTextInput>(null);
+  const composer = useRef<TextInput>(null);
   const attachments = useRef<{ add: () => void }>(null);
 
   if (task.isPending) return <DetailLoading />;
@@ -91,6 +90,7 @@ export function TaskDetailScreen({
   const due = t.dueDate ? dueDay(t.dueDate) : null;
   const overdue = due !== null && !t.status.isDone && daysFromToday(due) < 0;
 
+  const hasActions = !!openStatus || can('task.comment') || can('file.upload');
   const actions: CapsuleAction[] = [
     ...(openStatus
       ? [
@@ -169,7 +169,7 @@ export function TaskDetailScreen({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           padding: spacing.md,
-          paddingBottom: spacing.md + (actions.length > 0 ? CAPSULE_ROOM : 0),
+          paddingBottom: spacing.md + (hasActions ? CAPSULE_ROOM : 0),
           gap: spacing.md,
         }}
       >

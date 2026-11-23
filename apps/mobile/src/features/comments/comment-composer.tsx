@@ -7,7 +7,6 @@ import {
   type MentionTarget,
 } from '@artist/shared';
 import { TextInput } from '@/components/text-input';
-import type { TextInput as NativeTextInput } from 'react-native';
 import { Button } from '@/components/button';
 import { PosterText } from '@/components/poster-text';
 import { poster, posterRadius, radius, spacing, useTokens } from '@/theme';
@@ -49,7 +48,7 @@ export function CommentComposer({
   autoFocus?: boolean;
   busy?: boolean;
   /** The field, so a button elsewhere on the screen can focus it. */
-  inputRef?: Ref<NativeTextInput>;
+  inputRef?: Ref<TextInput>;
 }) {
   const tokens = useTokens();
   const [caret, setCaret] = useState(value.length);

@@ -1,19 +1,20 @@
 import { router, Stack } from 'expo-router';
-import { ScrollView } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { usePermissions, useReminder, useUpdateReminder } from '@artist/api-client';
-import { Icon } from '@/components/icon';
-import { PosterPill } from '@/components/poster-pill';
+import { SectionCards } from '@/components/section';
+import { DetailLoading, DetailMissing, HeaderEdit } from '@/features/board/detail-poster';
 import {
-  DetailLoading,
-  DetailMissing,
-  DetailPoster,
-  HeaderEdit,
-  PosterMeta,
-} from '@/features/board/detail-poster';
-import { shortDate, timeOfDay } from '@/features/board/format';
+  ActionCapsule,
+  CAPSULE_ROOM,
+  DetailHeader,
+  FactGrid,
+  FactTile,
+  type CapsuleAction,
+} from '@/features/board/detail-tiles';
+import { daysAway, shortDate, timeOfDay } from '@/features/board/format';
 import { useWidgetInk } from '@/features/board/spoke-header';
 import { ItemLinksSection } from '@/features/item-links/item-links-section';
-import { ItemNotesSection } from '@/features/item-notes/item-notes-section';
+import { ItemNotesSection, noteFormHref } from '@/features/item-notes/item-notes-section';
 import { spacing, useThemeColors } from '@/theme';
 
 /**
@@ -51,6 +52,27 @@ export function ReminderDetailScreen({
   const done = update.isPending ? (update.variables?.dto.done ?? r.done) : r.done;
   const overdue = !done && r.remindAt !== null && new Date(r.remindAt) <= new Date();
 
+  const actions: CapsuleAction[] = canManage && !archived
+    ? [
+        {
+          key: 'done',
+          label: done ? 'Mark not done' : 'Mark done',
+          icon: done
+            ? { sf: 'arrow.uturn.backward', md: 'undo' }
+            : { sf: 'checkmark', md: 'check' },
+          disabled: update.isPending,
+          onPress: () => update.mutate({ reminderId: r.id, dto: { done: !r.done } }),
+        },
+        {
+          key: 'note',
+          label: 'Note',
+          icon: { sf: 'note.text.badge.plus', md: 'note-add' },
+          accessibilityLabel: 'Add note',
+          onPress: () => router.push(noteFormHref(boardId, 'REMINDER', r.id)),
+        },
+      ]
+    : [];
+
   return (
     <>
       <Stack.Screen
@@ -66,55 +88,66 @@ export function ReminderDetailScreen({
               : undefined,
         }}
       />
-      <ScrollView
-        style={{ flex: 1, backgroundColor: colors.background }}
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ padding: spacing.md, gap: spacing.lg }}
-      >
-        <DetailPoster
-          boardId={boardId}
-          ink={ink}
-          label="Reminder"
-          aside={archived ? 'Archived' : done ? 'Done' : overdue ? 'Due' : null}
-          title={r.title}
-          done={done}
+      <View style={{ flex: 1, backgroundColor: colors.background }}>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={{
+            padding: spacing.md,
+            paddingBottom: spacing.md + (actions.length > 0 ? CAPSULE_ROOM : 0),
+            gap: spacing.md,
+          }}
         >
-          <PosterMeta ink={ink}>
-            {r.remindAt
-              ? `${shortDate(r.remindAt)} · ${timeOfDay(r.remindAt)}`
-              : 'No date — a standing note'}
-          </PosterMeta>
-          {canManage && !archived && (
-            <PosterPill
+          <DetailHeader
+            boardId={boardId}
+            ink={ink}
+            label="Reminder"
+            aside={archived ? 'Archived' : null}
+            title={r.title}
+            done={done}
+          />
+
+          <FactGrid>
+            {r.remindAt ? (
+              <FactTile
+                ink={ink}
+                icon={{ sf: 'calendar', md: 'event' }}
+                label="Date"
+                value={shortDate(r.remindAt)}
+                sub={done ? null : daysAway(r.remindAt)}
+              />
+            ) : null}
+            {r.remindAt ? (
+              <FactTile
+                ink={ink}
+                icon={{ sf: 'clock', md: 'schedule' }}
+                label="Time"
+                value={timeOfDay(r.remindAt)}
+              />
+            ) : null}
+            <FactTile
               ink={ink}
-              filled={!done}
-              label={done ? 'Mark not done' : 'Mark done'}
-              lead={
-                <Icon
-                  name={
-                    done
-                      ? { sf: 'arrow.uturn.backward', md: 'undo' }
-                      : { sf: 'checkmark', md: 'check' }
-                  }
-                  size={14}
-                  color={done ? ink.ink : ink.bg}
-                />
-              }
-              disabled={update.isPending}
-              onPress={() => update.mutate({ reminderId: r.id, dto: { done: !r.done } })}
+              icon={{ sf: 'bell', md: 'notifications-none' }}
+              label="State"
+              value={archived ? 'Archived' : done ? 'Done' : overdue ? 'Due now' : r.remindAt ? 'Upcoming' : 'Standing note'}
+              sub={r.remindAt ? null : 'No date set'}
+              alert={overdue}
             />
-          )}
-        </DetailPoster>
+          </FactGrid>
 
-        <ItemNotesSection
-          boardId={boardId}
-          kind="REMINDER"
-          parentId={r.id}
-          canEdit={canManage}
-        />
+          <SectionCards>
+            <ItemNotesSection
+              boardId={boardId}
+              kind="REMINDER"
+              parentId={r.id}
+              canEdit={canManage}
+            />
 
-        <ItemLinksSection boardId={boardId} kind="REMINDER" parentId={r.id} />
-      </ScrollView>
+            <ItemLinksSection boardId={boardId} kind="REMINDER" parentId={r.id} />
+          </SectionCards>
+        </ScrollView>
+        <ActionCapsule ink={ink} actions={actions} />
+      </View>
     </>
   );
 }
