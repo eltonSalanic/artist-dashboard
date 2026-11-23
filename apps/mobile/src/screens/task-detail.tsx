@@ -1,6 +1,6 @@
 import { router, Stack } from 'expo-router';
-import { useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { KeyboardAvoidingView, Pressable, ScrollView, View, type TextInput as NativeTextInput } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import {
   useCanChangeStatus,
@@ -8,23 +8,26 @@ import {
   usePermissions,
   useTask,
 } from '@artist/api-client';
+import { daysFromToday } from '@artist/shared';
 import { TextInput } from '@/components/text-input';
 import { Badge } from '@/components/badge';
 import { Icon } from '@/components/icon';
 import { PosterText } from '@/components/poster-text';
 import { Dot, Row } from '@/components/row';
-import { Section } from '@/components/section';
+import { Section, SectionCards } from '@/components/section';
 import { TaskAttachments } from '@/features/attachments/task-attachments';
+import { DetailLoading, DetailMissing, HeaderEdit } from '@/features/board/detail-poster';
 import {
-  DetailLoading,
-  DetailMissing,
-  DetailPoster,
-  HeaderEdit,
-  PosterMeta,
-} from '@/features/board/detail-poster';
-import { dueDay, shortDate } from '@/features/board/format';
+  ActionCapsule,
+  CAPSULE_ROOM,
+  DetailHeader,
+  FactGrid,
+  FactTile,
+  useScrollAnchors,
+  type CapsuleAction,
+} from '@/features/board/detail-tiles';
+import { daysAway, dueDay, shortDate } from '@/features/board/format';
 import { useWidgetInk } from '@/features/board/spoke-header';
-import { StatusPill } from '@/features/board/status-pill';
 import { ItemLinksSection } from '@/features/item-links/item-links-section';
 import { TaskReminderSection } from '@/features/tasks/task-reminder-section';
 import { ItemNotesSection } from '@/features/item-notes/item-notes-section';
@@ -37,6 +40,8 @@ import {
   useTokens,
 } from '@/theme';
 
+const PRIORITY = { HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low' } as const;
+
 /**
  * One task. Status, the checklist, comments and attachments are writable
  * here by any member; the task's own fields (title, description, dates,
@@ -46,8 +51,10 @@ import {
  * open the task it is about rather than the board root. Wrapped by its route
  * in `BoardPermissions`, so every control answers for this task's band.
  *
- * The top is a block in the To-Do widget's colour — a due task wears the same
- * colour on the calendar — with the status pill on it.
+ * A slim block in the To-Do widget's colour names it — a due task wears the
+ * same colour on the calendar — then the facts as tiles (status, due,
+ * priority, your reminder), the rest as cards, and Status / Comment / Attach in
+ * the capsule at the bottom.
  */
 export function TaskDetailScreen({
   boardId,
@@ -61,6 +68,9 @@ export function TaskDetailScreen({
   const canChangeStatus = useCanChangeStatus();
   const { can } = usePermissions();
   const ink = useWidgetInk(boardId, 'TODOS');
+  const { scroll, anchor, scrollTo } = useScrollAnchors<'comments' | 'files'>();
+  const composer = useRef<NativeTextInput>(null);
+  const attachments = useRef<{ add: () => void }>(null);
 
   if (task.isPending) return <DetailLoading />;
 
@@ -75,10 +85,58 @@ export function TaskDetailScreen({
   }
 
   const t = task.data;
-  const meta = [
-    t.dueDate ? `Due ${shortDate(dueDay(t.dueDate))}` : null,
-    t.priority !== 'MEDIUM' ? `${t.priority === 'HIGH' ? 'High' : 'Low'} priority` : null,
-  ].filter((part): part is string => part !== null);
+  const openStatus = canChangeStatus(t.assignees)
+    ? () => router.push(`/board/${boardId}/status/${t.id}`)
+    : undefined;
+  const due = t.dueDate ? dueDay(t.dueDate) : null;
+  const overdue = due !== null && !t.status.isDone && daysFromToday(due) < 0;
+
+  const actions: CapsuleAction[] = [
+    ...(openStatus
+      ? [
+          {
+            key: 'status',
+            label: t.status.isDone ? 'Reopen' : 'Status',
+            icon: t.status.isDone
+              ? { sf: 'arrow.uturn.backward', md: 'undo' }
+              : { sf: 'checkmark.circle', md: 'check-circle-outline' },
+            accessibilityLabel: 'Change status',
+            accessibilityHint: 'Opens the status list',
+            onPress: openStatus,
+          } satisfies CapsuleAction,
+        ]
+      : []),
+    ...(can('task.comment')
+      ? [
+          {
+            key: 'comment',
+            label: 'Comment',
+            icon: { sf: 'text.bubble', md: 'chat-bubble-outline' },
+            accessibilityHint: 'Jumps to the comment box',
+            onPress: () => {
+              scrollTo('comments');
+              // After the scroll has started, so the keyboard lifts the field
+              // it is already heading to.
+              setTimeout(() => composer.current?.focus(), 350);
+            },
+          } satisfies CapsuleAction,
+        ]
+      : []),
+    ...(can('file.upload')
+      ? [
+          {
+            key: 'attach',
+            label: 'Attach',
+            icon: { sf: 'paperclip', md: 'attach-file' },
+            accessibilityLabel: 'Add attachment',
+            onPress: () => {
+              scrollTo('files');
+              attachments.current?.add();
+            },
+          } satisfies CapsuleAction,
+        ]
+      : []),
+  ];
 
   return (
     // The composer sits at the bottom of a long scroll, so the keyboard would
@@ -101,6 +159,7 @@ export function TaskDetailScreen({
         }}
       />
       <ScrollView
+        ref={scroll}
         style={{ flex: 1 }}
         contentInsetAdjustmentBehavior="automatic"
         automaticallyAdjustKeyboardInsets
@@ -108,9 +167,13 @@ export function TaskDetailScreen({
         // A tap on "Comment" or a mention chip must land while the keyboard is
         // up, not just dismiss it.
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: spacing.md, gap: spacing.lg }}
+        contentContainerStyle={{
+          padding: spacing.md,
+          paddingBottom: spacing.md + (actions.length > 0 ? CAPSULE_ROOM : 0),
+          gap: spacing.md,
+        }}
       >
-        <DetailPoster
+        <DetailHeader
           boardId={boardId}
           ink={ink}
           label={t.parentTaskId === null ? 'Task' : 'Subtask'}
@@ -118,117 +181,160 @@ export function TaskDetailScreen({
           aside={t.archivedAt ? 'Archived' : null}
           title={t.title}
           done={t.status.isDone}
-        >
-          {meta.length > 0 && <PosterMeta ink={ink}>{meta.join(' · ')}</PosterMeta>}
-          <StatusPill
-            ink={ink}
-            name={t.status.name}
-            color={t.status.color}
-            onPress={
-              canChangeStatus(t.assignees)
-                ? () => router.push(`/board/${boardId}/status/${t.id}`)
-                : undefined
-            }
-          />
-        </DetailPoster>
-
-        {!t.status.isDone && !t.archivedAt && (
-          <TaskReminderSection boardId={boardId} taskId={t.id} />
-        )}
-
-        <ItemNotesSection
-          boardId={boardId}
-          kind="TASK"
-          parentId={t.id}
-          canEdit={can('task.editFields')}
         />
 
-        <ItemLinksSection boardId={boardId} kind="TASK" parentId={t.id} />
-
-        {t.assignees.length > 0 && (
-          <Section title="ASSIGNED TO">
-            <View
-              style={{
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                gap: spacing.xs,
-              }}
-            >
-              {t.assignees.map((person) => (
-                <Badge key={person.id} label={person.displayName} />
-              ))}
-            </View>
-          </Section>
-        )}
-
-        {(t.goal !== null || t.event !== null) && (
-          <Section title="PART OF">
-            {t.goal && (
-              <Row
-                first
-                title={t.goal.title}
-                meta="goal"
-                onPress={() => router.push(`/board/${boardId}/goal/${t.goal!.id}`)}
-              />
-            )}
-            {t.event && (
-              <Row
-                first={t.goal === null}
-                title={t.event.title}
-                meta={t.event.type.toLowerCase()}
-                trailing={shortDate(t.event.startsAt)}
-                onPress={() => router.push(`/board/${boardId}/event/${t.event!.id}`)}
-              />
-            )}
-          </Section>
-        )}
-
-        <ChecklistSection boardId={boardId} taskId={t.id} items={t.checklist} />
-
-        {/* Web offers subtasks on root tasks only; so does this. */}
-        {(t.subtasks.length > 0 || (t.parentTaskId === null && can('task.createSubtask'))) && (
-          <Section
-            title={t.subtasks.length > 0 ? `SUBTASKS · ${t.subtasks.length}` : 'SUBTASKS'}
-            action={
-              t.parentTaskId === null && can('task.createSubtask') ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Add subtask"
-                  hitSlop={10}
-                  onPress={() =>
-                    router.push(`/board/${boardId}/form/task?parentTaskId=${t.id}`)
-                  }
-                >
-                  <PosterText variant="chip" color={colors.primary}>
-                    Add
-                  </PosterText>
-                </Pressable>
-              ) : undefined
+        <FactGrid>
+          <FactTile
+            ink={ink}
+            icon={{ sf: 'circle.dashed', md: 'donut-large' }}
+            label="Status"
+            value={t.status.name}
+            lead={<Dot color={t.status.color} size={11} />}
+            onPress={openStatus}
+            accessibilityHint="Changes the status"
+          />
+          <FactTile
+            ink={ink}
+            icon={{ sf: 'calendar', md: 'event' }}
+            label="Due"
+            value={due ? shortDate(due) : 'No date'}
+            empty={due === null}
+            sub={due && !t.status.isDone ? (overdue ? `Overdue · ${daysAway(due)}` : daysAway(due)) : null}
+            alert={overdue}
+          />
+          <FactTile
+            ink={ink}
+            icon={{ sf: 'flag', md: 'outlined-flag' }}
+            label="Priority"
+            value={PRIORITY[t.priority]}
+          />
+          <FactTile
+            ink={ink}
+            icon={{ sf: 'person.2', md: 'people-outline' }}
+            label="Assigned"
+            // A long list of names gets the whole row.
+            wide={t.assignees.length > 2}
+            value={
+              t.assignees.length === 0
+                ? 'No one'
+                : t.assignees.length === 1
+                  ? t.assignees[0].displayName
+                  : `${t.assignees.length} people`
             }
-          >
-            {t.subtasks.map((subtask, index) => (
-              <Row
-                key={subtask.id}
-                first={index === 0}
-                title={subtask.title}
-                meta={subtask.status.name}
-                dim={subtask.status.isDone}
-                lead={<Dot color={subtask.status.color} />}
-                trailing={subtask.dueDate ? shortDate(dueDay(subtask.dueDate)) : undefined}
-                onPress={() => router.push(`/board/${boardId}/task/${subtask.id}`)}
-              />
-            ))}
-          </Section>
-        )}
+            empty={t.assignees.length === 0}
+            sub={
+              t.assignees.length > 1
+                ? t.assignees.map((person) => person.displayName).join(', ')
+                : null
+            }
+          />
+          {/* Personal, and spent once it rings: hidden on a finished or
+              archived task, where the reminder job would skip it. */}
+          {!t.status.isDone && !t.archivedAt && (
+            <FactTile ink={ink} wide icon={{ sf: 'bell', md: 'notifications-none' }} label="Remind me at" value="">
+              <TaskReminderSection boardId={boardId} taskId={t.id} bare />
+            </FactTile>
+          )}
+        </FactGrid>
 
-        <PosterText variant="cardMeta" color={colors.mutedForeground}>
-          {`Created by ${t.createdBy.displayName}.`}
+        <SectionCards>
+          <ItemNotesSection
+            boardId={boardId}
+            kind="TASK"
+            parentId={t.id}
+            canEdit={can('task.editFields')}
+          />
+
+          <ItemLinksSection boardId={boardId} kind="TASK" parentId={t.id} />
+
+          {(t.goal !== null || t.event !== null) && (
+            <Section title="PART OF">
+              <View>
+                {t.goal && (
+                  <Row
+                    first
+                    title={t.goal.title}
+                    meta="goal"
+                    onPress={() => router.push(`/board/${boardId}/goal/${t.goal!.id}`)}
+                  />
+                )}
+                {t.event && (
+                  <Row
+                    first={t.goal === null}
+                    title={t.event.title}
+                    meta={t.event.type.toLowerCase()}
+                    trailing={shortDate(t.event.startsAt)}
+                    onPress={() => router.push(`/board/${boardId}/event/${t.event!.id}`)}
+                  />
+                )}
+              </View>
+            </Section>
+          )}
+
+          <ChecklistSection boardId={boardId} taskId={t.id} items={t.checklist} />
+
+          {/* Web offers subtasks on root tasks only; so does this. */}
+          {(t.subtasks.length > 0 || (t.parentTaskId === null && can('task.createSubtask'))) && (
+            <Section
+              title={t.subtasks.length > 0 ? `SUBTASKS · ${t.subtasks.length}` : 'SUBTASKS'}
+              action={
+                t.parentTaskId === null && can('task.createSubtask') ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Add subtask"
+                    hitSlop={10}
+                    onPress={() =>
+                      router.push(`/board/${boardId}/form/task?parentTaskId=${t.id}`)
+                    }
+                  >
+                    <PosterText variant="chip" color={colors.primary}>
+                      Add
+                    </PosterText>
+                  </Pressable>
+                ) : undefined
+              }
+            >
+              {t.subtasks.length === 0 ? (
+                <PosterText variant="cardMeta" color={colors.mutedForeground}>
+                  No subtasks yet.
+                </PosterText>
+              ) : (
+                <View>
+                  {t.subtasks.map((subtask, index) => (
+                    <Row
+                      key={subtask.id}
+                      first={index === 0}
+                      title={subtask.title}
+                      meta={subtask.status.name}
+                      dim={subtask.status.isDone}
+                      lead={<Dot color={subtask.status.color} />}
+                      trailing={subtask.dueDate ? shortDate(dueDay(subtask.dueDate)) : undefined}
+                      onPress={() => router.push(`/board/${boardId}/task/${subtask.id}`)}
+                    />
+                  ))}
+                </View>
+              )}
+            </Section>
+          )}
+
+          <View {...anchor('files')}>
+            <TaskAttachments boardId={boardId} parent={{ taskId: t.id }} ref={attachments} />
+          </View>
+
+          <View {...anchor('comments')}>
+            <CommentsSection boardId={boardId} taskId={t.id} composerRef={composer} />
+          </View>
+        </SectionCards>
+
+        <PosterText
+          variant="cardMeta"
+          color={colors.mutedForeground}
+          style={{ textAlign: 'center' }}
+        >
+          {`Created by ${t.createdBy.displayName}`}
         </PosterText>
-
-        <TaskAttachments boardId={boardId} parent={{ taskId: t.id }} />
-
-        <CommentsSection boardId={boardId} taskId={t.id} />
       </ScrollView>
+      <ActionCapsule ink={ink} actions={actions} />
     </KeyboardAvoidingView>
   );
 }

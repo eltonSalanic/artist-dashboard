@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { useState, type Ref } from 'react';
+import { Alert, Pressable, View, type TextInput } from 'react-native';
 import {
   collectMentionIds,
   splitMentions,
@@ -41,9 +41,12 @@ import { CommentComposer } from './comment-composer';
 export function CommentsSection({
   boardId,
   taskId,
+  composerRef,
 }: {
   boardId: string;
   taskId: string;
+  /** The new-comment field, for a Comment button elsewhere on the screen. */
+  composerRef?: Ref<TextInput>;
 }) {
   const colors = useThemeColors();
   const { can } = usePermissions();
@@ -93,6 +96,7 @@ export function CommentsSection({
       {can('task.comment') && (
         <View style={{ marginTop: spacing.sm }}>
           <CommentComposer
+            inputRef={composerRef}
             value={draft}
             onChange={setDraft}
             members={members}

@@ -1,7 +1,20 @@
-import type { ReactNode } from 'react';
+import { createContext, use, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { spacing, useTokens } from '@/theme';
+import { radius, spacing, useShadows, useTokens } from '@/theme';
 import { PosterText } from './poster-text';
+
+/**
+ * Whether a `Section` draws itself as a solid card. The detail screens turn it
+ * on for everything below them, so the section bodies they share with other
+ * screens (notes, links, files, comments) become cards there without each one
+ * being wrapped — a wrapper would leave an empty card behind a section that
+ * hides itself. Off everywhere else.
+ */
+const SectionCardContext = createContext(false);
+
+export function SectionCards({ children }: { children: ReactNode }) {
+  return <SectionCardContext.Provider value>{children}</SectionCardContext.Provider>;
+}
 
 /**
  * A labelled group on a detail screen: a small caps caption, then its content.
@@ -18,8 +31,24 @@ export function Section({
   children: ReactNode;
 }) {
   const tokens = useTokens();
+  const shadows = useShadows();
+  const card = use(SectionCardContext);
   return (
-    <View style={{ gap: spacing.xs }}>
+    <View
+      style={
+        card
+          ? {
+              gap: spacing.xs,
+              padding: spacing.md,
+              paddingTop: spacing.md - 2,
+              backgroundColor: tokens.card,
+              borderRadius: radius.lg,
+              borderCurve: 'continuous',
+              boxShadow: shadows.card,
+            }
+          : { gap: spacing.xs }
+      }
+    >
       <View
         style={{
           flexDirection: 'row',

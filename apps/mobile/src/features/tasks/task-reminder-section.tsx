@@ -17,7 +17,16 @@ const SAVE_AFTER_MS = 600;
  * Hidden on a finished or archived task: the reminder job skips those, so a
  * time set there would never ring.
  */
-export function TaskReminderSection({ boardId, taskId }: { boardId: string; taskId: string }) {
+export function TaskReminderSection({
+  boardId,
+  taskId,
+  bare = false,
+}: {
+  boardId: string;
+  taskId: string;
+  /** Just the picker and its note, for a screen that gives it its own heading. */
+  bare?: boolean;
+}) {
   const tokens = useTokens();
   const mine = useMyTaskReminders(boardId);
   const setReminder = useSetTaskReminder(boardId);
@@ -55,8 +64,8 @@ export function TaskReminderSection({ boardId, taskId }: { boardId: string; task
     }, SAVE_AFTER_MS);
   };
 
-  return (
-    <Section title="REMIND ME AT">
+  const body = (
+    <>
       <DateField
         // Short, so the date and time pills fit beside it on one line.
         label="When"
@@ -68,6 +77,8 @@ export function TaskReminderSection({ boardId, taskId }: { boardId: string; task
       <PosterText variant="cardMeta" color={tokens.mutedForeground}>
         Only you get this reminder. The rest of the band won’t see it.
       </PosterText>
-    </Section>
+    </>
   );
+
+  return bare ? body : <Section title="REMIND ME AT">{body}</Section>;
 }

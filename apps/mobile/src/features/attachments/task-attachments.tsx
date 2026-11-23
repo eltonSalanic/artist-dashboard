@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useImperativeHandle, useState, type Ref } from 'react';
 import {
   notify,
   useAttachments,
@@ -31,9 +31,12 @@ import { chooseSource, pickUpload } from './pick';
 export function TaskAttachments({
   boardId,
   parent,
+  ref,
 }: {
   boardId: string;
   parent: { taskId: string } | { eventId: string } | { financeEntryId: string };
+  /** `add()` opens the source menu, for an Attach button elsewhere on the screen. */
+  ref?: Ref<{ add: () => void }>;
 }) {
   const colors = useThemeColors();
   const { can } = usePermissions();
@@ -68,6 +71,8 @@ export function TaskAttachments({
       notify.error('Could not open the picker. Try again.');
     }
   };
+
+  useImperativeHandle(ref, () => ({ add: () => void add() }));
 
   const files = attachments.data ?? [];
 

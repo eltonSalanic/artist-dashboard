@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import {
   applyMention,
@@ -7,6 +7,7 @@ import {
   type MentionTarget,
 } from '@artist/shared';
 import { TextInput } from '@/components/text-input';
+import type { TextInput as NativeTextInput } from 'react-native';
 import { Button } from '@/components/button';
 import { PosterText } from '@/components/poster-text';
 import { poster, posterRadius, radius, spacing, useTokens } from '@/theme';
@@ -36,6 +37,7 @@ export function CommentComposer({
   placeholder = 'Write a comment…  @ to mention',
   autoFocus,
   busy,
+  inputRef,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -46,6 +48,8 @@ export function CommentComposer({
   placeholder?: string;
   autoFocus?: boolean;
   busy?: boolean;
+  /** The field, so a button elsewhere on the screen can focus it. */
+  inputRef?: Ref<NativeTextInput>;
 }) {
   const tokens = useTokens();
   const [caret, setCaret] = useState(value.length);
@@ -97,6 +101,7 @@ export function CommentComposer({
       )}
 
       <TextInput
+        ref={inputRef}
         multiline
         autoFocus={autoFocus}
         accessibilityLabel={placeholder}
