@@ -193,6 +193,14 @@ function EventFields({
           value={type}
           onChange={setType}
         />
+        <TextTile
+          ink={ink}
+          label="Venue"
+          placeholder="Where is it?"
+          value={location}
+          onChangeText={setLocation}
+          maxLength={300}
+        />
         <DateTile
           ink={ink}
           label="Starts"
@@ -211,14 +219,6 @@ function EventFields({
           value={endsAt}
           onChange={setEndsAt}
           error={endsBeforeStart ? "It can't end before it starts." : null}
-        />
-        <TextTile
-          ink={ink}
-          label="Venue"
-          placeholder="Where is it?"
-          value={location}
-          onChangeText={setLocation}
-          maxLength={300}
         />
         <DateTile
           ink={ink}

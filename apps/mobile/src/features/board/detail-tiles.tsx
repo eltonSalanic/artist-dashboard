@@ -259,6 +259,16 @@ export function FactTile({
  * becomes one column, so a value never has to squeeze into half a phone.
  * Children that render nothing (`false`, `null`) are skipped.
  */
+/**
+ * Whether a tile takes the whole row. A form's `DateTile` decides its own
+ * default (a date and time is two system pills wide, too wide for a half
+ * tile), so its `mode` counts here when it doesn't say `wide` itself.
+ */
+function isWide(tile: ReactElement<TileProps>): boolean {
+  const props = tile.props as TileProps & { mode?: 'date' | 'datetime' };
+  return props.wide ?? props.mode === 'datetime';
+}
+
 export function FactGrid({ children }: { children: ReactNode }) {
   const { fontScale } = useWindowDimensions();
   const single = fontScale >= 1.6;
@@ -267,7 +277,7 @@ export function FactGrid({ children }: { children: ReactNode }) {
   const rows: ReactElement<TileProps>[][] = [];
   let pending: ReactElement<TileProps> | null = null;
   for (const tile of tiles) {
-    if (single || tile.props.wide) {
+    if (single || isWide(tile)) {
       if (pending) rows.push([pending]);
       pending = null;
       rows.push([tile]);
