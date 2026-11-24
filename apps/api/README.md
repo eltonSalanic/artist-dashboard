@@ -21,7 +21,7 @@ variable is missing, and outside development also requires `WEB_URL` and
 - **One module per feature** under `src/`: `tasks`, `statuses`, `events`,
   `show-statuses`, `goals`, `focus`, `reminders`, `calendar`, `notes`,
   `links`, `finances`, `comments`, `mentions`, `attachments`, `activity`,
-  `archive`, `custom-widget`, `layouts`, `boards`, `invites`, `users`,
+  `archive`, `notes`, `layouts`, `boards`, `invites`, `users`,
   `notifications`, `health`. Almost every route is board-scoped,
   `/boards/:boardId/<resource>`.
 - **`src/auth`** runs sign-in: Better Auth mounted at `/api/auth` (users and

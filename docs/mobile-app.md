@@ -4,7 +4,8 @@
 > `apps/mobile/` signs in, reads and edits board content and settings across
 > every band you are in, edits its own layout, and receives push. Open: P14
 > (store builds) and P18 (join links) are not started; P15 (web band switcher)
-> is built and awaiting verification; P16 was dropped for titled notes.
+> is built and awaiting verification; P16 was dropped for titled notes. The
+> Notes widget became a ledger of titled band notes (2026-11-23).
 > Features built since the phases (finances, links on items, show statuses,
 > the band name tag) are tested from their cards on the Band Board in Trello.
 >
@@ -114,7 +115,7 @@ deliberately scheduled after mobile rather than blocking it.
 | **P10** | [Write parity](#p10--write-parity) | mobile, **shared**, web | ☑ |
 | **P10b** | [Content editing](#p10b--content-editing) | mobile, shared, api-client | ☑ |
 | **P10c** | [Board admin](#p10c--board-admin) | mobile, api-client, web | ☑ |
-| **P11** | [Notes widget](#p11--notes-widget) | mobile, shared | ☑ |
+| **P11** | [Notes widget](#p11--notes-widget) — **replaced** by the [notes ledger](#notes-ledger) | mobile, shared | ☑ |
 | **P12** | [Mobile layout editor](#p12--mobile-layout-editor) | mobile, shared | ☑ |
 | **P12b** | [Phone arrangement](#p12b--phone-arrangement) | mobile, shared, api, api-client | ☑ |
 | **P12c** | [Polish](#p12c--polish) | mobile (mostly) | ☑ |
@@ -1206,6 +1207,10 @@ phone's band dots and filter chips.
 
 ### P11 — Notes widget
 
+> **Superseded 2026-11-23 by the [notes ledger](#notes-ledger).** The single
+> TipTap document, the marker editor, `note-markdown.ts` and the web TipTap
+> editor are gone; this section is kept for the record.
+
 ~~`@tiptap` has no React Native port. Use **`@10play/tentap-editor`**, a real RN
 bridge to the same ProseMirror/Tiptap core, so the stored document JSON stays
 compatible with what web reads and writes. Needs a mobile toolbar.~~
@@ -1593,6 +1598,31 @@ for anyone in more than one band; a switch goes to the dashboard, since an
 open item belongs to the band it was opened in. One-band accounts see the
 plain title as before.
 
+### Notes ledger
+
+**Built 2026-11-23** (branch `feat/notes-ledger`). The Notes widget is a ledger
+of the band's own titled notes: the same `Note` rows, title and plain text, that
+tasks, shows, goals and reminders carry, with no parent set.
+
+- **Model.** A band note is a `Note` with `taskId`, `eventId`, `goalId` and
+  `reminderId` all null. `Note_one_parent` now allows at most one parent.
+  Migration `20261124000000_notes_ledger` copies each band's old TipTap
+  document into a first note (its title, or "Band note"; each paragraph a line,
+  list items as `- `, formatting dropped) and drops `CustomWidgetContent` and
+  the `/custom-widget` routes.
+- **API.** `/boards/:id/notes?kind=BAND` lists them last edited first; `POST`
+  with `{ kind: 'BAND', title, body }` adds one. Writing needs `widget.manage`
+  (admins), via `NOTE_EDIT_ACTION.BAND`; everyone in the band reads them.
+- **Phone.** The Notes spoke lists them (title, first line, age) under a pinned
+  search box; the header's + (admins) opens `/board/:id/form/note`. A tap opens
+  `/board/:id/note/:noteId`, the note in full, with Edit for admins; the form
+  edits or deletes it. The hub card leads with the latest note's title.
+- **Web.** The widget lists them; the expanded view has a search box and the
+  same in-place editing as item notes (`ItemNotes` with kind `BAND`).
+- **Search** is `noteMatches` in `packages/shared`: every word must appear in
+  the title or text, ignoring case and accents. It covers the band's own notes
+  only, not notes on items (the user's call).
+
 ### P16 — Notes-style editor
 
 **Dropped 2026-10-20 at the user's request.** Instead of a rich-text editor,
@@ -1602,9 +1632,9 @@ the single description on tasks, events, goals and reminders became a list of
 "Notes" and drops the columns). Web edits them in place in the detail modals;
 the phone lists them on the detail screens and edits one at a time in
 `/board/:id/form/item-note`. Writing needs the item's own edit permission
-(`NOTE_EDIT_ACTION`). The board's **Notes widget is unchanged** (still the
-TipTap document with the marker editor on the phone). The original plan below
-is kept for the record.
+(`NOTE_EDIT_ACTION`). The board's Notes widget kept its TipTap document until
+2026-11-23, when it became the [notes ledger](#notes-ledger) of the same titled
+notes. The original plan below is kept for the record.
 
 
 Raised while verifying P11 (2026-10-03): the marker editor (`**bold**` while typing) is too
@@ -1841,7 +1871,7 @@ when someone asks to join.
 | shadcn/ui + Tailwind + `@base-ui/react` | `StyleSheet` primitives + shared theme tokens | Low — 23 small `components/ui` files |
 | `react-grid-layout` (dashboard grid) | Custom `reanimated` + `gesture-handler`; layout maths reused from `packages/shared` | **High** |
 | `@dnd-kit` (todos reorder only) | `reanimated` drag list / `draggable-flatlist` | Low — one file |
-| `@tiptap` (notes widget) | Native view + text field over a shared markdown converter (`note-markdown.ts`); not tentap, which is a WebView | Medium |
+| `@tiptap` (notes widget) | Removed 2026-11-23: the widget is now a ledger of plain-text titled notes on both platforms ([notes ledger](#notes-ledger)) | — |
 | `next/navigation`, `next/link` | `expo-router` — maps near 1:1 onto the 4 routes | Low |
 | `next/font`, `next-themes` | `expo-font`, theme context over shared tokens | Low |
 | `@supabase/supabase-js` on `localStorage` | same, with `expo-secure-store` storage adapter | Medium — see P5 |
