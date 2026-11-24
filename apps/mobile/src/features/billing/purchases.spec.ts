@@ -1,4 +1,5 @@
-import { showPaywall } from './purchases';
+import Purchases from 'react-native-purchases';
+import { showPaywall, storeHasSubscription } from './purchases';
 
 const getOfferings = jest.fn();
 const getCustomerInfo = jest.fn();
@@ -11,6 +12,7 @@ jest.mock('react-native-purchases', () => ({
     getAppUserID: jest.fn(async () => 'user-1'),
     getOfferings: (...args: unknown[]) => getOfferings(...args),
     getCustomerInfo: (...args: unknown[]) => getCustomerInfo(...args),
+    invalidateCustomerInfoCache: jest.fn(async () => undefined),
   },
   INTRO_ELIGIBILITY_STATUS: {},
   PURCHASES_ERROR_CODE: {},
@@ -73,5 +75,20 @@ describe('showPaywall', () => {
     getOfferings.mockResolvedValue({ current: null });
     await expect(showPaywall('user-1')).resolves.toBe('unavailable');
     expect(presentPaywall).not.toHaveBeenCalled();
+  });
+});
+
+describe('storeHasSubscription', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('asks RevenueCat afresh rather than trusting the cached answer', async () => {
+    getCustomerInfo.mockResolvedValue({ entitlements: { active: {} } });
+    await expect(storeHasSubscription('user-1')).resolves.toBe(false);
+    expect(Purchases.invalidateCustomerInfoCache).toHaveBeenCalled();
+  });
+
+  it('says yes while the entitlement is active', async () => {
+    getCustomerInfo.mockResolvedValue({ entitlements: { active: { band_wall: {} } } });
+    await expect(storeHasSubscription('user-1')).resolves.toBe(true);
   });
 });

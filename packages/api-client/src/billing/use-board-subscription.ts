@@ -87,7 +87,20 @@ export function usePurchaseConfirmation() {
     setPurchased(true);
   }, []);
 
-  return { subscription, purchased, awaiting, stuck: awaiting && timedOut, confirm };
+  /** Stop waiting: the store says there's nothing to confirm, so offer buying again. */
+  const reset = useCallback(() => {
+    setTimedOut(false);
+    setPurchased(false);
+  }, []);
+
+  return {
+    subscription,
+    purchased,
+    awaiting,
+    stuck: awaiting && timedOut,
+    confirm,
+    reset,
+  };
 }
 
 /**

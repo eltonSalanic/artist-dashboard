@@ -25,6 +25,7 @@ import {
   restoreSubscription,
   showPaywall,
 } from '@/features/billing/purchases';
+import { useRetryConfirmation } from '@/features/billing/use-retry-confirmation';
 import { reportError } from '@/lib/report-error';
 import { spacing, useThemeColors } from '@/theme';
 
@@ -114,7 +115,8 @@ function OwnerView({ boardId, footer }: { boardId?: string; footer?: ReactNode }
   const [paywallFailed, setPaywallFailed] = useState(false);
   const announced = useRef(false);
   const paywallOpened = useRef(false);
-  const { subscription, purchased, awaiting, stuck, confirm } = usePurchaseConfirmation();
+  const { subscription, purchased, awaiting, stuck, confirm, reset } = usePurchaseConfirmation();
+  const { retry, retrying } = useRetryConfirmation(userId, { confirm, reset });
   const refresh = useRefreshSubscription();
   const sub = subscription.data;
   const isPro = sub?.isPro ?? false;
@@ -253,7 +255,7 @@ function OwnerView({ boardId, footer }: { boardId?: string; footer?: ReactNode }
           <ThemedText variant="subhead" tone="muted" style={centred}>
             {"We can't confirm your purchase yet. If you bought it, you're covered, so there's no need to buy again."}
           </ThemedText>
-          <Button title="Try again" onPress={confirm} />
+          <Button title="Try again" loading={retrying} onPress={() => void retry()} />
         </View>
       )}
 

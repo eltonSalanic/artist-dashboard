@@ -32,6 +32,7 @@ import {
   setOnboardingIntent,
 } from '@/features/onboarding/onboarding-state';
 import { StepProgress } from '@/features/onboarding/step-progress';
+import { useRetryConfirmation } from '@/features/billing/use-retry-confirmation';
 import { reportError } from '@/lib/report-error';
 import { concentric, posterRadius, posterSlot, spacing, usePosterCanvas, useScheme } from '@/theme';
 
@@ -53,12 +54,20 @@ export function StartBandScreen() {
   const { select } = useSelectedBoard();
   const create = useCreateBoard();
   const refresh = useRefreshSubscription();
-  const { subscription, awaiting, stuck, confirm } = usePurchaseConfirmation();
+  const { subscription, awaiting, stuck, confirm, reset } = usePurchaseConfirmation();
   const [name, setName] = useState('');
   const [palette, setPalette] = useState<BoardPalette>('playful');
   const [busy, setBusy] = useState(false);
   // Bought in order to create this band: create it once the API agrees.
   const [creating, setCreating] = useState(false);
+  // Ended in the store: back to the name and the Continue button, nothing to create.
+  const { retry, retrying } = useRetryConfirmation(userId, {
+    confirm,
+    reset: () => {
+      reset();
+      setCreating(false);
+    },
+  });
   const started = useRef(false);
   // Read once: the step count belongs to the first visit straight after signing up.
   const [signingUp] = useState(() => onboardingIntent() === 'signup');
@@ -249,7 +258,7 @@ export function StartBandScreen() {
             <PosterText variant="body" color={canvas.soft} style={styles.centred}>
               {"We can't confirm your purchase yet. If you bought it, you're covered, so there's no need to buy again."}
             </PosterText>
-            <Button title="Try again" variant="secondary" onPress={confirm} />
+            <Button title="Try again" variant="secondary" loading={retrying} onPress={() => void retry()} />
           </View>
         )}
 

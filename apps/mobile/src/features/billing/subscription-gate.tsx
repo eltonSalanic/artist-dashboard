@@ -18,6 +18,7 @@ import {
   restoreSubscription,
   showPaywall,
 } from '@/features/billing/purchases';
+import { useRetryConfirmation } from '@/features/billing/use-retry-confirmation';
 import { reportError } from '@/lib/report-error';
 import { spacing } from '@/theme';
 
@@ -125,7 +126,8 @@ function OwnerGate({
   const userId = me.data?.user.id ?? '';
   const [busy, setBusy] = useState<'paywall' | 'restore' | null>(null);
   const announced = useRef(false);
-  const { subscription, purchased, awaiting, stuck, confirm } = usePurchaseConfirmation();
+  const { subscription, purchased, awaiting, stuck, confirm, reset } = usePurchaseConfirmation();
+  const { retry, retrying } = useRetryConfirmation(userId, { confirm, reset });
   const refresh = useRefreshSubscription();
   const isPro = subscription.data?.isPro ?? false;
   const canBuy = billingAvailable();
@@ -195,7 +197,7 @@ function OwnerGate({
     >
       <View style={{ gap: spacing.sm }}>
         {stuck ? (
-          <Button title="Try again" onPress={confirm} />
+          <Button title="Try again" loading={retrying} onPress={() => void retry()} />
         ) : (
           <Button
             title={action}

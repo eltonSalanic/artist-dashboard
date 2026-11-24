@@ -33,8 +33,27 @@ async function ready(userId: string) {
 const hasPro = (info: { entitlements: { active: Record<string, unknown> } }) =>
   BAND_WALL_PLAN.entitlement in info.entitlements.active;
 
-/** RevenueCat already has it, so selling it again would only add a duplicate. */
-const alreadySubscribed = async () => hasPro(await Purchases.getCustomerInfo());
+/**
+ * RevenueCat already has it, so selling it again would only add a duplicate.
+ * Asked fresh: the SDK caches customer info for minutes, and a cached answer
+ * can still show a subscription that has just expired (test subscriptions end
+ * within the hour). Trusting it skipped the purchase and then waited forever
+ * for the API to confirm a subscription that no longer existed.
+ */
+const alreadySubscribed = async () => {
+  await Purchases.invalidateCustomerInfoCache();
+  return hasPro(await Purchases.getCustomerInfo());
+};
+
+/**
+ * Whether the store still has an active subscription for this person, for
+ * "Try again" while a purchase waits on the API: if it doesn't, there is
+ * nothing left to confirm and the app should offer buying again.
+ */
+export async function storeHasSubscription(userId: string): Promise<boolean> {
+  await ready(userId);
+  return alreadySubscribed();
+}
 
 export interface PlanOption {
   pkg: PurchasesPackage;
