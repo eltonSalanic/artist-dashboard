@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import type { View } from 'react-native';
+import { Alert, type View } from 'react-native';
 import { router } from 'expo-router';
-import { EventTypes, type EventType } from '@artist/shared';
 import {
+  EventTypes,
+  NOTE_EDIT_ACTION,
+  defaultShowStatus,
+  type EventType,
+} from '@artist/shared';
+import {
+  useAddNote,
+  useBoard,
   useCreateEvent,
   useMyEventReminders,
   useSetEventReminder,
@@ -12,24 +19,28 @@ import {
   useUpdateEvent,
   type EventDto,
 } from '@artist/api-client';
-import { PosterText } from '@/components/poster-text';
 import { MY_REMINDER_HINT, PAST_REMINDER_ERROR } from '@/features/reminders/my-reminder-section';
-import { useThemeColors } from '@/theme';
 import { FormGate } from './form-gate';
 import { FormScreen } from './form-screen';
 import { useRequiredFields } from './required-fields';
 import type { TextInput } from '@/components/text-input';
 import { EVENT_WIDGET, useWidgetInk } from '@/features/board/spoke-header';
 import { FormPoster } from './form-poster';
-import { ChoiceTile, DateTile, TextTile } from './form-tiles';
+import { ChoiceTile, DateTile, VenueTile } from './form-tiles';
 import { FactGrid } from '@/features/board/detail-tiles';
 import { ItemActions } from './item-actions';
+import { NoteTile } from './note-tile';
+import { ShowStatusTile } from './show-status-tile';
+import { followUpFailureNotice, settleFollowUps, type FollowUp } from './create-follow-ups';
 
 const TYPE_LABEL: Record<EventType, string> = {
   SHOW: 'Show',
   REHEARSAL: 'Rehearsal',
   MEETING: 'Meeting',
 };
+
+/** The title a note written on the new-event form is saved under. */
+const FIRST_NOTE_TITLE = 'Notes';
 
 const TYPE_PLACEHOLDER: Record<EventType, string> = {
   SHOW: 'Name the show',
@@ -81,17 +92,22 @@ function EventFields({
   const remove = useDeleteEvent(boardId);
   const myReminders = useMyEventReminders(boardId);
   const setReminder = useSetEventReminder(boardId);
+  const addNote = useAddNote(boardId);
+  const board = useBoard(boardId);
+  const { can } = usePermissions();
 
   const initial = {
     type: event?.type ?? initialType ?? ('SHOW' as EventType),
     title: event?.title ?? '',
     location: event?.location ?? '',
+    address: event?.address ?? '',
     startsAt: event ? new Date(event.startsAt) : null,
     endsAt: event?.endsAt ? new Date(event.endsAt) : null,
   };
   const [type, setType] = useState<EventType>(initial.type);
   const [title, setTitle] = useState(initial.title);
   const [location, setLocation] = useState(initial.location);
+  const [address, setAddress] = useState(initial.address);
   const [startsAt, setStartsAt] = useState<Date | null>(initial.startsAt);
   const [endsAt, setEndsAt] = useState<Date | null>(initial.endsAt);
 
@@ -108,14 +124,35 @@ function EventFields({
   // Checked when picked (a clock read can't happen during render).
   const [reminderInPast, setReminderInPast] = useState(false);
 
+  // A new show's status, picked here rather than on the show screen
+  // afterwards. Null until picked: the API then gives it the board's default,
+  // which is also what the tile shows. Editing a show's status stays on the
+  // show screen, where cancelling one warns about money still expected.
+  const showStatuses = [...(board.data?.showStatuses ?? [])].sort(
+    (a, b) => a.sortOrder - b.sortOrder,
+  );
+  const [showStatusId, setShowStatusId] = useState<string | null>(null);
+  const pickedStatus = showStatuses.find((s) => s.id === showStatusId) ?? null;
+  const shownStatus = pickedStatus ?? defaultShowStatus(showStatuses);
+  const canPickStatus =
+    !event && type === 'SHOW' && can('show.changeStatus') && showStatuses.length > 0;
+
+  // The first note, written while creating; saved as a titled note once the
+  // event exists. Later notes are added from the event's own screen.
+  const canAddNote = !event && can(NOTE_EDIT_ACTION.EVENT);
+  const [noteBody, setNoteBody] = useState('');
+
   const iso = (d: Date | null) => d?.toISOString() ?? null;
   const dirty =
     type !== initial.type ||
     title !== initial.title ||
     location !== initial.location ||
+    address !== initial.address ||
     iso(startsAt) !== iso(initial.startsAt) ||
     iso(endsAt) !== iso(initial.endsAt) ||
-    iso(remindAt) !== iso(initialReminder);
+    iso(remindAt) !== iso(initialReminder) ||
+    (canPickStatus && pickedStatus !== null) ||
+    (canAddNote && noteBody.trim() !== '');
   // The API refuses this too; saying so here keeps the person on the form.
   const endsBeforeStart = !!startsAt && !!endsAt && endsAt < startsAt;
   const label = TYPE_LABEL[type].toLowerCase();
@@ -129,21 +166,51 @@ function EventFields({
 
   const save = async () => {
     if (!startsAt) return;
-    let eventId = event?.id;
+    const eventId = event?.id;
     if (!event) {
+      // A failure here rejects and keeps the form open: nothing was made.
       const created = await create.mutateAsync({
         type,
         title: title.trim(),
         location: location.trim() || undefined,
+        address: address.trim() || undefined,
         startsAt: startsAt.toISOString(),
         endsAt: iso(endsAt),
+        // In the same request, so a show never exists in the wrong status.
+        ...(canPickStatus && pickedStatus && { showStatusId: pickedStatus.id }),
       });
-      eventId = created.id;
+      // From here the event exists. The rest needs its id; if any of it
+      // fails, the form still closes (a second Save would make the event
+      // twice) and says what to add again.
+      const followUps: { kind: FollowUp; run: () => Promise<unknown> }[] = [];
+      const note = noteBody.trim();
+      if (canAddNote && note) {
+        followUps.push({
+          kind: 'note',
+          run: () =>
+            addNote.mutateAsync({
+              kind: 'EVENT',
+              parentId: created.id,
+              title: FIRST_NOTE_TITLE,
+              body: note,
+            }),
+        });
+      }
+      if (remindAt) {
+        followUps.push({
+          kind: 'reminder',
+          run: () => setReminder.mutateAsync({ eventId: created.id, remindAt: iso(remindAt) }),
+        });
+      }
+      const notice = followUpFailureNotice(label, await settleFollowUps(followUps));
+      if (notice) Alert.alert(notice.title, notice.message);
+      return;
     } else {
       const dto = {
         ...(type !== initial.type && { type }),
         ...(title !== initial.title && { title: title.trim() }),
         ...(location !== initial.location && { location: location.trim() || null }),
+        ...(address !== initial.address && { address: address.trim() || null }),
         ...(iso(startsAt) !== iso(initial.startsAt) && {
           startsAt: startsAt.toISOString(),
         }),
@@ -159,14 +226,15 @@ function EventFields({
   // Follows the type chips, so switching a show to a rehearsal repaints the
   // block in Next Rehearsals' colour before it is saved.
   const ink = useWidgetInk(boardId, EVENT_WIDGET[type]);
-  const colors = useThemeColors();
 
   return (
     <FormScreen
       title={event ? `Edit ${label}` : `New ${label}`}
       dirty={dirty}
       canSave={!endsBeforeStart && !reminderInPast && (dirty || !event)}
-      saving={create.isPending || update.isPending || setReminder.isPending}
+      saving={
+        create.isPending || update.isPending || setReminder.isPending || addNote.isPending
+      }
       onSave={save}
       postered
       required={required}
@@ -193,13 +261,21 @@ function EventFields({
           value={type}
           onChange={setType}
         />
-        <TextTile
+        {canPickStatus && shownStatus ? (
+          <ShowStatusTile
+            ink={ink}
+            statuses={showStatuses}
+            value={shownStatus.id}
+            onChange={setShowStatusId}
+          />
+        ) : null}
+        <VenueTile
           ink={ink}
-          label="Venue"
-          placeholder="Where is it?"
-          value={location}
-          onChangeText={setLocation}
-          maxLength={300}
+          wide
+          name={location}
+          onChangeName={setLocation}
+          address={address}
+          onChangeAddress={setAddress}
         />
         <DateTile
           ink={ink}
@@ -231,11 +307,21 @@ function EventFields({
             setReminderInPast(!!next && next.getTime() <= Date.now());
           }}
           error={reminderInPast ? PAST_REMINDER_ERROR : null}
+          hint={MY_REMINDER_HINT}
         />
       </FactGrid>
-      <PosterText variant="cardMeta" color={colors.mutedForeground}>
-        {MY_REMINDER_HINT}
-      </PosterText>
+      {canAddNote && (
+        <FactGrid>
+          <NoteTile
+            ink={ink}
+            label="Notes"
+            placeholder="Setlist, gear, load-in…"
+            value={noteBody}
+            onChangeText={setNoteBody}
+            maxLength={10_000}
+          />
+        </FactGrid>
+      )}
 
       {event && (
         <ItemActions

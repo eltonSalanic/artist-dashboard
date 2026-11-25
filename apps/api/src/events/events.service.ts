@@ -113,6 +113,7 @@ export class EventsService {
           type: dto.type,
           title: dto.title,
           location: dto.location,
+          address: dto.address,
           startsAt: dto.startsAt,
           endsAt: dto.endsAt ?? null,
           showStatusId,
@@ -422,6 +423,7 @@ export class EventsService {
     type: string;
     title: string;
     location: string | null;
+    address: string | null;
     startsAt: Date;
     endsAt: Date | null;
     archivedAt: Date | null;
@@ -436,6 +438,7 @@ export class EventsService {
     type: event.type,
     title: event.title,
     location: event.location,
+    address: event.address,
     startsAt: event.startsAt,
     endsAt: event.endsAt,
     archivedAt: event.archivedAt,

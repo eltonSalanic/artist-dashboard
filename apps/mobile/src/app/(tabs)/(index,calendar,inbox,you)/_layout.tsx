@@ -128,6 +128,21 @@ export default function TabStackLayout({ segment }: { segment: string }) {
         }}
       />
       <Stack.Screen
+        name="board/[boardId]/show-money/[eventId]"
+        options={{
+          // A show's money: half height with the totals and the first
+          // entries, pulled up to full for a long list. It scrolls, so like
+          // the help sheet it draws its own title (the show's name) above the
+          // scroll view instead of a bar over it.
+          presentation: 'formSheet',
+          sheetGrabberVisible: true,
+          sheetAllowedDetents: [0.5, 1],
+          ...glassSheet,
+          title: 'Money',
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
         name="board/[boardId]/form/[kind]"
         options={{
           // A page sheet on iOS, full screen on Android. The form sets its

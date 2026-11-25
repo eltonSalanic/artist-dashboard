@@ -169,6 +169,7 @@ function EventForm({ boardId, type }: { boardId: string; type: EventType }) {
   const [title, setTitle] = useState("");
   const [startsAt, setStartsAt] = useState("");
   const [location, setLocation] = useState("");
+  const [address, setAddress] = useState("");
 
   return (
     <form
@@ -181,11 +182,13 @@ function EventForm({ boardId, type }: { boardId: string; type: EventType }) {
           title: title.trim(),
           startsAt: fromLocalInputValue(startsAt),
           location: location.trim() || undefined,
+          address: address.trim() || undefined,
           ...(type === "SHOW" && showStatusId ? { showStatusId } : {}),
         });
         setTitle("");
         setStartsAt("");
         setLocation("");
+        setAddress("");
         setShowStatusId("");
       }}
     >
@@ -205,11 +208,21 @@ function EventForm({ boardId, type }: { boardId: string; type: EventType }) {
         onChange={setStartsAt}
       />
       <Input
-        aria-label="Location"
-        placeholder="Location"
+        aria-label="Venue"
+        placeholder="Venue"
         className="w-40"
+        maxLength={300}
         value={location}
         onChange={(e) => setLocation(e.target.value)}
+      />
+      <Input
+        aria-label="Address"
+        placeholder="Address"
+        autoComplete="street-address"
+        className="w-48"
+        maxLength={500}
+        value={address}
+        onChange={(e) => setAddress(e.target.value)}
       />
       {type === "SHOW" && startStatusId && (
         <StatusSelect

@@ -1,7 +1,8 @@
 import type { Ref } from 'react';
-import { ActionSheetIOS, Alert, View } from 'react-native';
+import { ActionSheetIOS, Alert, View, type TextInputProps } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { DateField } from '@/components/date-field';
+import { PosterText } from '@/components/poster-text';
 import { TextInput } from '@/components/text-input';
 import { FactTile } from '@/features/board/detail-tiles';
 import { posterInput, posterRadius, spacing, useTokens, type WidgetInk } from '@/theme';
@@ -84,6 +85,7 @@ export function DateTile({
   required,
   error,
   wide,
+  hint,
   ref,
 }: {
   ink: WidgetInk;
@@ -97,8 +99,11 @@ export function DateTile({
   error?: string | null;
   /** A date and time needs the row: the system pill is two pills wide. */
   wide?: boolean;
+  /** A quiet line under the picker, inside the tile ("Only you get this reminder"). */
+  hint?: string;
   ref?: Ref<View>;
 }) {
+  const tokens = useTokens();
   return (
     <FactTile
       ink={ink}
@@ -120,11 +125,16 @@ export function DateTile({
         error={error}
         ref={ref}
       />
+      {hint ? (
+        <PosterText variant="cardMeta" color={tokens.mutedForeground}>
+          {hint}
+        </PosterText>
+      ) : null}
     </FactTile>
   );
 }
 
-/** A short line of text (a venue) typed straight into a tile. */
+/** A short line of text (a venue, its address) typed straight into a tile. */
 export function TextTile({
   ink,
   label,
@@ -132,6 +142,9 @@ export function TextTile({
   value,
   onChangeText,
   maxLength,
+  wide,
+  textContentType,
+  autoComplete,
 }: {
   ink: WidgetInk;
   label: string;
@@ -139,6 +152,11 @@ export function TextTile({
   value: string;
   onChangeText: (value: string) => void;
   maxLength?: number;
+  /** Both columns, for a value that runs long (a street address). */
+  wide?: boolean;
+  /** Lets the keyboard suggest the right thing (an address). */
+  textContentType?: TextInputProps['textContentType'];
+  autoComplete?: TextInputProps['autoComplete'];
 }) {
   const tokens = useTokens();
   return (
@@ -150,6 +168,8 @@ export function TextTile({
         value={value}
         onChangeText={onChangeText}
         maxLength={maxLength}
+        textContentType={textContentType}
+        autoComplete={autoComplete}
         returnKeyType="done"
         style={[
           posterInput,
@@ -163,6 +183,67 @@ export function TextTile({
           },
         ]}
       />
+    </FactTile>
+  );
+}
+
+/**
+ * Where a show is: the venue's name and its street address in one tile, so
+ * the two are found together. Only the address opens Maps on the show screen.
+ */
+export function VenueTile({
+  ink,
+  name,
+  onChangeName,
+  address,
+  onChangeAddress,
+}: {
+  ink: WidgetInk;
+  name: string;
+  onChangeName: (value: string) => void;
+  address: string;
+  onChangeAddress: (value: string) => void;
+  /** Read by `FactGrid`: the tile always takes the whole row. */
+  wide?: true;
+}) {
+  const tokens = useTokens();
+  const input = [
+    posterInput,
+    {
+      color: tokens.foreground,
+      backgroundColor: tokens.muted,
+      borderRadius: posterRadius.block,
+      borderCurve: 'continuous' as const,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm + 3,
+    },
+  ];
+  return (
+    <FactTile ink={ink} label="Venue" value="" wide>
+      <View style={{ gap: spacing.sm }}>
+        <TextInput
+          accessibilityLabel="Venue name"
+          placeholder="The venue's name"
+          placeholderTextColor={tokens.mutedForeground}
+          value={name}
+          onChangeText={onChangeName}
+          maxLength={300}
+          returnKeyType="done"
+          style={input}
+        />
+        <TextInput
+          accessibilityLabel="Venue address"
+          placeholder="Street, city — opens in Maps"
+          placeholderTextColor={tokens.mutedForeground}
+          value={address}
+          onChangeText={onChangeAddress}
+          maxLength={500}
+          textContentType="fullStreetAddress"
+          autoComplete="street-address"
+          returnKeyType="done"
+          style={input}
+        />
+      </View>
     </FactTile>
   );
 }

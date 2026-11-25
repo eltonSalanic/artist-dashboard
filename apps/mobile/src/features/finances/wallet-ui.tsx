@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, type AccessibilityActionInfo, type AccessibilityActionEvent } from 'react-native';
 import { formatMoney } from '@artist/shared';
 import { Icon, type IconName } from '@/components/icon';
 import { PosterText, type PosterVariant } from '@/components/poster-text';
@@ -326,6 +326,8 @@ export function TxRow({
   first,
   onPress,
   accessibilityLabel,
+  accessibilityActions,
+  onAccessibilityAction,
 }: {
   lead: ReactNode;
   title: string;
@@ -334,12 +336,17 @@ export function TxRow({
   first: boolean;
   onPress?: () => void;
   accessibilityLabel?: string;
+  /** Extra VoiceOver actions, such as Remove on a row that swipes. */
+  accessibilityActions?: AccessibilityActionInfo[];
+  onAccessibilityAction?: (event: AccessibilityActionEvent) => void;
 }) {
   const tokens = useTokens();
   return (
     <Pressable
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={accessibilityLabel}
+      accessibilityActions={accessibilityActions}
+      onAccessibilityAction={onAccessibilityAction}
       disabled={!onPress}
       onPress={onPress}
       style={({ pressed }) => ({

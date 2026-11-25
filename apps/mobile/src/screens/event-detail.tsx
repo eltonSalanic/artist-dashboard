@@ -1,7 +1,9 @@
 import { router, Stack } from 'expo-router';
-import { Linking, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { notify, useEvent, usePermissions, useShowSettlement } from '@artist/api-client';
-import { formatMoney } from '@artist/shared';
+import { formatMoney, mapsUrl } from '@artist/shared';
+import { Icon } from '@/components/icon';
+import { PosterText } from '@/components/poster-text';
 import { Dot } from '@/components/row';
 import { SectionCards } from '@/components/section';
 import { TaskAttachments } from '@/features/attachments/task-attachments';
@@ -21,19 +23,18 @@ import { ItemLinksSection } from '@/features/item-links/item-links-section';
 import { ItemNotesSection } from '@/features/item-notes/item-notes-section';
 import { EventReminderSection } from '@/features/reminders/event-reminder-section';
 import { LinkedTasks } from '@/features/links/linked-tasks';
-import { ShowMoney } from '@/features/board/show-money';
 import { showStatusLabel } from '@/features/board/show-status';
 import { spacing, useThemeColors } from '@/theme';
 
 const TYPE_TITLE = { SHOW: 'Show', REHEARSAL: 'Rehearsal', MEETING: 'Meeting' } as const;
 
-/** The phone's maps app, searching for a venue as written. */
-function openDirections(place: string) {
-  const query = encodeURIComponent(place);
-  const url =
-    process.env.EXPO_OS === 'ios'
-      ? `https://maps.apple.com/?q=${query}`
-      : `geo:0,0?q=${query}`;
+/**
+ * The phone's maps app at the venue's address. Only the address is searched:
+ * the venue's name alone can land in the wrong city.
+ */
+function openDirections(address: string) {
+  const url = mapsUrl(address, process.env.EXPO_OS === 'ios' ? 'ios' : 'android');
+  if (!url) return;
   void Linking.openURL(url).catch(() => notify.error('Could not open Maps.'));
 }
 
@@ -49,17 +50,18 @@ function openDirections(place: string) {
  *
  * A slim block in its widget's colour names it; the when, where, how far off,
  * status and the night's net are tiles; Status / Files / Directions sit in the
- * capsule at the bottom.
+ * capsule at the bottom. The venue's name is a plain tile; only its address
+ * opens Maps, and without one neither it nor Directions appears.
  */
 export function EventDetailScreen({ boardId, eventId }: { boardId: string; eventId: string }) {
   const colors = useThemeColors();
   const event = useEvent(boardId, eventId);
   const { can } = usePermissions();
-  const { scroll, anchor, scrollTo } = useScrollAnchors<'files' | 'money'>();
+  const { scroll, anchor, scrollTo } = useScrollAnchors<'files'>();
   // Until the event lands its type is unknown; Shows is only a placeholder,
   // and the loading state paints no block with it.
   const ink = useWidgetInk(boardId, EVENT_WIDGET[event.data?.type ?? 'SHOW']);
-  // The same query the money card below makes, so the tile costs no request.
+  // The same query the money sheet makes, so it opens with its totals ready.
   const moneyVisible = can('finance.view') && event.data?.type === 'SHOW';
   const settlement = useShowSettlement(boardId, moneyVisible ? eventId : null);
 
@@ -83,6 +85,7 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
       ? () => router.push(`/board/${boardId}/show-status/${e.id}`)
       : undefined;
   const money = settlement.data;
+  const address = e.address?.trim() || null;
 
   const actions: CapsuleAction[] = [
     ...(openStatus
@@ -103,14 +106,14 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
       accessibilityHint: 'Jumps to the files',
       onPress: () => scrollTo('files'),
     },
-    ...(e.location
+    ...(address
       ? [
           {
             key: 'directions',
             label: 'Directions',
             icon: { sf: 'map', md: 'map' },
-            accessibilityHint: 'Opens Maps',
-            onPress: () => openDirections(e.location!),
+            accessibilityHint: 'Opens Maps at the address',
+            onPress: () => openDirections(address),
           } satisfies CapsuleAction,
         ]
       : []),
@@ -195,19 +198,18 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
                       : `${money.entries.length} ${money.entries.length === 1 ? 'entry' : 'entries'}`
                     : null
                 }
-                onPress={() => scrollTo('money')}
-                accessibilityHint="Jumps to the money"
+                onPress={() => router.push(`/board/${boardId}/show-money/${e.id}`)}
+                accessibilityHint="Opens the show's money: every entry, and adding or removing one"
               />
             ) : null}
-            {e.location ? (
-              <FactTile
-                ink={ink}
-                wide
-                label="Venue"
-                value={e.location}
-                onPress={() => openDirections(e.location!)}
-                accessibilityHint="Opens Maps"
-              />
+            {e.location || address ? (
+              <FactTile ink={ink} wide label="Venue" value="">
+                <VenueValue
+                  name={e.location}
+                  address={address}
+                  onOpenAddress={() => address && openDirections(address)}
+                />
+              </FactTile>
             ) : null}
             {!e.archivedAt && (
               <FactTile ink={ink} wide label="Remind me at" value="">
@@ -235,16 +237,62 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
             <View {...anchor('files')}>
               <TaskAttachments boardId={boardId} parent={{ eventId: e.id }} />
             </View>
-
-            {moneyVisible && (
-              <View {...anchor('money')}>
-                <ShowMoney boardId={boardId} eventId={e.id} />
-              </View>
-            )}
           </SectionCards>
         </ScrollView>
         <ActionCapsule ink={ink} actions={actions} />
       </View>
     </>
+  );
+}
+
+/**
+ * The venue's name and its address in one tile. Only the address is a link
+ * (to Maps), set in the accent colour with a map symbol so it reads as one.
+ */
+function VenueValue({
+  name,
+  address,
+  onOpenAddress,
+}: {
+  name: string | null;
+  address: string | null;
+  onOpenAddress: () => void;
+}) {
+  const colors = useThemeColors();
+  return (
+    <View style={{ gap: spacing.xs }}>
+      {name ? (
+        <PosterText variant="title" color={colors.foreground} numberOfLines={3}>
+          {name}
+        </PosterText>
+      ) : null}
+      {address ? (
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`Address: ${address}`}
+          accessibilityHint="Opens Maps at this address"
+          hitSlop={8}
+          onPress={onOpenAddress}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            gap: spacing.xs + 2,
+            minHeight: 44,
+            paddingVertical: spacing.xs,
+            opacity: pressed ? 0.5 : 1,
+          })}
+        >
+          <Icon name={{ sf: 'map', md: 'map' }} size={16} color={colors.primary} />
+          <PosterText
+            variant="body"
+            color={colors.primary}
+            numberOfLines={3}
+            style={{ flexShrink: 1, textDecorationLine: 'underline' }}
+          >
+            {address}
+          </PosterText>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }

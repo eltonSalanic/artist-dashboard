@@ -36,8 +36,8 @@ describe('package barrel', () => {
       'useBoardSubscription', 'useMySubscription', 'useRefreshSubscription',
       'useDeleteBoard', 'useTransferBoard',
       'isSubscriptionRequired',
-      // Titled notes, on items and the band's own (the Notes widget).
-      'useNotes', 'useBandNotes',
+      // Titled notes, on items and the band's own (the Notes widget), and a new show's first note.
+      'useNotes', 'useBandNotes', 'useAddNote',
     ];
     for (const name of hooks) {
       expect(typeof (api as Record<string, unknown>)[name]).toBe('function');
