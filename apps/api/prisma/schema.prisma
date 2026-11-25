@@ -253,7 +253,10 @@ model Event {
   boardId        String         @db.Uuid
   type           EventType
   title          String
+  /// The venue's name ("The Fillmore"). Shown everywhere the event is listed.
   location       String?
+  /// The venue's street address. Only this opens the maps app.
+  address        String?
   startsAt       DateTime
   endsAt         DateTime?
   /// Set exactly when `type` is SHOW (CHECK "Event_show_status").

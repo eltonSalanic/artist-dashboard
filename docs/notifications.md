@@ -93,7 +93,7 @@ anyone named in `assigneeIds`, minus the creator.
 with type, title, start time, and location.
 
 **5 — Event moved.** Only a change to `startsAt` or `endsAt` notifies. Renames,
-description edits, and — deliberately — **location changes** do not: a venue
+description edits, and — deliberately — **venue or address changes** do not: a venue
 change is better communicated in the group chat, while a schedule change is
 what people plan their day around. The push states both the old and the new
 time. Keyed `event-moved:{eventId}:{newStartsAtMs}:{userId}`, so moving it

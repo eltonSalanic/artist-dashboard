@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import {
   cancelledShowMoneyNotice,
   EventTypes,
+  mapsUrl,
   type EventType,
 } from "@artist/shared";
 import {
@@ -154,6 +155,9 @@ function EventDetailBody({
 
   const [title, setTitle] = useState(data.title);
   const [location, setLocation] = useState(data.location ?? "");
+  const [address, setAddress] = useState(data.address ?? "");
+  // The saved address, not the one being typed: the link opens what's stored.
+  const addressUrl = mapsUrl(data.address, "web");
   const canManage = can("event.manage");
 
   const saveTitle = () => {
@@ -166,6 +170,12 @@ function EventDetailBody({
     const value = location.trim() || null;
     if (value !== (data.location ?? null)) {
       updateEvent.mutate({ eventId: data.id, dto: { location: value } });
+    }
+  };
+  const saveAddress = () => {
+    const value = address.trim() || null;
+    if (value !== (data.address ?? null)) {
+      updateEvent.mutate({ eventId: data.id, dto: { address: value } });
     }
   };
 
@@ -260,18 +270,19 @@ function EventDetailBody({
           </Field>
         )}
         <Field>
-          <FieldLabel htmlFor="event-location">Location</FieldLabel>
+          <FieldLabel htmlFor="event-location">Venue</FieldLabel>
           {canManage ? (
             <Input
               id="event-location"
-              placeholder="Venue, address…"
+              placeholder="The venue's name"
+              maxLength={300}
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               onBlur={saveLocation}
             />
           ) : (
             <span className="text-sm text-muted-foreground">
-              {data.location || "No location"}
+              {data.location || "No venue"}
             </span>
           )}
         </Field>
@@ -316,6 +327,35 @@ function EventDetailBody({
             <span className="text-sm text-muted-foreground">
               {data.endsAt ? formatDateTime(data.endsAt) : "No end time"}
             </span>
+          )}
+        </Field>
+        <Field className="col-span-2">
+          <FieldLabel htmlFor="event-address">Address</FieldLabel>
+          {canManage && (
+            <Input
+              id="event-address"
+              placeholder="Street, city"
+              autoComplete="street-address"
+              maxLength={500}
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              onBlur={saveAddress}
+            />
+          )}
+          {/* Only the address opens a map; the venue's name stays plain. */}
+          {addressUrl ? (
+            <a
+              href={addressUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+            >
+              {canManage ? "Open in Maps" : data.address}
+            </a>
+          ) : (
+            !canManage && (
+              <span className="text-sm text-muted-foreground">No address</span>
+            )
           )}
         </Field>
       </div>

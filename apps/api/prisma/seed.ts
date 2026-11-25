@@ -290,6 +290,7 @@ async function main() {
       type: EventType.SHOW,
       title: 'Summer Kickoff',
       location: 'The Fillmore',
+      address: '1805 Geary Blvd, San Francisco, CA 94115',
       startsAt: days(10),
       endsAt: days(10),
       showStatusId: showStatus('Details pending'),
@@ -334,6 +335,7 @@ async function main() {
       type: EventType.SHOW,
       title: 'Spring Warm-up',
       location: 'The Echo',
+      address: '1822 Sunset Blvd, Los Angeles, CA 90026',
       startsAt: days(-20),
       endsAt: days(-20),
       // Past, so it reads as Played.
@@ -364,6 +366,7 @@ async function main() {
         type: EventType.SHOW,
         title: 'Record Release Night',
         location: 'Bottom of the Hill',
+        address: '1233 17th St, San Francisco, CA 94107',
         startsAt: days(31),
         showStatusId: showStatus('Advanced'),
       },

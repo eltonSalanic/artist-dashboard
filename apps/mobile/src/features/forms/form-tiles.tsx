@@ -1,5 +1,5 @@
 import type { Ref } from 'react';
-import { ActionSheetIOS, Alert, View } from 'react-native';
+import { ActionSheetIOS, Alert, View, type TextInputProps } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { DateField } from '@/components/date-field';
 import { TextInput } from '@/components/text-input';
@@ -124,7 +124,7 @@ export function DateTile({
   );
 }
 
-/** A short line of text (a venue) typed straight into a tile. */
+/** A short line of text (a venue, its address) typed straight into a tile. */
 export function TextTile({
   ink,
   label,
@@ -132,6 +132,9 @@ export function TextTile({
   value,
   onChangeText,
   maxLength,
+  wide,
+  textContentType,
+  autoComplete,
 }: {
   ink: WidgetInk;
   label: string;
@@ -139,6 +142,11 @@ export function TextTile({
   value: string;
   onChangeText: (value: string) => void;
   maxLength?: number;
+  /** Both columns, for a value that runs long (a street address). */
+  wide?: boolean;
+  /** Lets the keyboard suggest the right thing (an address). */
+  textContentType?: TextInputProps['textContentType'];
+  autoComplete?: TextInputProps['autoComplete'];
 }) {
   const tokens = useTokens();
   return (
@@ -150,6 +158,8 @@ export function TextTile({
         value={value}
         onChangeText={onChangeText}
         maxLength={maxLength}
+        textContentType={textContentType}
+        autoComplete={autoComplete}
         returnKeyType="done"
         style={[
           posterInput,

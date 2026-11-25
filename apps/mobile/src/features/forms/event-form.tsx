@@ -86,12 +86,14 @@ function EventFields({
     type: event?.type ?? initialType ?? ('SHOW' as EventType),
     title: event?.title ?? '',
     location: event?.location ?? '',
+    address: event?.address ?? '',
     startsAt: event ? new Date(event.startsAt) : null,
     endsAt: event?.endsAt ? new Date(event.endsAt) : null,
   };
   const [type, setType] = useState<EventType>(initial.type);
   const [title, setTitle] = useState(initial.title);
   const [location, setLocation] = useState(initial.location);
+  const [address, setAddress] = useState(initial.address);
   const [startsAt, setStartsAt] = useState<Date | null>(initial.startsAt);
   const [endsAt, setEndsAt] = useState<Date | null>(initial.endsAt);
 
@@ -113,6 +115,7 @@ function EventFields({
     type !== initial.type ||
     title !== initial.title ||
     location !== initial.location ||
+    address !== initial.address ||
     iso(startsAt) !== iso(initial.startsAt) ||
     iso(endsAt) !== iso(initial.endsAt) ||
     iso(remindAt) !== iso(initialReminder);
@@ -135,6 +138,7 @@ function EventFields({
         type,
         title: title.trim(),
         location: location.trim() || undefined,
+        address: address.trim() || undefined,
         startsAt: startsAt.toISOString(),
         endsAt: iso(endsAt),
       });
@@ -144,6 +148,7 @@ function EventFields({
         ...(type !== initial.type && { type }),
         ...(title !== initial.title && { title: title.trim() }),
         ...(location !== initial.location && { location: location.trim() || null }),
+        ...(address !== initial.address && { address: address.trim() || null }),
         ...(iso(startsAt) !== iso(initial.startsAt) && {
           startsAt: startsAt.toISOString(),
         }),
@@ -196,10 +201,21 @@ function EventFields({
         <TextTile
           ink={ink}
           label="Venue"
-          placeholder="Where is it?"
+          placeholder="The venue's name"
           value={location}
           onChangeText={setLocation}
           maxLength={300}
+        />
+        <TextTile
+          ink={ink}
+          wide
+          label="Address"
+          placeholder="Street, city — opens in Maps"
+          value={address}
+          onChangeText={setAddress}
+          maxLength={500}
+          textContentType="fullStreetAddress"
+          autoComplete="street-address"
         />
         <DateTile
           ink={ink}
