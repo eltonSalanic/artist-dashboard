@@ -9,6 +9,7 @@ import {
   containerBackground,
   font,
   foregroundStyle,
+  fixedSize,
   frame,
   kerning,
   lineLimit,
@@ -125,6 +126,7 @@ const NextShowWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
         background(b.ink),
         clipShape('capsule'),
         lineLimit(1),
+        fixedSize(),
       ]}>
       {show.status.label}
     </Text>

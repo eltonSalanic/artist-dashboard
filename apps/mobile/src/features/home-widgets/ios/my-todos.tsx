@@ -192,7 +192,7 @@ const MyTodosWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
         </HStack>
       </VStack>
       <VStack alignment="leading" spacing={0} modifiers={[padding({ horizontal: 16, top: 8, bottom: 12 }), fill]}>
-        {todos.items.slice(0, 6).map((row) => (
+        {todos.items.slice(0, 5).map((row) => (
           <Link key={row.id} destination={row.url}>
             <VStack alignment="leading" spacing={0}>
               <HStack spacing={10} modifiers={[padding({ vertical: 8 }), frame({ maxWidth: 10000, alignment: 'leading' })]}>
@@ -209,9 +209,9 @@ const MyTodosWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
             </VStack>
           </Link>
         ))}
-        {todos.open > 6 && (
+        {todos.open > 5 && (
           <Text modifiers={[font({ size: 11, weight: 'heavy' }), kerning(0.8), foregroundStyle(p.soft), padding({ top: 8 })]}>
-            {`+${todos.open - 6} MORE IN THE APP`}
+            {`+${todos.open - 5} MORE IN THE APP`}
           </Text>
         )}
         <Spacer />
