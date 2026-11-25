@@ -1,4 +1,4 @@
-import { nextMidnights } from './model';
+import { nextMidnights, type HomeWidgetModel } from './model';
 import { modelAt, type WidgetSource } from './source';
 import { IOS_WIDGETS } from './ios';
 
@@ -10,6 +10,27 @@ import { IOS_WIDGETS } from './ios';
  */
 export async function publishWidgets(source: WidgetSource): Promise<void> {
   const now = new Date();
-  const entries = [now, ...nextMidnights(now, 7)].map((date) => ({ date, props: modelAt(source, date) }));
+  const entries = [now, ...nextMidnights(now, 7)].map((date) => ({
+    date,
+    props: withoutNulls(modelAt(source, date)) as HomeWidgetModel,
+  }));
   for (const widget of IOS_WIDGETS) widget.updateTimeline(entries);
+}
+
+/**
+ * The timeline is stored in the app group's UserDefaults, which only holds
+ * property lists, and a property list has no null: one null anywhere made the
+ * native call throw and no widget got data. Absent keys read as `undefined`
+ * in the layouts, which compare with `== null` so either works.
+ */
+function withoutNulls(value: unknown): unknown {
+  if (Array.isArray(value)) return value.filter((v) => v !== null).map(withoutNulls);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([, v]) => v !== null && v !== undefined)
+        .map(([k, v]) => [k, withoutNulls(v)]),
+    );
+  }
+  return value;
 }

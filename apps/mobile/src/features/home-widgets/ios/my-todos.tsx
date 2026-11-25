@@ -159,7 +159,7 @@ const MyTodosWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
                 {dot(row.overdue ? p.danger : row.urgent ? b.ink : b.soft)}
                 <Text modifiers={[font({ size: 14, weight: 'bold' }), foregroundStyle(b.ink), lineLimit(1)]}>{row.title}</Text>
                 <Spacer />
-                {row.due !== null && (
+                {row.due != null && (
                   <Text modifiers={[font({ size: 12, weight: row.overdue ? 'black' : 'semibold' }), foregroundStyle(row.overdue ? b.ink : b.soft), lineLimit(1)]}>
                     {row.due}
                   </Text>
@@ -199,7 +199,7 @@ const MyTodosWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
                 {dot(row.overdue ? p.danger : row.urgent ? p.ink : p.rule)}
                 <Text modifiers={[font({ size: 15, weight: row.urgent ? 'heavy' : 'bold' }), foregroundStyle(p.ink), lineLimit(1)]}>{row.title}</Text>
                 <Spacer />
-                {row.due !== null && (
+                {row.due != null && (
                   <Text modifiers={[font({ size: 12, weight: row.overdue ? 'heavy' : 'semibold' }), foregroundStyle(row.overdue ? p.danger : p.soft), lineLimit(1)]}>
                     {row.due}
                   </Text>

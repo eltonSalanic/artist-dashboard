@@ -32,6 +32,15 @@ import type { HomeWidgetModel } from '../model';
  */
 const NextShowWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
   'widget';
+  // Before the app has published anything (and in the widget gallery's
+  // preview) there is no model yet: show the app's name on its canvas.
+  if (!model || !model.theme) {
+    return (
+      <Text modifiers={[containerBackground('#1d1b19', 'widget'), foregroundStyle('#f6f3ee'), font({ size: 15, weight: 'heavy' })]}>
+        Open Band Wall
+      </Text>
+    );
+  }
   const p = model.theme[env.colorScheme === 'dark' ? 'dark' : 'light'];
   const b = p[model.slots.shows];
   const show = model.nextShow;
@@ -158,7 +167,7 @@ const NextShowWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
           <Text modifiers={[font({ size: 20, weight: 'black' }), foregroundStyle(b.ink), lineLimit(2), minimumScaleFactor(0.7)]}>
             {show.venue ?? show.title}
           </Text>
-          {show.venue !== null && show.venue !== show.title && (
+          {show.venue != null && show.venue !== show.title && (
             <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(b.soft), lineLimit(1)]}>{show.title}</Text>
           )}
           <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(b.soft), lineLimit(1)]}>

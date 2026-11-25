@@ -31,6 +31,15 @@ import type { HomeWidgetModel } from '../model';
  */
 const UpNextWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
   'widget';
+  // Before the app has published anything (and in the widget gallery's
+  // preview) there is no model yet: show the app's name on its canvas.
+  if (!model || !model.theme) {
+    return (
+      <Text modifiers={[containerBackground('#1d1b19', 'widget'), foregroundStyle('#f6f3ee'), font({ size: 15, weight: 'heavy' })]}>
+        Open Band Wall
+      </Text>
+    );
+  }
   const p = model.theme[env.colorScheme === 'dark' ? 'dark' : 'light'];
   const b = p[model.slots.agenda];
   const family = env.widgetFamily;
@@ -140,7 +149,7 @@ const UpNextWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
         <Text modifiers={[font({ size: 20, weight: 'black' }), foregroundStyle(b.ink), lineLimit(1), minimumScaleFactor(0.7)]}>
           {next.title}
         </Text>
-        {next.where !== null && (
+        {next.where != null && (
           <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(b.soft), lineLimit(1)]}>{next.where}</Text>
         )}
       </VStack>

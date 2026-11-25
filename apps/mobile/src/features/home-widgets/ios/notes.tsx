@@ -31,6 +31,15 @@ import type { HomeWidgetModel } from '../model';
  */
 const NotesWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
   'widget';
+  // Before the app has published anything (and in the widget gallery's
+  // preview) there is no model yet: show the app's name on its canvas.
+  if (!model || !model.theme) {
+    return (
+      <Text modifiers={[containerBackground('#1d1b19', 'widget'), foregroundStyle('#f6f3ee'), font({ size: 15, weight: 'heavy' })]}>
+        Open Band Wall
+      </Text>
+    );
+  }
   const p = model.theme[env.colorScheme === 'dark' ? 'dark' : 'light'];
   const b = p[model.slots.notes];
   const notes = model.notes;
