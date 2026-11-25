@@ -51,7 +51,7 @@ export function MoneyAndroid({
         {caps('BAND MONEY')}
         <FlexWidget style={{ flexDirection: 'column' }}>
           <TextWidget
-            text={ready ? 'Money is admin-only' : model.stateMessage ?? 'Open Band Wall'}
+            text={ready ? 'Money is for admins' : model.stateMessage ?? 'Open Band Wall'}
             maxLines={3}
             truncate="END"
             style={{ fontSize: 20, fontFamily: F.black, color: c(b.ink) }}

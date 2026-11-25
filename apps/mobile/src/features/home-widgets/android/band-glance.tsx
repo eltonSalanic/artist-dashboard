@@ -72,7 +72,7 @@ export function BandGlanceAndroid({
       key: 'show',
       block: pick(model.slots.shows),
       label: 'NEXT SHOW',
-      big: show ? show.countdown : '–',
+      big: show ? show.countdown : 'NONE',
       unit: show ? show.countdownUnit : '',
       sub: show ? show.venue ?? show.title : 'Nothing booked',
       accent: true,
@@ -81,7 +81,7 @@ export function BandGlanceAndroid({
     {
       key: 'todos',
       block: pick(model.slots.todos),
-      label: 'MY TO-DOS',
+      label: 'MY TASKS',
       big: String(todos.open),
       unit: '',
       sub:

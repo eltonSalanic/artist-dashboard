@@ -77,7 +77,7 @@ function activity(now: Date, id: string, who: string, type: ActivityItemDto['typ
 export function sampleInput(now = new Date(), palette: BoardPalette = 'playful'): WidgetInput {
   const events = [
     event(now, 'e1', 'SHOW', 'Neon Harbor at The Lantern', 3, 21, 'The Lantern', '412 Grand St, Brooklyn, NY 11211', BOOKED),
-    event(now, 'r1', 'REHEARSAL', 'Full run-through', 1, 19, 'Studio B', '88 Ash Ave, Queens, NY 11101'),
+    event(now, 'r1', 'REHEARSAL', 'Full run through', 1, 19, 'Studio B', '88 Ash Ave, Queens, NY 11101'),
     event(now, 'm1', 'MEETING', 'Merch + setlist call', 2, 12, 'Video call', null),
     event(now, 'e2', 'SHOW', 'Winter Lights Festival', 9, 20, 'Pier 17 Stage', '89 South St, New York, NY 10038', BOOKED),
     event(now, 'e3', 'SHOW', 'Record store session', 16, 18, 'Spin Cycle Records', '233 Bedford Ave, Brooklyn, NY 11211', HOLD),
@@ -119,7 +119,7 @@ export function sampleInput(now = new Date(), palette: BoardPalette = 'playful')
     { id: 'i3', kind: 'MENTION', taskId: 't5', entryId: null, boardId: BOARD, boardName: 'Neon Harbor', actorName: 'Jules Ortiz', taskTitle: 'Post the festival announcement', excerpt: '@you poster is in the drive, caption ideas welcome', createdAt: ago(now, 600) },
   ];
   const notes: NoteDto[] = [
-    { id: 'n1', title: 'Setlist — The Lantern', body: 'Open with Low Tide, then Glasshouse, Paper Moon. Slow one in the middle (Salt). Close on Neon Harbor, encore Night Bus if the room is up for it.', createdAt: ago(now, 3000), updatedAt: ago(now, 45) },
+    { id: 'n1', title: 'Setlist: The Lantern', body: 'Open with Low Tide, then Glasshouse, Paper Moon. Slow one in the middle (Salt). Close on Neon Harbor, encore Night Bus if the room is up for it.', createdAt: ago(now, 3000), updatedAt: ago(now, 45) },
     { id: 'n2', title: 'Festival day plan', body: 'Soundcheck 2:15. Green room after 4. Merch table needs two people from 6.', createdAt: ago(now, 5000), updatedAt: ago(now, 1400) },
     { id: 'n3', title: 'Gear list', body: 'Two DI boxes, spare snare head, 9V batteries, gaffer tape.', createdAt: ago(now, 9000), updatedAt: ago(now, 4000) },
     { id: 'n4', title: 'Lyric ideas', body: 'Something about the ferry at night.', createdAt: ago(now, 12000), updatedAt: ago(now, 9000) },

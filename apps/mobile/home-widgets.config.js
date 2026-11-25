@@ -28,7 +28,7 @@ const WIDGETS = [
   },
   {
     name: 'MyTodos',
-    displayName: 'My to-dos',
+    displayName: 'My tasks',
     description: 'Your open tasks, the most urgent first.',
     ios: ['systemSmall', 'systemMedium', 'systemLarge', 'accessoryRectangular'],
     android: { cells: [4, 2] },
@@ -85,7 +85,7 @@ const WIDGETS = [
   {
     name: 'BandGlance',
     displayName: 'Band at a glance',
-    description: 'Next show, to-dos, money and inbox in one place.',
+    description: 'Next show, tasks, money and inbox in one place.',
     ios: ['systemMedium', 'systemLarge'],
     android: { cells: [4, 3] },
   },

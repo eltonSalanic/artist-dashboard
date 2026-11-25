@@ -54,7 +54,7 @@ const MyTodosWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
     return (
       <VStack alignment="leading" spacing={1} modifiers={[widgetURL(top?.url ?? model.urls.app)]}>
         <Text modifiers={[font({ size: 13, weight: 'heavy' }), lineLimit(1)]}>
-          {ready ? `TO-DOS · ${todos.open} OPEN` : 'TO-DOS'}
+          {ready ? `TASKS · ${todos.open} OPEN` : 'TASKS'}
         </Text>
         <Text modifiers={[font({ size: 13, weight: 'semibold' }), lineLimit(1)]}>
           {!ready ? model.stateMessage ?? 'Open Band Wall' : top ? top.title : 'All clear'}
@@ -105,7 +105,7 @@ const MyTodosWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
         spacing={4}
         modifiers={[containerBackground(b.bg, 'widget'), widgetURL(ready ? model.urls.newTask : model.urls.app), fill]}>
         <HStack>
-          {label('MY TO-DOS', b.soft)}
+          {label('MY TASKS', b.soft)}
           <Spacer />
           {ready && family !== 'systemSmall' && plus}
         </HStack>
@@ -123,7 +123,7 @@ const MyTodosWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
   if (family === 'systemSmall') {
     return (
       <VStack alignment="leading" spacing={0} modifiers={[containerBackground(b.bg, 'widget'), widgetURL(top?.url ?? model.urls.app), fill]}>
-        {label('MY TO-DOS', b.soft)}
+        {label('MY TASKS', b.soft)}
         <Spacer />
         {count(56)}
         <Spacer />
@@ -141,7 +141,7 @@ const MyTodosWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
     return (
       <HStack spacing={14} modifiers={[containerBackground(b.bg, 'widget'), widgetURL(top?.url ?? model.urls.app)]}>
         <VStack alignment="leading" spacing={0} modifiers={[frame({ width: 104, maxHeight: 10000, alignment: 'topLeading' })]}>
-          {label('MY TO-DOS', b.soft)}
+          {label('MY TASKS', b.soft)}
           <Spacer />
           {count(56)}
           <Spacer />
@@ -178,7 +178,7 @@ const MyTodosWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
     <VStack alignment="leading" spacing={0} modifiers={[containerBackground(p.canvas, 'widget'), widgetURL(top?.url ?? model.urls.app), padding({ all: -16 })]}>
       <VStack alignment="leading" spacing={4} modifiers={[padding({ all: 16 }), frame({ maxWidth: 10000, alignment: 'leading' }), background(b.bg)]}>
         <HStack>
-          {label('MY TO-DOS', b.soft)}
+          {label('MY TASKS', b.soft)}
           <Spacer />
           {plus}
         </HStack>

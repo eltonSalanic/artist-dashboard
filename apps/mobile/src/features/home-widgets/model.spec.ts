@@ -63,7 +63,7 @@ describe('buildWidgetModel', () => {
 
   it('groups the agenda by day', () => {
     expect(model.agenda.map((d) => d.label)).toEqual(['Tomorrow', expect.any(String), expect.any(String), expect.any(String), expect.any(String)]);
-    expect(model.agenda[0]?.items[0]).toMatchObject({ kind: 'REHEARSAL', title: 'Full run-through' });
+    expect(model.agenda[0]?.items[0]).toMatchObject({ kind: 'REHEARSAL', title: 'Full run through' });
   });
 
   it('picks the nearest focus and works out goal progress', () => {

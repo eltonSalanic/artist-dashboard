@@ -58,7 +58,7 @@ const NextShowWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
     return (
       <VStack spacing={0} modifiers={[widgetURL(show?.url ?? model.urls.app)]}>
         <Text modifiers={[font({ size: 22, weight: 'heavy' }), minimumScaleFactor(0.5), lineLimit(1)]}>
-          {show ? (show.days === 0 ? 'NOW' : String(show.days)) : '–'}
+          {show ? (show.days === 0 ? 'NOW' : String(show.days)) : '0'}
         </Text>
         <Text modifiers={[font({ size: 9, weight: 'semibold' })]}>
           {show ? (show.days === 1 ? 'DAY' : show.days === 0 ? 'SHOW' : 'DAYS') : 'SHOWS'}

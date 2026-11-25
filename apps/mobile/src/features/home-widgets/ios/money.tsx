@@ -68,7 +68,7 @@ const MoneyWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
         {caps('BAND MONEY')}
         <Spacer />
         <Text modifiers={[font({ size: 22, weight: 'black' }), foregroundStyle(b.ink), lineLimit(3), minimumScaleFactor(0.6)]}>
-          {ready ? 'Money is admin-only' : model.stateMessage ?? 'Open Band Wall'}
+          {ready ? 'Money is for admins' : model.stateMessage ?? 'Open Band Wall'}
         </Text>
         <Text modifiers={[font({ size: 12, weight: 'semibold' }), foregroundStyle(b.soft), lineLimit(2)]}>
           {ready ? 'Ask an admin if you need to see the band fund.' : model.bandName}

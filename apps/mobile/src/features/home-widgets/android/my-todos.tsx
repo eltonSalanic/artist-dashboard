@@ -52,7 +52,7 @@ export function MyTodosAndroid({
   );
   const header = (withPlus: boolean) => (
     <FlexWidget style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', width: 'match_parent' }}>
-      {label('MY TO-DOS', b.soft)}
+      {label('MY TASKS', b.soft)}
       {withPlus ? plus : null}
     </FlexWidget>
   );
@@ -109,7 +109,7 @@ export function MyTodosAndroid({
         clickActionData={{ uri: top?.url ?? model.urls.app }}
         style={{ ...shell, flexDirection: 'column', justifyContent: 'space-between' }}
       >
-        {label('MY TO-DOS', b.soft)}
+        {label('MY TASKS', b.soft)}
         {count(52)}
         <FlexWidget style={{ flexDirection: 'column', width: 'match_parent' }}>
           {pressingLine}
@@ -129,7 +129,7 @@ export function MyTodosAndroid({
         style={{ ...shell, flexDirection: 'row' }}
       >
         <FlexWidget style={{ width: 104, height: 'match_parent', flexDirection: 'column', justifyContent: 'space-between' }}>
-          {label('MY TO-DOS', b.soft)}
+          {label('MY TASKS', b.soft)}
           {count(48)}
           {pressingLine ?? <FlexWidget style={{ height: 1 }} />}
         </FlexWidget>

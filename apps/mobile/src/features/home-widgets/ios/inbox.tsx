@@ -48,7 +48,7 @@ const InboxWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
         <VStack spacing={1}>
           <Image systemName={count > 0 ? 'tray.full.fill' : 'tray'} size={14} />
           <Text modifiers={[font({ size: 20, weight: 'heavy' }), lineLimit(1), minimumScaleFactor(0.5)]}>
-            {ready ? countText : '–'}
+            {ready ? countText : '0'}
           </Text>
         </VStack>
       </ZStack>
