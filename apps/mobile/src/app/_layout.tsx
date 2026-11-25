@@ -24,6 +24,7 @@ import { isSubscriptionRequired, useSession } from '@artist/api-client';
 import { reportError } from '@/lib/report-error';
 import { auth } from '@/lib/auth';
 import { MascotProvider } from '@/features/mascot/mascot-preference';
+import { publishSignedOut } from '@/features/home-widgets/home-widget-sync';
 import { POSTER_FONTS } from '@/theme/poster';
 
 void SplashScreen.preventAutoHideAsync();
@@ -96,7 +97,11 @@ function RootLayout() {
     // The app is not reloaded between accounts, so without this the next
     // person to sign in on this phone would see the previous one's board out
     // of the cache. Web does the same in `clearCacheOnUserChange`.
-    if (session === null) queryClient.clear();
+    if (session === null) {
+      queryClient.clear();
+      // Same for the home screen widgets: they'd keep showing the last band.
+      publishSignedOut();
+    }
   }, [session]);
 
   // Hold the splash screen until the stored session has been read. Routing on

@@ -20,6 +20,8 @@
  *    around into the URL scheme Google's sheet returns to. Without the ID there
  *    is no Google button, so the plugin is left out (docs/sign-in.md).
  */
+const { iosWidgetsPlugin, androidWidgetsPlugin } = require('./home-widgets.config');
+
 const VARIANTS = {
   production: { name: 'Band Wall', id: 'com.bandwall.app' },
   staging: { name: 'Band Wall', id: 'com.bandwall.app' },
@@ -38,6 +40,10 @@ module.exports = ({ config }) => {
     name: variant.name,
     ios: { ...config.ios, bundleIdentifier: variant.id },
     android: { ...config.android, package: variant.id },
+    // 3. Home screen widgets (home-widgets.config.js). The iOS extension and its
+    //    app group take the variant's bundle ID, so the dev build's widgets
+    //    never read the TestFlight build's data.
+    plugins: [...config.plugins, iosWidgetsPlugin(), androidWidgetsPlugin()],
   };
 
   const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;

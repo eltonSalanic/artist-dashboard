@@ -13,6 +13,7 @@ import {
   useSelectedBoard,
 } from '@/features/board/selected-board';
 import { PushNotifications } from '@/features/push/use-push';
+import { HomeWidgetSync } from '@/features/home-widgets/home-widget-sync';
 import { auth } from '@/lib/auth';
 import { BoardPaletteProvider, spacing, useThemeColors } from '@/theme';
 
@@ -53,6 +54,8 @@ export default function TabsLayout() {
     <SelectedBoardProvider boards={me.data.boards}>
       <BoardChrome>
         <TabBar />
+        {/* Feeds the home screen widgets the selected band. */}
+        <HomeWidgetSync />
       </BoardChrome>
       {/* After the tab bar, so a tap that launched the app navigates into
           stacks that already exist. */}
