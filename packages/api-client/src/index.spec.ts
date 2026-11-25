@@ -36,6 +36,8 @@ describe('package barrel', () => {
       'useBoardSubscription', 'useMySubscription', 'useRefreshSubscription',
       'useDeleteBoard', 'useTransferBoard',
       'isSubscriptionRequired',
+      // A new show's first note, saved once the show exists.
+      'useNotes', 'useAddNote',
     ];
     for (const name of hooks) {
       expect(typeof (api as Record<string, unknown>)[name]).toBe('function');

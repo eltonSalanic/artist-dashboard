@@ -188,6 +188,12 @@ model ShowStatus {
 - **Event detail:** status pill opening a sheet; generalise `status-sheet.tsx`
   to take a list and an onPick, so tasks and shows share it.
 - **Calendar and lists:** same styling and "Hide cancelled" filter.
+- **New show form:** a Status tile beside Type, for whoever has
+  `show.changeStatus`, sent as `showStatusId` with the create request; left
+  alone, the show gets the board's default. It lists the statuses in a sheet
+  rising over the form (`show-status-tile.tsx`), whose rows are the status
+  sheet's own (`ShowStatusOption`). Editing a show's status stays on the show
+  screen, where cancelling warns about money still expected.
 
 ## Compatibility with Tours
 
