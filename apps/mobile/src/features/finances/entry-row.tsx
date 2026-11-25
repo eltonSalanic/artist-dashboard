@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { View, type AccessibilityActionEvent, type AccessibilityActionInfo } from 'react-native';
 import { categoryLabel, formatMoney, paybackStatus, type FinanceEntryDto } from '@artist/shared';
 import { spacing } from '@/theme';
 import { shortDate } from '../board/format';
@@ -19,6 +19,8 @@ export function FinanceEntryRow({
   name,
   showPayer = true,
   onPress,
+  accessibilityActions,
+  onAccessibilityAction,
 }: {
   entry: FinanceEntryDto;
   currency: string;
@@ -27,6 +29,9 @@ export function FinanceEntryRow({
   /** Off on a member's own list, where every row is theirs. */
   showPayer?: boolean;
   onPress: () => void;
+  /** Extra VoiceOver actions, such as Remove where the row swipes. */
+  accessibilityActions?: AccessibilityActionInfo[];
+  onAccessibilityAction?: (event: AccessibilityActionEvent) => void;
 }) {
   const status = paybackStatus(entry);
   const income = entry.kind === 'INCOME';
@@ -55,6 +60,8 @@ export function FinanceEntryRow({
         </View>
       }
       onPress={onPress}
+      accessibilityActions={accessibilityActions}
+      onAccessibilityAction={onAccessibilityAction}
     />
   );
 }

@@ -21,7 +21,6 @@ import { ItemLinksSection } from '@/features/item-links/item-links-section';
 import { ItemNotesSection } from '@/features/item-notes/item-notes-section';
 import { EventReminderSection } from '@/features/reminders/event-reminder-section';
 import { LinkedTasks } from '@/features/links/linked-tasks';
-import { ShowMoney } from '@/features/board/show-money';
 import { showStatusLabel } from '@/features/board/show-status';
 import { spacing, useThemeColors } from '@/theme';
 
@@ -55,11 +54,11 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
   const colors = useThemeColors();
   const event = useEvent(boardId, eventId);
   const { can } = usePermissions();
-  const { scroll, anchor, scrollTo } = useScrollAnchors<'files' | 'money'>();
+  const { scroll, anchor, scrollTo } = useScrollAnchors<'files'>();
   // Until the event lands its type is unknown; Shows is only a placeholder,
   // and the loading state paints no block with it.
   const ink = useWidgetInk(boardId, EVENT_WIDGET[event.data?.type ?? 'SHOW']);
-  // The same query the money card below makes, so the tile costs no request.
+  // The same query the money sheet makes, so it opens with its totals ready.
   const moneyVisible = can('finance.view') && event.data?.type === 'SHOW';
   const settlement = useShowSettlement(boardId, moneyVisible ? eventId : null);
 
@@ -195,8 +194,8 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
                       : `${money.entries.length} ${money.entries.length === 1 ? 'entry' : 'entries'}`
                     : null
                 }
-                onPress={() => scrollTo('money')}
-                accessibilityHint="Jumps to the money"
+                onPress={() => router.push(`/board/${boardId}/show-money/${e.id}`)}
+                accessibilityHint="Opens the show's money: every entry, and adding or removing one"
               />
             ) : null}
             {e.location ? (
@@ -235,12 +234,6 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
             <View {...anchor('files')}>
               <TaskAttachments boardId={boardId} parent={{ eventId: e.id }} />
             </View>
-
-            {moneyVisible && (
-              <View {...anchor('money')}>
-                <ShowMoney boardId={boardId} eventId={e.id} />
-              </View>
-            )}
           </SectionCards>
         </ScrollView>
         <ActionCapsule ink={ink} actions={actions} />
