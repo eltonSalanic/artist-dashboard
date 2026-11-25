@@ -1,78 +1,101 @@
-import { ScrollView, View } from 'react-native';
-import { isMarkdownEditable, type NoteNode } from '@artist/shared';
-import { useCustomWidget, usePermissions } from '@artist/api-client';
-import { Icon } from '@/components/icon';
-import { Skeleton } from '@/components/skeleton';
+import { useState } from 'react';
+import { View } from 'react-native';
+import { router } from 'expo-router';
+import { noteMatches } from '@artist/shared';
+import { useBandNotes, usePermissions } from '@artist/api-client';
 import { PosterText } from '@/components/poster-text';
-import { NoteView } from '@/features/notes/note-view';
-import { noteBlocks } from '../note-preview';
+import { Row } from '@/components/row';
+import { SearchField } from '@/components/search-field';
+import { SpokeList } from '@/components/spoke-list';
 import { shortAgo } from '../format';
 import { SpokeHeader } from '../spoke-header';
 import { spacing, useTokens } from '@/theme';
 
 /**
- * The board's note, drawn natively from its TipTap document. Editing is the
- * header's Edit (admins, `widget.manage`), which opens the note form.
- *
- * `noteBlocks` still decides emptiness: a document of empty paragraphs is
- * "nothing written yet", whatever its structure.
+ * The band's Notes: a ledger of titled notes attached to nothing, last edited
+ * first, with a search over their titles and text. Everyone reads them (a tap
+ * opens one in full); admins add them from the header's + and edit them from
+ * the note (`widget.manage`). Notes on tasks, shows and the rest stay on
+ * their items and are not listed or searched here.
  */
 export function NoteSpoke({ boardId }: { boardId: string }) {
   const tokens = useTokens();
   const { can } = usePermissions();
-  const note = useCustomWidget(boardId);
-  const blocks = noteBlocks(note.data?.content);
+  const notes = useBandNotes(boardId);
+  const [query, setQuery] = useState('');
+  const all = notes.data ?? [];
+  const shown = all.filter((note) => noteMatches(note, query));
   const canManage = can('widget.manage');
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ padding: spacing.md, gap: spacing.md, flexGrow: 1 }}
-    >
-      <SpokeHeader
-        boardId={boardId}
-        widgetType="CUSTOM"
-        summary={note.data?.updatedAt ? `Edited ${shortAgo(note.data.updatedAt)}` : null}
-      />
-      {note.isPending ? (
-        <View style={{ gap: spacing.sm }}>
-          <Skeleton width="90%" height={16} />
-          <Skeleton width="75%" height={16} />
-          <Skeleton width="80%" height={16} />
-        </View>
-      ) : blocks.length === 0 ? (
-        <View
-          style={{
-            flex: 1,
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: spacing.sm,
-          }}
-        >
-          <Icon
-            name={{ sf: 'square.and.pencil', md: 'edit-note' }}
-            size={28}
-            color={tokens.mutedForeground}
+    <SpokeList
+      pending={notes.isPending}
+      error={notes.error}
+      onRetry={() => void notes.refetch()}
+      empty={all.length === 0}
+      emptyIcon={{ sf: 'square.and.pencil', md: 'edit-note' }}
+      emptyTitle="Nothing written yet"
+      emptyBody={
+        canManage
+          ? "Setlists, gear, who's driving: the band's notes live here. Tap + to write one."
+          : "Setlists, gear, who's driving: the band's notes live here."
+      }
+      header={
+        <SpokeHeader
+          boardId={boardId}
+          widgetType="CUSTOM"
+          summary={
+            all.length > 0
+              ? `${all.length} ${all.length === 1 ? 'note' : 'notes'} · edited ${shortAgo(all[0].updatedAt)}`
+              : null
+          }
+        />
+      }
+      pinned={
+        all.length > 0 ? (
+          <SearchField
+            value={query}
+            onChange={setQuery}
+            placeholder="Search notes…"
+            label="Search notes"
           />
+        ) : undefined
+      }
+    >
+      {shown.length === 0 ? (
+        <View style={{ paddingVertical: spacing.xl, alignItems: 'center', gap: spacing.xs }}>
           <PosterText variant="title" color={tokens.foreground}>
-            Nothing written yet
+            No matches
           </PosterText>
-          <PosterText variant="body" color={tokens.mutedForeground} style={{ textAlign: 'center' }}>
-            {canManage
-              ? "The band's shared note lives here. Tap Edit to write it."
-              : "The band's shared note lives here."}
+          <PosterText
+            variant="body"
+            color={tokens.mutedForeground}
+            style={{ textAlign: 'center' }}
+          >
+            No note has “{query.trim()}” in its title or text.
           </PosterText>
         </View>
       ) : (
-        <>
-          <NoteView doc={note.data!.content as unknown as NoteNode} />
-          {canManage && !isMarkdownEditable(note.data!.content) && (
-            <PosterText variant="cardMeta" color={tokens.mutedForeground}>
-              This note uses formatting the phone can&apos;t edit without losing. Edit it on web.
-            </PosterText>
-          )}
-        </>
+        shown.map((note, index) => (
+          <Row
+            key={note.id}
+            first={index === 0}
+            title={note.title}
+            meta={firstLine(note.body)}
+            trailing={shortAgo(note.updatedAt)}
+            onPress={() => router.push(`/board/${boardId}/note/${note.id}`)}
+          />
+        ))
       )}
-    </ScrollView>
+    </SpokeList>
   );
+}
+
+/** The opening of a note's text, on one line, for its row. */
+function firstLine(body: string): string | null {
+  const line = body
+    .split('\n')
+    .map((l) => l.trim())
+    .find((l) => l !== '');
+  return line ?? null;
 }

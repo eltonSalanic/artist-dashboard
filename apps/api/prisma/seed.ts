@@ -137,7 +137,8 @@ async function main() {
     await prisma.event.deleteMany({ where: { boardId } });
     await prisma.reminder.deleteMany({ where: { boardId } });
     await prisma.focusPin.deleteMany({ where: { boardId } });
-    await prisma.customWidgetContent.deleteMany({ where: { boardId } });
+    // Band notes (the Notes widget). Item notes go with their items.
+    await prisma.note.deleteMany({ where: { boardId } });
     // Entries take their receipts with them.
     await prisma.financeEntry.deleteMany({ where: { boardId } });
 
@@ -566,36 +567,26 @@ async function main() {
     },
   });
 
-  // Custom widget (TipTap doc).
-  await prisma.customWidgetContent.create({
-    data: {
-      boardId: boardId,
-      title: 'Band Notes',
-      content: {
-        type: 'doc',
-        content: [
-          {
-            type: 'heading',
-            attrs: { level: 3 },
-            content: [{ type: 'text', text: 'Green room checklist' }],
-          },
-          {
-            type: 'bulletList',
-            content: [
-              'Water + towels',
-              'Set times taped to the wall',
-              'Merch float cash',
-            ].map((t) => ({
-              type: 'listItem',
-              content: [
-                { type: 'paragraph', content: [{ type: 'text', text: t }] },
-              ],
-            })),
-          },
-        ],
-      },
+  // The band's own notes (the Notes widget), attached to no item.
+  const bandNotes = [
+    {
+      title: 'Green room checklist',
+      body: '- Water + towels\n- Set times taped to the wall\n- Merch float cash',
     },
-  });
+    {
+      title: 'Van rota',
+      body: 'Diego drives out, Sam drives back. Mia has the spare key.',
+    },
+    {
+      title: 'Merch prices',
+      body: 'Tees 25, tote 15, vinyl 30. Two tees for 40.',
+    },
+  ];
+  for (const [i, note] of bandNotes.entries()) {
+    await prisma.note.create({
+      data: { boardId, ...note, sortOrder: (i + 1) * 1000 },
+    });
+  }
 
   // Activity feed — a spread across all eight types, backdated so it reads as
   // history. meta shapes mirror what the feed renderer expects.

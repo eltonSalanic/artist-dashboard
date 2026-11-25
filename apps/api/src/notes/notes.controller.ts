@@ -27,8 +27,10 @@ interface RequestWithMembership {
 }
 
 /**
- * Titled notes on a task, event, goal or reminder. Anyone in the band reads
- * them; writing needs the same permission as editing the item itself.
+ * Titled notes: the band's own (the Notes widget's ledger, kind BAND) and
+ * those on a task, event, goal or reminder. Anyone in the band reads them;
+ * writing needs the same permission as editing the item itself, and the
+ * band's notes are for admins (`widget.manage`).
  */
 @Controller('boards/:boardId/notes')
 @BoardRoles('USER')

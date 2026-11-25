@@ -12,7 +12,7 @@ import { PosterText } from '@/components/poster-text';
 import { HeaderText } from '@/features/forms/form-screen';
 import { radius, spacing, useShadows, useTokens } from '@/theme';
 import { FinanceFilters } from './entry-filters';
-import { FinanceSearch } from './finance-search';
+import { SearchField } from '@/components/search-field';
 import { clearFilters } from './quick-filter-logic';
 
 const RISE = SlideInDown.duration(260).reduceMotion(ReduceMotion.System);
@@ -128,7 +128,7 @@ export function FilterSheet({
             style={{ flexShrink: 1 }}
           >
             {search && (
-              <FinanceSearch
+              <SearchField
                 value={filters.query}
                 onChange={(query) => onChange({ ...filters, query })}
               />

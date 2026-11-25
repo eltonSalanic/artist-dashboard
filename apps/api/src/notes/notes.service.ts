@@ -8,6 +8,7 @@ import {
   NOTE_EDIT_ACTION,
   type BoardRole,
   type CreateNoteDto,
+  type NoteItemKind,
   type NoteParentDto,
   type NoteParentKind,
   type UpdateNoteDto,
@@ -21,7 +22,22 @@ const PARENT_COLUMN = {
   EVENT: 'eventId',
   GOAL: 'goalId',
   REMINDER: 'reminderId',
-} as const satisfies Record<NoteParentKind, string>;
+} as const satisfies Record<NoteItemKind, string>;
+
+/** A band note (the Notes widget's ledger) is attached to nothing. */
+const BAND_NOTE = {
+  taskId: null,
+  eventId: null,
+  goalId: null,
+  reminderId: null,
+} as const;
+
+/** The `where` that picks out a parent's notes. */
+function parentWhere(parent: NoteParentDto) {
+  return parent.kind === 'BAND'
+    ? BAND_NOTE
+    : { [PARENT_COLUMN[parent.kind]]: parent.parentId };
+}
 
 const NOTE_SELECT = {
   id: true,
@@ -38,8 +54,11 @@ export class NotesService {
   async list(boardId: string, parent: NoteParentDto) {
     await this.assertParent(boardId, parent);
     return this.prisma.note.findMany({
-      where: { boardId, [PARENT_COLUMN[parent.kind]]: parent.parentId },
-      orderBy: { sortOrder: 'asc' },
+      where: { boardId, ...parentWhere(parent) },
+      // The band's ledger puts what was touched last on top; an item's notes
+      // keep the order they were written in.
+      orderBy:
+        parent.kind === 'BAND' ? { updatedAt: 'desc' } : { sortOrder: 'asc' },
       select: NOTE_SELECT,
     });
   }
@@ -47,15 +66,15 @@ export class NotesService {
   async create(boardId: string, role: BoardRole, dto: CreateNoteDto) {
     this.assertCanEdit(role, dto.kind);
     await this.assertParent(boardId, dto);
-    const column = PARENT_COLUMN[dto.kind];
+    const where = parentWhere(dto);
     const last = await this.prisma.note.aggregate({
-      where: { [column]: dto.parentId },
+      where: { boardId, ...where },
       _max: { sortOrder: true },
     });
     return this.prisma.note.create({
       data: {
         boardId,
-        [column]: dto.parentId,
+        ...(dto.kind === 'BAND' ? {} : where),
         title: dto.title,
         body: dto.body,
         sortOrder: (last._max.sortOrder ?? 0) + SORT_GAP,
@@ -101,10 +120,9 @@ export class NotesService {
     }
   }
 
-  private async assertParent(
-    boardId: string,
-    { kind, parentId }: NoteParentDto,
-  ) {
+  private async assertParent(boardId: string, parent: NoteParentDto) {
+    if (parent.kind === 'BAND') return;
+    const { kind, parentId } = parent;
     const where = { id: parentId, boardId };
     const found =
       kind === 'TASK'
@@ -125,9 +143,11 @@ function kindOf(note: {
   taskId: string | null;
   eventId: string | null;
   goalId: string | null;
+  reminderId: string | null;
 }): NoteParentKind {
   if (note.taskId) return 'TASK';
   if (note.eventId) return 'EVENT';
   if (note.goalId) return 'GOAL';
-  return 'REMINDER';
+  if (note.reminderId) return 'REMINDER';
+  return 'BAND';
 }

@@ -13,7 +13,7 @@ import { Button } from '@/components/button';
 import { PosterText } from '@/components/poster-text';
 import { SpokeList } from '@/components/spoke-list';
 import { FilterSheet } from '@/features/finances/filter-sheet';
-import { FinanceSearch } from '@/features/finances/finance-search';
+import { SearchField } from '@/components/search-field';
 import { shareFinanceCsv } from '@/features/finances/export-csv';
 import { QuickFilters } from '@/features/finances/quick-filters';
 import { FinanceTimeline } from '@/features/finances/timeline';
@@ -66,7 +66,7 @@ export function FinanceEntriesScreen({ boardId }: { boardId: string }) {
         pinned={
           all.length > 0 ? (
             <View style={{ gap: spacing.sm, paddingTop: spacing.xs }}>
-              <FinanceSearch
+              <SearchField
                 value={filters.query}
                 onChange={(query) => setFilters({ ...filters, query })}
               />

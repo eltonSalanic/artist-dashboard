@@ -240,7 +240,7 @@ export const HELP_TOPICS: Record<HelpTopicId, HelpTopic> = {
           'Shows, Rehearsals, Meetings: what’s coming up',
           'Finances: the band’s money in and out',
           'Activity: everything that’s changed lately',
-          'Notes: one shared page for set lists and anything else',
+          'Notes: the band’s own notes, each with a title, searchable (admins write them)',
         ],
       },
       {

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import type { NoteDto, NoteParentKind } from "@artist/shared";
+import { noteMatches, type NoteDto, type NoteParentKind } from "@artist/shared";
 import { useNotes } from "@artist/api-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,22 +13,27 @@ import { labelStyle } from "@/lib/label-style";
 /**
  * The titled notes on a task, event, goal or reminder. Replaced the single
  * description box: an item can carry several notes (setlist, gear, load-in…),
- * each saved on blur like the rest of the detail modals.
+ * each saved on blur like the rest of the detail modals. Kind `BAND` (no
+ * `parentId`) is the band's own notes, the Notes widget's ledger, narrowed by
+ * `query` when its search has one.
  */
 export function ItemNotes({
   boardId,
   kind,
   parentId,
   canEdit,
+  query = "",
   headingClassName = labelStyle,
 }: {
   boardId: string;
   kind: NoteParentKind;
-  parentId: string;
+  parentId?: string;
   canEdit: boolean;
+  query?: string;
   headingClassName?: string;
 }) {
   const notes = useNotes(boardId, kind, parentId);
+  const shown = (notes.data ?? []).filter((note) => noteMatches(note, query));
   const [newTitle, setNewTitle] = useState("");
 
   return (
@@ -36,8 +41,8 @@ export function ItemNotes({
       <h3 className={headingClassName}>Notes</h3>
       {notes.isPending ? (
         <Skeleton className="h-16 w-full" />
-      ) : notes.data?.length ? (
-        notes.data.map((note) =>
+      ) : shown.length ? (
+        shown.map((note) =>
           canEdit ? (
             <EditableNote
               key={note.id}
@@ -57,7 +62,9 @@ export function ItemNotes({
           ),
         )
       ) : (
-        <p className="text-sm text-muted-foreground">No notes yet.</p>
+        <p className="text-sm text-muted-foreground">
+          {query.trim() && notes.data?.length ? "No notes match." : "No notes yet."}
+        </p>
       )}
       {canEdit && (
         <form

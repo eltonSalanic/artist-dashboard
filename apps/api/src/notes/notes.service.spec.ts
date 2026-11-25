@@ -100,4 +100,58 @@ describe('NotesService', () => {
       NotFoundException,
     );
   });
+
+  describe('band notes (the Notes widget)', () => {
+    const NOBODY = {
+      taskId: null,
+      eventId: null,
+      goalId: null,
+      reminderId: null,
+    };
+
+    it('lists the band’s own notes, last edited first', async () => {
+      prisma.note.findMany.mockResolvedValue([]);
+      await service.list(BOARD, { kind: 'BAND' });
+      expect(prisma.note.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { boardId: BOARD, ...NOBODY },
+          orderBy: { updatedAt: 'desc' },
+        }),
+      );
+    });
+
+    it('lets an admin add one attached to nothing', async () => {
+      prisma.note.aggregate.mockResolvedValue({ _max: { sortOrder: null } });
+      await service.create(BOARD, 'ADMIN', {
+        kind: 'BAND',
+        title: 'Van rota',
+        body: 'Diego drives',
+      });
+      expect(prisma.note.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: {
+            boardId: BOARD,
+            title: 'Van rota',
+            body: 'Diego drives',
+            sortOrder: 1000,
+          },
+        }),
+      );
+    });
+
+    it('keeps members to reading them', async () => {
+      await expect(
+        service.create(BOARD, 'USER', { kind: 'BAND', title: 'x', body: '' }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      prisma.note.findFirst.mockResolvedValue({ id: 'n1', ...NOBODY });
+      await expect(
+        service.update(BOARD, 'n1', 'USER', { title: 'y' }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(service.remove(BOARD, 'n1', 'USER')).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expect(prisma.note.update).not.toHaveBeenCalled();
+      expect(prisma.note.delete).not.toHaveBeenCalled();
+    });
+  });
 });

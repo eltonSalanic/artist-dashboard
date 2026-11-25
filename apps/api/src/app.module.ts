@@ -27,7 +27,6 @@ import { ArchiveModule } from './archive/archive.module';
 import { ActivityModule } from './activity/activity.module';
 import { CommentsModule } from './comments/comments.module';
 import { AttachmentsModule } from './attachments/attachments.module';
-import { CustomWidgetModule } from './custom-widget/custom-widget.module';
 import { MentionsModule } from './mentions/mentions.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { NotesModule } from './notes/notes.module';
@@ -70,7 +69,6 @@ import { SubscriptionGuard } from './billing/subscription.guard';
     ArchiveModule,
     CommentsModule,
     AttachmentsModule,
-    CustomWidgetModule,
     MentionsModule,
     FinancesModule,
   ],

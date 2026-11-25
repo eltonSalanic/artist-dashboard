@@ -2,12 +2,12 @@ import { useLocalSearchParams } from 'expo-router';
 import {
   EventTypes,
   FinanceKinds,
-  NoteParentKinds,
+  NoteItemKinds,
   LinkParentKinds,
   type LinkParentKind,
   type EventType,
   type FinanceKind,
-  type NoteParentKind,
+  type NoteItemKind,
 } from '@artist/shared';
 import { BoardPermissions } from '@/features/board/board-permissions';
 import { EventForm } from '@/features/forms/event-form';
@@ -16,7 +16,6 @@ import { FocusForm } from '@/features/forms/focus-form';
 import { GoalForm } from '@/features/forms/goal-form';
 import { ItemLinkForm } from '@/features/forms/item-link-form';
 import { ItemNoteForm } from '@/features/forms/item-note-form';
-import { NoteForm } from '@/features/forms/note-form';
 import { ReminderForm } from '@/features/forms/reminder-form';
 import { TaskForm } from '@/features/forms/task-form';
 
@@ -27,7 +26,8 @@ import { TaskForm } from '@/features/forms/task-form';
  *   ?parentTaskId=…  a new subtask (kind `task`)
  *   ?goalId=…, ?eventId=…  a new task already linked to that goal or event
  *   ?type=SHOW|…     what a new event starts as (kind `event`)
- *   ?on=TASK|…&parentId=…  what a titled note hangs off (kind `item-note`)
+ *   ?on=TASK|…&parentId=…  what a titled note hangs off (kind `item-note`;
+ *                    kind `note` is one of the band's own, on nothing)
  *   ?money=INCOME|EXPENSE  what a new ledger entry starts as (kind `finance`)
  *   ?eventId=…       the show a ledger entry belongs to
  *
@@ -65,7 +65,8 @@ export default function Form() {
       case 'focus':
         return <FocusForm boardId={boardId} />;
       case 'note':
-        return <NoteForm boardId={boardId} />;
+        // A note in the band's Notes widget, attached to nothing.
+        return <ItemNoteForm boardId={boardId} kind="BAND" noteId={id} />;
       case 'finance':
         return (
           <FinanceForm
@@ -84,10 +85,10 @@ export default function Form() {
           <ItemLinkForm boardId={boardId} kind={on as LinkParentKind} parentId={parentId} />
         ) : null;
       case 'item-note':
-        return (NoteParentKinds as readonly string[]).includes(on ?? '') && parentId ? (
+        return (NoteItemKinds as readonly string[]).includes(on ?? '') && parentId ? (
           <ItemNoteForm
             boardId={boardId}
-            kind={on as NoteParentKind}
+            kind={on as NoteItemKind}
             parentId={parentId}
             noteId={id}
           />

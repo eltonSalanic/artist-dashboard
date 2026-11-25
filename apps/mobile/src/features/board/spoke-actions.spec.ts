@@ -30,9 +30,9 @@ describe('spokeAction', () => {
       href: '/board/b1/form/focus',
       edit: true,
     });
-    expect(spokeAction('CUSTOM', 'b1', admin)).toMatchObject({
+    expect(spokeAction('CUSTOM', 'b1', admin)).toEqual({
+      label: 'New note',
       href: '/board/b1/form/note',
-      edit: true,
     });
   });
 

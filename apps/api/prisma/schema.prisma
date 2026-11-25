@@ -80,7 +80,6 @@ model Board {
   attachments    Attachment[]
   notes          Note[]
   activities     Activity[]
-  customWidget   CustomWidgetContent?
   mentions       MentionNotification[]
   notifications  NotificationDelivery[]
   notifyPrefs    NotificationPreference[]
@@ -361,10 +360,11 @@ model ChecklistItem {
   @@index([taskId])
 }
 
-/// A titled, plain-text note on a task, event, goal or reminder. Exactly one
-/// of the four parent ids is set (enforced by a CHECK constraint in the
-/// migration). Replaced the single `description` field, which the
-/// migration copied into a first note titled "Notes".
+/// A titled, plain-text note on a task, event, goal or reminder, or the band's
+/// own (the Notes widget's ledger) when none of the four parent ids is set. At
+/// most one is set (CHECK constraint `Note_one_parent`). Item notes replaced
+/// the single `description` field; band notes replaced the widget's single
+/// rich-text document (`notes_ledger` migration).
 model Note {
   id         String    @id @default(uuid()) @db.Uuid
   boardId    String    @db.Uuid
@@ -471,16 +471,6 @@ model Activity {
   actor     User?        @relation(fields: [actorId], references: [id], onDelete: SetNull)
 
   @@index([boardId, createdAt])
-}
-
-model CustomWidgetContent {
-  id        String   @id @default(uuid()) @db.Uuid
-  boardId   String   @unique @db.Uuid
-  title     String   @default("Notes")
-  /// TipTap document, stored verbatim.
-  content   Json     @default("{}")
-  updatedAt DateTime @updatedAt
-  board     Board    @relation(fields: [boardId], references: [id], onDelete: Cascade)
 }
 
 /// A "you were mentioned" notification for a single recipient. Fields are a

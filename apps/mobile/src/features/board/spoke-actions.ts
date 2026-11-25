@@ -49,7 +49,7 @@ export function spokeAction(
         : null;
     case 'CUSTOM':
       return can('widget.manage')
-        ? { label: 'Edit note', href: `${base}/note`, edit: true }
+        ? { label: 'New note', href: `${base}/note` }
         : null;
     case 'FINANCES':
       return can('finance.create')
