@@ -165,7 +165,7 @@ too. New `ActivityType` values: `TOUR_CREATED`, `TOUR_STATUS_CHANGED`.
     shows or create a new one pre-filled with the tour.
   - Tasks: the existing tasks table filtered by tour, grouped "Tour-wide" then
     by show.
-  - Money: tour settlement (reuse `show-money.tsx` pieces), per-show
+  - Money: tour settlement (reuse `show-money-sheet.tsx` pieces), per-show
     breakdown, add a tour-wide entry.
   - Notes, links, files: reuse the existing item notes / links / attachments
     components.

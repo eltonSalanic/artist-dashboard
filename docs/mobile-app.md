@@ -1780,8 +1780,8 @@ system already draws. What changed, all gated on `LIQUID_GLASS`
   filled with the ink, as Apple's apps set them. iOS flips the tick to dark on
   the near-white ink in dark mode. Before iOS 26 and on Android the words stay,
   through the same component.
-- **Form sheets** (band switcher, `⋯` menu, Status, Show status) let the
-  system's glass pane through, tinted with the page colour at 80%
+- **Form sheets** (band switcher, `⋯` menu, Status, Show status, a show's
+  money) let the system's glass pane through, tinted with the page colour at 80%
   (`sheetBackground`). Clear glass was tried first and rejected: a coral or
   lime card under the sheet fought the rows' grey second lines.
 
