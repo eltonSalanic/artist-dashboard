@@ -1,7 +1,7 @@
 import type { Ref } from 'react';
 import { ActionSheetIOS, Alert, View, type TextInputProps } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { DateField } from '@/components/date-field';
+import { ClearDateButton, DateField } from '@/components/date-field';
 import { PosterText } from '@/components/poster-text';
 import { TextInput } from '@/components/text-input';
 import { FactTile } from '@/features/board/detail-tiles';
@@ -104,6 +104,8 @@ export function DateTile({
   ref?: Ref<View>;
 }) {
   const tokens = useTokens();
+  // The clear button sits in the tile's corner, not beside the pill: in a
+  // half-width tile the pill and the button don't fit on one line.
   return (
     <FactTile
       ink={ink}
@@ -112,6 +114,11 @@ export function DateTile({
       wide={wide ?? mode === 'datetime'}
       required={required}
       invalid={error != null && error !== ''}
+      corner={
+        clearable !== false && value ? (
+          <ClearDateButton label={label} onPress={() => onChange(null)} />
+        ) : null
+      }
     >
       <DateField
         bare
@@ -119,7 +126,7 @@ export function DateTile({
         mode={mode}
         value={value}
         onChange={onChange}
-        clearable={clearable}
+        clearable={false}
         emptyLabel={emptyLabel}
         required={required}
         error={error}

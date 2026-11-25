@@ -131,6 +131,12 @@ type TileProps = {
   required?: boolean;
   /** A form field a save found missing: a red outline. */
   invalid?: boolean;
+  /**
+   * A small control in the label row's corner, where a tappable tile's
+   * chevron sits: a date tile's clear button, kept off the value's line so
+   * the system's date pill has the tile's whole width.
+   */
+  corner?: ReactNode;
 };
 
 /**
@@ -152,6 +158,7 @@ export function FactTile({
   children,
   required = false,
   invalid = false,
+  corner,
 }: TileProps) {
   const colors = useThemeColors();
   const shadows = useShadows();
@@ -177,6 +184,7 @@ export function FactTile({
             </PosterText>
           )}
         </PosterText>
+        {corner}
         {onPress && (
           <Icon
             name={

@@ -1,10 +1,38 @@
 import type { Ref } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { posterRadius, spacing, useTokens } from '@/theme';
 import { FieldLabel, RequiredMark, useFieldLabelStyle } from './field-label';
 import { Icon } from './icon';
 import { PosterText } from './poster-text';
+
+/** The small (x) that takes a date back to none. */
+export function ClearDateButton({
+  label,
+  onPress,
+  style,
+}: {
+  label: string;
+  onPress: () => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const tokens = useTokens();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Clear ${label.toLowerCase()}`}
+      hitSlop={12}
+      onPress={onPress}
+      style={style}
+    >
+      <Icon
+        name={{ sf: 'xmark.circle.fill', md: 'cancel' }}
+        size={18}
+        color={tokens.mutedForeground}
+      />
+    </Pressable>
+  );
+}
 
 /**
  * A labelled date, or date and time, using each platform's own picker.
@@ -44,9 +72,10 @@ export function DateField({
   /** Shown under the row, which takes a red outline, as a `TextField` does. */
   error?: string | null;
   /**
-   * No heading, no name in the row and no box: just the value and its clear
-   * button, for a tile that names the field itself. The label still names it
-   * to a screen reader.
+   * No heading, no name in the row and no box: just the value (and its clear
+   * button, if `clearable`), for a tile that names the field itself. The label
+   * still names it to a screen reader. `DateTile` turns `clearable` off and
+   * puts the clear button in the tile's corner, so the pill has the width.
    */
   bare?: boolean;
   ref?: Ref<View>;
@@ -164,6 +193,12 @@ export function DateField({
             mode={mode}
             display="compact"
             onValueChange={(_event, date) => onChange(date)}
+            // The library sizes the native view wider than the pill(s) and
+            // UIKit draws them at the trailing edge, so on its own the pill
+            // sits indented. Pull it back to line up with the label; the
+            // amounts were measured on the simulator, and the date-and-time
+            // pair sits 2pt further in than a date alone.
+            style={bare ? { marginLeft: mode === 'datetime' ? -14 : -12 } : undefined}
           />
         ) : (
           // Empty, the action is set a weight up so it reads as tappable
@@ -178,19 +213,11 @@ export function DateField({
         )}
 
         {clearable && value && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Clear ${label.toLowerCase()}`}
-            hitSlop={10}
+          <ClearDateButton
+            label={label}
             onPress={() => onChange(null)}
             style={headed && !bare ? { position: 'absolute', right: spacing.md } : undefined}
-          >
-            <Icon
-              name={{ sf: 'xmark.circle.fill', md: 'cancel' }}
-              size={18}
-              color={tokens.mutedForeground}
-            />
-          </Pressable>
+          />
         )}
       </Pressable>
       {failed && (
