@@ -1,7 +1,12 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { NoteDto, NoteParentKind, UpdateNoteDto } from "@artist/shared";
+import type {
+  CreateNoteDto,
+  NoteDto,
+  NoteParentKind,
+  UpdateNoteDto,
+} from "@artist/shared";
 import { apiFetch, notify } from "../client";
 import { toUserMessage } from "../messages";
 
@@ -10,6 +15,10 @@ const showError = (error: unknown) =>
 
 export const notesKey = (boardId: string, kind: NoteParentKind, parentId: string) =>
   ["notes", boardId, kind, parentId] as const;
+
+/** Adds one titled note to a task, event, goal or reminder. */
+export const addNote = (boardId: string, dto: CreateNoteDto) =>
+  apiFetch<NoteDto>(`/boards/${boardId}/notes`, { method: "POST", body: dto });
 
 /**
  * The titled notes on one task, event, goal or reminder, plus add / edit /
@@ -31,10 +40,7 @@ export function useNotes(boardId: string, kind: NoteParentKind, parentId: string
 
   const add = useMutation({
     mutationFn: (dto: { title: string; body: string }) =>
-      apiFetch<NoteDto>(`/boards/${boardId}/notes`, {
-        method: "POST",
-        body: { kind, parentId, ...dto },
-      }),
+      addNote(boardId, { kind, parentId, ...dto }),
     onSuccess: refetch,
     onError: showError,
   });
@@ -55,4 +61,20 @@ export function useNotes(boardId: string, kind: NoteParentKind, parentId: string
   });
 
   return { ...query, add, update, remove };
+}
+
+/**
+ * Adds a note to an item that the caller only learns the id of at save time:
+ * the first note written on a new show's form, saved once the show exists.
+ * Errors are left to the caller, which knows the item itself did save.
+ */
+export function useAddNote(boardId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: CreateNoteDto) => addNote(boardId, dto),
+    onSuccess: (_note, dto) =>
+      queryClient.invalidateQueries({
+        queryKey: notesKey(boardId, dto.kind, dto.parentId),
+      }),
+  });
 }
