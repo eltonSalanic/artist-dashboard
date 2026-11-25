@@ -1,4 +1,4 @@
-import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { router } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,13 +9,12 @@ import {
   useEvent,
   usePermissions,
 } from '@artist/api-client';
-import { cancelledShowMoneyNotice, showStatusLine } from '@artist/shared';
-import { Icon } from '@/components/icon';
+import { cancelledShowMoneyNotice } from '@artist/shared';
 import { PosterText } from '@/components/poster-text';
-import { Dot } from '@/components/row';
 import { Skeleton } from '@/components/skeleton';
-import { face, posterRadius, spacing, usePosterCanvas } from '@/theme';
+import { spacing, usePosterCanvas } from '@/theme';
 import { SheetTint } from '@/components/sheet-tint';
+import { ShowStatusOption } from '@/features/board/show-status-option';
 
 /**
  * Pick a show's status: the task status sheet's twin, over the board's show
@@ -100,55 +99,16 @@ export function ShowStatusSheet({
           {"An archived show's status can't be changed."}
         </PosterText>
       ) : (
-        statuses.map((status) => {
-          const selected = status.id === current;
-          return (
-            <Pressable
-              key={status.id}
-              accessibilityRole="radio"
-              accessibilityState={{
-                selected,
-                busy: pendingId === status.id,
-                disabled: change.isPending,
-              }}
-              disabled={change.isPending}
-              onPress={() => choose(status.id)}
-              style={({ pressed }) => ({
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: spacing.md,
-                minHeight: 52,
-                paddingHorizontal: spacing.sm + 4,
-                borderRadius: posterRadius.block,
-                borderCurve: 'continuous',
-                backgroundColor: selected || pressed ? canvas.faint : 'transparent',
-              })}
-            >
-              <Dot color={status.color} size={14} />
-              <View style={{ flex: 1, gap: 1 }}>
-                <PosterText
-                  variant="rowTitle"
-                  color={canvas.ink}
-                  style={selected && { fontFamily: face.heavy }}
-                >
-                  {status.name}
-                </PosterText>
-                {/* What picking it does, since a band names its own statuses
-                    and "hold" is trade talk. */}
-                <PosterText variant="cardMeta" color={canvas.soft}>
-                  {showStatusLine(status)}
-                </PosterText>
-              </View>
-              <View style={{ width: 22, alignItems: 'center' }}>
-                {pendingId === status.id ? (
-                  <ActivityIndicator size="small" color={canvas.ink} />
-                ) : selected ? (
-                  <Icon name={{ sf: 'checkmark', md: 'check' }} size={17} color={canvas.ink} />
-                ) : null}
-              </View>
-            </Pressable>
-          );
-        })
+        statuses.map((status) => (
+          <ShowStatusOption
+            key={status.id}
+            status={status}
+            selected={status.id === current}
+            busy={pendingId === status.id}
+            disabled={change.isPending}
+            onPress={() => choose(status.id)}
+          />
+        ))
       )}
     </View>
   );
