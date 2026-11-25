@@ -1,6 +1,17 @@
 import type { WidgetInfo, WidgetRepresentation } from 'react-native-android-widget';
 import type { HomeWidgetModel } from '../model';
 import { NextShowAndroid } from './next-show';
+import { UpNextAndroid } from './up-next';
+import { MyTodosAndroid } from './my-todos';
+import { RemindersAndroid } from './reminders';
+import { BandFocusAndroid } from './band-focus';
+import { GoalsAndroid } from './goals';
+import { MoneyAndroid } from './money';
+import { ActivityAndroid } from './activity';
+import { InboxAndroid } from './inbox';
+import { NotesAndroid } from './notes';
+import { BandGlanceAndroid } from './band-glance';
+import { NextRehearsalAndroid } from './next-rehearsal';
 import type { Scheme } from './theme';
 
 type Renderer = (props: { model: HomeWidgetModel; scheme: Scheme; width: number; height: number }) => React.JSX.Element;
@@ -11,6 +22,17 @@ type Renderer = (props: { model: HomeWidgetModel; scheme: Scheme; width: number;
  */
 const RENDERERS: Record<string, Renderer> = {
   NextShow: NextShowAndroid,
+  UpNext: UpNextAndroid,
+  MyTodos: MyTodosAndroid,
+  Reminders: RemindersAndroid,
+  BandFocus: BandFocusAndroid,
+  Goals: GoalsAndroid,
+  Money: MoneyAndroid,
+  Activity: ActivityAndroid,
+  Inbox: InboxAndroid,
+  Notes: NotesAndroid,
+  BandGlance: BandGlanceAndroid,
+  NextRehearsal: NextRehearsalAndroid,
 };
 
 export const ANDROID_WIDGET_NAMES = Object.keys(RENDERERS);

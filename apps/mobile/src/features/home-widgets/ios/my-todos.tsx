@@ -1,0 +1,219 @@
+import { HStack, Image, Link, Rectangle, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
+import {
+  background,
+  clipShape,
+  containerBackground,
+  font,
+  foregroundStyle,
+  frame,
+  kerning,
+  lineLimit,
+  minimumScaleFactor,
+  padding,
+  widgetURL,
+} from '@expo/ui/swift-ui/modifiers';
+import { createWidget, type WidgetEnvironment } from 'expo-widgets';
+import type { HomeWidgetModel } from '../model';
+
+/**
+ * My to-dos: the viewer's open tasks, most urgent first.
+ *
+ * Small — how many are open, huge, with what's overdue or due today and the
+ * top task.
+ * Medium — the count on the left, the top three tasks on the right, a "+"
+ * that opens a new task.
+ * Large — the count and the "+" in a header block, then up to six tasks on
+ * the page canvas with their due days.
+ * Lock screen — the count and the top task.
+ *
+ * Everything this function uses has to be declared inside it: the widget
+ * runtime only receives the function body (see the 'widget' directive).
+ */
+const MyTodosWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
+  'widget';
+  const p = model.theme[env.colorScheme === 'dark' ? 'dark' : 'light'];
+  const b = p[model.slots.todos];
+  const family = env.widgetFamily;
+  const todos = model.todos;
+  const top = todos.items[0];
+  const ready = model.state === 'ready';
+
+  // "2 overdue · 1 today", or "" when nothing is pressing.
+  const pressing = [
+    todos.overdue > 0 ? `${todos.overdue} overdue` : '',
+    todos.dueToday > 0 ? `${todos.dueToday} today` : '',
+  ]
+    .filter((part) => part !== '')
+    .join(' · ');
+
+  if (family === 'accessoryRectangular') {
+    return (
+      <VStack alignment="leading" spacing={1} modifiers={[widgetURL(top?.url ?? model.urls.app)]}>
+        <Text modifiers={[font({ size: 13, weight: 'heavy' }), lineLimit(1)]}>
+          {ready ? `TO-DOS · ${todos.open} OPEN` : 'TO-DOS'}
+        </Text>
+        <Text modifiers={[font({ size: 13, weight: 'semibold' }), lineLimit(1)]}>
+          {!ready ? model.stateMessage ?? 'Open Band Wall' : top ? top.title : 'All clear'}
+        </Text>
+        <Text modifiers={[font({ size: 12 }), lineLimit(1)]}>
+          {!ready ? model.bandName : pressing !== '' ? pressing : top?.due ? `Due ${top.due}` : model.bandName}
+        </Text>
+      </VStack>
+    );
+  }
+
+  const fill = frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' });
+  const label = (text: string, color: string) => (
+    <Text modifiers={[font({ size: 11, weight: 'heavy' }), kerning(0.8), foregroundStyle(color), lineLimit(1)]}>{text}</Text>
+  );
+  const dot = (color: string) => (
+    <ZStack modifiers={[frame({ width: 8, height: 8 })]}>
+      <Rectangle modifiers={[foregroundStyle(color), clipShape('circle')]} />
+    </ZStack>
+  );
+  const plus = (
+    <Link destination={model.urls.newTask}>
+      <ZStack modifiers={[frame({ width: 26, height: 26 }), background(b.ink), clipShape('circle')]}>
+        <Image systemName="plus" size={13} color={b.bg} modifiers={[font({ size: 13, weight: 'heavy' })]} />
+      </ZStack>
+    </Link>
+  );
+  const count = (size: number) => (
+    <VStack alignment="leading" spacing={-size * 0.12}>
+      <Text modifiers={[font({ size, weight: 'black' }), kerning(-size * 0.04), foregroundStyle(b.accent), lineLimit(1), minimumScaleFactor(0.4)]}>
+        {String(todos.open)}
+      </Text>
+      <Text modifiers={[font({ size: size * 0.24, weight: 'black' }), kerning(0.5), foregroundStyle(b.ink)]}>OPEN</Text>
+    </VStack>
+  );
+  const pressingLine =
+    pressing !== '' ? (
+      <HStack spacing={5}>
+        {todos.overdue > 0 && dot(p.danger)}
+        <Text modifiers={[font({ size: 12, weight: 'heavy' }), foregroundStyle(b.ink), lineLimit(1), minimumScaleFactor(0.8)]}>{pressing}</Text>
+      </HStack>
+    ) : null;
+
+  if (!ready || todos.open === 0) {
+    return (
+      <VStack
+        alignment="leading"
+        spacing={4}
+        modifiers={[containerBackground(b.bg, 'widget'), widgetURL(ready ? model.urls.newTask : model.urls.app), fill]}>
+        <HStack>
+          {label('MY TO-DOS', b.soft)}
+          <Spacer />
+          {ready && family !== 'systemSmall' && plus}
+        </HStack>
+        <Spacer />
+        <Text modifiers={[font({ size: ready ? 30 : 22, weight: 'black' }), foregroundStyle(b.ink), minimumScaleFactor(0.6), lineLimit(3)]}>
+          {ready ? 'All clear' : model.stateMessage ?? 'Open Band Wall'}
+        </Text>
+        <Text modifiers={[font({ size: 12, weight: 'semibold' }), foregroundStyle(b.soft), lineLimit(1)]}>
+          {ready ? 'Nothing on your plate' : model.bandName}
+        </Text>
+      </VStack>
+    );
+  }
+
+  if (family === 'systemSmall') {
+    return (
+      <VStack alignment="leading" spacing={0} modifiers={[containerBackground(b.bg, 'widget'), widgetURL(top?.url ?? model.urls.app), fill]}>
+        {label('MY TO-DOS', b.soft)}
+        <Spacer />
+        {count(56)}
+        <Spacer />
+        {pressingLine}
+        {top && (
+          <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(pressingLine ? b.soft : b.ink), lineLimit(1)]}>
+            {top.title}
+          </Text>
+        )}
+      </VStack>
+    );
+  }
+
+  if (family === 'systemMedium') {
+    return (
+      <HStack spacing={14} modifiers={[containerBackground(b.bg, 'widget'), widgetURL(top?.url ?? model.urls.app)]}>
+        <VStack alignment="leading" spacing={0} modifiers={[frame({ width: 104, maxHeight: 10000, alignment: 'topLeading' })]}>
+          {label('MY TO-DOS', b.soft)}
+          <Spacer />
+          {count(56)}
+          <Spacer />
+          {pressingLine}
+        </VStack>
+        <VStack alignment="leading" spacing={0} modifiers={[fill]}>
+          <HStack>
+            {label(todos.open > 3 ? `TOP 3 OF ${todos.open}` : 'UP FIRST', b.soft)}
+            <Spacer />
+            {plus}
+          </HStack>
+          {todos.items.slice(0, 3).map((row) => (
+            <Link key={row.id} destination={row.url}>
+              <HStack spacing={7} modifiers={[padding({ top: 7 }), frame({ maxWidth: 10000, alignment: 'leading' })]}>
+                {dot(row.overdue ? p.danger : row.urgent ? b.ink : b.soft)}
+                <Text modifiers={[font({ size: 14, weight: 'bold' }), foregroundStyle(b.ink), lineLimit(1)]}>{row.title}</Text>
+                <Spacer />
+                {row.due !== null && (
+                  <Text modifiers={[font({ size: 12, weight: row.overdue ? 'black' : 'semibold' }), foregroundStyle(row.overdue ? b.ink : b.soft), lineLimit(1)]}>
+                    {row.due}
+                  </Text>
+                )}
+              </HStack>
+            </Link>
+          ))}
+          <Spacer />
+        </VStack>
+      </HStack>
+    );
+  }
+
+  // systemLarge
+  return (
+    <VStack alignment="leading" spacing={0} modifiers={[containerBackground(p.canvas, 'widget'), widgetURL(top?.url ?? model.urls.app), padding({ all: -16 })]}>
+      <VStack alignment="leading" spacing={4} modifiers={[padding({ all: 16 }), frame({ maxWidth: 10000, alignment: 'leading' }), background(b.bg)]}>
+        <HStack>
+          {label('MY TO-DOS', b.soft)}
+          <Spacer />
+          {plus}
+        </HStack>
+        <HStack alignment="bottom" spacing={12}>
+          {count(64)}
+          <Spacer />
+          <VStack alignment="trailing" spacing={2}>
+            {pressingLine}
+            <Text modifiers={[font({ size: 12, weight: 'semibold' }), foregroundStyle(b.soft), lineLimit(1)]}>{model.bandName}</Text>
+          </VStack>
+        </HStack>
+      </VStack>
+      <VStack alignment="leading" spacing={0} modifiers={[padding({ horizontal: 16, top: 8, bottom: 12 }), fill]}>
+        {todos.items.slice(0, 6).map((row) => (
+          <Link key={row.id} destination={row.url}>
+            <VStack alignment="leading" spacing={0}>
+              <HStack spacing={10} modifiers={[padding({ vertical: 8 }), frame({ maxWidth: 10000, alignment: 'leading' })]}>
+                {dot(row.overdue ? p.danger : row.urgent ? p.ink : p.rule)}
+                <Text modifiers={[font({ size: 15, weight: row.urgent ? 'heavy' : 'bold' }), foregroundStyle(p.ink), lineLimit(1)]}>{row.title}</Text>
+                <Spacer />
+                {row.due !== null && (
+                  <Text modifiers={[font({ size: 12, weight: row.overdue ? 'heavy' : 'semibold' }), foregroundStyle(row.overdue ? p.danger : p.soft), lineLimit(1)]}>
+                    {row.due}
+                  </Text>
+                )}
+              </HStack>
+              <Rectangle modifiers={[frame({ height: 0.5 }), foregroundStyle(p.rule)]} />
+            </VStack>
+          </Link>
+        ))}
+        {todos.open > 6 && (
+          <Text modifiers={[font({ size: 11, weight: 'heavy' }), kerning(0.8), foregroundStyle(p.soft), padding({ top: 8 })]}>
+            {`+${todos.open - 6} MORE IN THE APP`}
+          </Text>
+        )}
+        <Spacer />
+      </VStack>
+    </VStack>
+  );
+};
+
+export default createWidget('MyTodos', MyTodosWidget);

@@ -1,0 +1,139 @@
+import { HStack, Link, Rectangle, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import {
+  background,
+  containerBackground,
+  font,
+  foregroundStyle,
+  frame,
+  kerning,
+  lineLimit,
+  minimumScaleFactor,
+  padding,
+  widgetURL,
+} from '@expo/ui/swift-ui/modifiers';
+import { createWidget, type WidgetEnvironment } from 'expo-widgets';
+import type { HomeWidgetModel } from '../model';
+
+/**
+ * Band notes.
+ *
+ * Medium — the latest note on the band's Notes colour: its title big, the
+ * start of the body under it. The whole widget opens that note.
+ * Large — the latest note as a header block, then up to three more titles on
+ * the page, each opening its own note.
+ *
+ * Everything this function uses has to be declared inside it: the widget
+ * runtime only receives the function body (see the 'widget' directive).
+ */
+const NotesWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
+  'widget';
+  const p = model.theme[env.colorScheme === 'dark' ? 'dark' : 'light'];
+  const b = p[model.slots.notes];
+  const notes = model.notes;
+  const family = env.widgetFamily;
+  const fill = frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' });
+
+  const label = (text: string, color: string) => (
+    <Text modifiers={[font({ size: 11, weight: 'heavy' }), kerning(0.8), foregroundStyle(color), lineLimit(1)]}>{text}</Text>
+  );
+
+  if (model.state !== 'ready' || notes.length === 0) {
+    return (
+      <VStack
+        alignment="leading"
+        spacing={4}
+        modifiers={[containerBackground(b.bg, 'widget'), widgetURL(model.urls.band), fill]}>
+        {label('BAND NOTES', b.soft)}
+        <Spacer />
+        <Text modifiers={[font({ size: 22, weight: 'black' }), foregroundStyle(b.ink), minimumScaleFactor(0.6), lineLimit(3)]}>
+          {model.stateMessage ?? 'No notes yet'}
+        </Text>
+        <Text modifiers={[font({ size: 12, weight: 'semibold' }), foregroundStyle(b.soft), lineLimit(1)]}>
+          {model.state === 'ready' ? 'Setlists, lyrics, plans: write one in the app.' : model.bandName}
+        </Text>
+      </VStack>
+    );
+  }
+
+  const latest = notes[0];
+
+  if (family !== 'systemLarge') {
+    // systemMedium
+    return (
+      <VStack
+        alignment="leading"
+        spacing={0}
+        modifiers={[containerBackground(b.bg, 'widget'), widgetURL(latest.url), fill]}>
+        <HStack spacing={6}>
+          {label('LATEST NOTE', b.soft)}
+          <Spacer />
+          <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(b.soft), lineLimit(1)]}>{latest.edited}</Text>
+        </HStack>
+        <Spacer />
+        <Text modifiers={[font({ size: 22, weight: 'black' }), foregroundStyle(b.ink), lineLimit(latest.excerpt ? 1 : 2), minimumScaleFactor(0.7)]}>
+          {latest.title}
+        </Text>
+        {latest.excerpt !== '' && (
+          <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(b.soft), lineLimit(3), padding({ top: 3 })]}>
+            {latest.excerpt}
+          </Text>
+        )}
+        <Spacer />
+        {notes.length > 1 && (
+          <Text modifiers={[font({ size: 11, weight: 'heavy' }), kerning(0.4), foregroundStyle(b.accent), lineLimit(1)]}>
+            {`ALSO · ${notes[1].title.toUpperCase()}`}
+          </Text>
+        )}
+      </VStack>
+    );
+  }
+
+  // systemLarge
+  const more = notes.slice(1, 4);
+  return (
+    <VStack
+      alignment="leading"
+      spacing={0}
+      modifiers={[containerBackground(p.canvas, 'widget'), widgetURL(latest.url), padding({ all: -16 })]}>
+      <VStack
+        alignment="leading"
+        spacing={4}
+        modifiers={[padding({ all: 16 }), frame({ maxWidth: 10000, alignment: 'leading' }), background(b.bg)]}>
+        <HStack spacing={6}>
+          {label('LATEST NOTE', b.soft)}
+          <Spacer />
+          <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(b.soft), lineLimit(1)]}>{latest.edited}</Text>
+        </HStack>
+        <Text modifiers={[font({ size: 26, weight: 'black' }), foregroundStyle(b.ink), lineLimit(2), minimumScaleFactor(0.7), padding({ top: 6 })]}>
+          {latest.title}
+        </Text>
+        {latest.excerpt !== '' && (
+          <Text modifiers={[font({ size: 14, weight: 'semibold' }), foregroundStyle(b.soft), lineLimit(more.length > 0 ? 4 : 9)]}>
+            {latest.excerpt}
+          </Text>
+        )}
+      </VStack>
+      <VStack alignment="leading" spacing={0} modifiers={[padding({ horizontal: 16, top: 12, bottom: 12 }), fill]}>
+        {label(more.length > 0 ? 'MORE NOTES' : 'NO OTHER NOTES YET', p.soft)}
+        <VStack alignment="leading" spacing={0} modifiers={[padding({ top: 4 })]}>
+          {more.map((n, i) => (
+            <Link key={n.id} destination={n.url}>
+              <VStack alignment="leading" spacing={0}>
+                {i > 0 && <Rectangle modifiers={[frame({ height: 1 }), foregroundStyle(p.rule)]} />}
+                <VStack alignment="leading" spacing={1} modifiers={[padding({ vertical: 7 }), frame({ maxWidth: 10000, alignment: 'leading' })]}>
+                  <Text modifiers={[font({ size: 16, weight: 'heavy' }), foregroundStyle(p.ink), lineLimit(1)]}>{n.title}</Text>
+                  <Text modifiers={[font({ size: 12, weight: 'medium' }), foregroundStyle(p.soft), lineLimit(1)]}>
+                    {n.excerpt ? `${n.edited} · ${n.excerpt}` : n.edited}
+                  </Text>
+                </VStack>
+              </VStack>
+            </Link>
+          ))}
+        </VStack>
+        <Spacer />
+      </VStack>
+    </VStack>
+  );
+};
+
+export default createWidget('Notes', NotesWidget);
