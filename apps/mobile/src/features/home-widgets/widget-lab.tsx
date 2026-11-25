@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { BoardPalettes, type BoardPalette } from '@artist/shared';
 import { useThemeColors } from '@/theme';
@@ -6,12 +7,14 @@ import { widgetLab } from './home-widget-sync';
 import { publishWidgets } from './publish';
 import { sampleInput } from './sample';
 import type { WidgetSource } from './source';
-import { AndroidWidgetGallery } from './widget-lab-android';
+import { AndroidWidgetGallery, pinWidget } from './widget-lab-android';
 
 /** Dev-only. See `app/widget-lab.tsx`. */
 export function WidgetLab() {
   const colors = useThemeColors();
   const [status, setStatus] = useState('Showing your band');
+  // `?only=NextShow&scheme=dark&palette=sunset`: one widget, sample data, for screenshots.
+  const params = useLocalSearchParams<{ only?: string; scheme?: 'light' | 'dark'; palette?: BoardPalette; pin?: string }>();
 
   const show = (source: WidgetSource, label: string) => {
     widgetLab.paused = true;
@@ -19,6 +22,26 @@ export function WidgetLab() {
       .then(() => setStatus(label))
       .catch((error: unknown) => setStatus(`Failed: ${String(error)}`));
   };
+
+  useEffect(() => {
+    if (!params.only) return;
+    widgetLab.paused = true;
+    void publishWidgets({ kind: 'band', input: sampleInput(new Date(), params.palette ?? 'playful') });
+  }, [params.only, params.palette]);
+
+  useEffect(() => {
+    if (params.pin) pinWidget(params.pin);
+  }, [params.pin]);
+
+  if (params.only) {
+    const dark = params.scheme === 'dark';
+    return (
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} style={{ backgroundColor: dark ? '#111111' : '#e9e4da' }}>
+        <Text style={{ color: dark ? '#ffffff' : '#222222', fontSize: 15, fontWeight: '600' }}>{params.only}</Text>
+        <AndroidWidgetGallery only={params.only} scheme={params.scheme} />
+      </ScrollView>
+    );
+  }
 
   const button = (label: string, onPress: () => void) => (
     <Pressable

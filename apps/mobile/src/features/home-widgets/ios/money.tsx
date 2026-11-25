@@ -1,3 +1,7 @@
+'use no memo';
+// Widgets are not React components: iOS serializes these functions for the
+// widget runtime and Android calls them to build a tree, so the React
+// Compiler's memo hooks must stay out.
 import { HStack, Rectangle, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
   background,
@@ -83,7 +87,7 @@ const MoneyWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
         lineLimit(1),
         minimumScaleFactor(0.35),
       ]}>
-      {money.bandFund}
+      {money.bandFundShort}
     </Text>
   );
 

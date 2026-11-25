@@ -1,3 +1,7 @@
+'use no memo';
+// Widgets are not React components: iOS serializes these functions for the
+// widget runtime and Android calls them to build a tree, so the React
+// Compiler's memo hooks must stay out.
 import { FlexWidget, TextWidget } from 'react-native-android-widget';
 import type { HomeWidgetModel } from '../model';
 import { c, F, RADIUS, type Scheme } from './theme';
@@ -37,7 +41,7 @@ export function NextShowAndroid({
     );
   }
 
-  const big = show.countdownUnit === '' ? (wide ? 40 : 36) : wide ? 64 : 56;
+  const big = show.countdownUnit === '' ? 34 : wide ? 64 : 56;
   const countdown = (
     <FlexWidget style={{ flexDirection: 'column' }}>
       <TextWidget text={show.countdown} style={{ fontSize: big, fontFamily: F.black, color: c(b.accent), letterSpacing: -0.04 }} />
@@ -53,7 +57,7 @@ export function NextShowAndroid({
       clickActionData={{ uri: show.url }}
       style={{
         width: 'match_parent',
-        height: tall ? 'wrap_content' : 'match_parent',
+        height: tall ? 176 : 'match_parent',
         backgroundColor: c(b.bg),
         borderRadius: RADIUS,
         padding: 16,
@@ -62,12 +66,12 @@ export function NextShowAndroid({
       }}
     >
       {wide ? (
-        <>
-          <FlexWidget style={{ flexDirection: 'column', justifyContent: 'space-between', height: 'match_parent', width: 112 }}>
+        [
+          <FlexWidget key="l" style={{ flexDirection: 'column', justifyContent: 'space-between', height: 'match_parent', width: 112 }}>
             <TextWidget text="NEXT SHOW" style={{ fontSize: 11, fontFamily: F.heavy, color: c(b.soft), letterSpacing: 0.08 }} />
             {countdown}
-          </FlexWidget>
-          <FlexWidget style={{ flex: 1, flexDirection: 'column', justifyContent: 'space-between', height: 'match_parent', marginLeft: 12 }}>
+          </FlexWidget>,
+          <FlexWidget key="r" style={{ flex: 1, flexDirection: 'column', justifyContent: 'space-between', height: 'match_parent', marginLeft: 12 }}>
             <FlexWidget style={{ flexDirection: 'row', justifyContent: 'space-between', width: 'match_parent', alignItems: 'center' }}>
               <TextWidget text={`${show.weekday} ${show.day} ${show.month}`} style={{ fontSize: 12, fontFamily: F.heavy, color: c(b.ink) }} />
               {show.status ? (
@@ -86,17 +90,17 @@ export function NextShowAndroid({
                 style={{ fontSize: 13, fontFamily: F.semi, color: c(b.soft) }}
               />
             </FlexWidget>
-          </FlexWidget>
-        </>
+          </FlexWidget>,
+        ]
       ) : (
-        <>
-          <TextWidget text="NEXT SHOW" style={{ fontSize: 11, fontFamily: F.heavy, color: c(b.soft), letterSpacing: 0.08 }} />
-          {countdown}
-          <FlexWidget style={{ flexDirection: 'column' }}>
+        [
+          <TextWidget key="t" text="NEXT SHOW" style={{ fontSize: 11, fontFamily: F.heavy, color: c(b.soft), letterSpacing: 0.08 }} />,
+          <FlexWidget key="c">{countdown}</FlexWidget>,
+          <FlexWidget key="v" style={{ flexDirection: 'column' }}>
             <TextWidget text={show.venue ?? show.title} maxLines={1} truncate="END" style={{ fontSize: 14, fontFamily: F.heavy, color: c(b.ink) }} />
             <TextWidget text={`${show.weekday} ${show.day} ${show.month} · ${show.time}`} maxLines={1} style={{ fontSize: 12, fontFamily: F.semi, color: c(b.soft) }} />
-          </FlexWidget>
-        </>
+          </FlexWidget>,
+        ]
       )}
     </FlexWidget>
   );

@@ -1,3 +1,7 @@
+'use no memo';
+// Widgets are not React components: iOS serializes these functions for the
+// widget runtime and Android calls them to build a tree, so the React
+// Compiler's memo hooks must stay out.
 import { HStack, Link, Rectangle, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import {
   clipShape,

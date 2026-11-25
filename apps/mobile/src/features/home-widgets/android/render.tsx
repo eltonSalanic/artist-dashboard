@@ -1,3 +1,7 @@
+'use no memo';
+// Widgets are not React components: iOS serializes these functions for the
+// widget runtime and Android calls them to build a tree, so the React
+// Compiler's memo hooks must stay out.
 import type { WidgetInfo, WidgetRepresentation } from 'react-native-android-widget';
 import type { HomeWidgetModel } from '../model';
 import { NextShowAndroid } from './next-show';

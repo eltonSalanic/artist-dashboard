@@ -1,3 +1,7 @@
+'use no memo';
+// Widgets are not React components: iOS serializes these functions for the
+// widget runtime and Android calls them to build a tree, so the React
+// Compiler's memo hooks must stay out.
 import { FlexWidget, TextWidget } from 'react-native-android-widget';
 import type { HomeWidgetModel } from '../model';
 import { c, F, RADIUS, type Scheme } from './theme';
@@ -65,12 +69,12 @@ export function MoneyAndroid({
 
   // Shrink the figure as it gets longer, since Android has no scale-to-fit.
   const fundSize = (max: number) => {
-    const len = money.bandFund.length;
+    const len = money.bandFundShort.length;
     return len <= 7 ? max : len <= 9 ? Math.round(max * 0.8) : len <= 11 ? Math.round(max * 0.66) : Math.round(max * 0.55);
   };
   const fund = (max: number) => (
     <TextWidget
-      text={money.bandFund}
+      text={money.bandFundShort}
       maxLines={1}
       style={{
         fontSize: fundSize(max),

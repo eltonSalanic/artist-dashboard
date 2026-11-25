@@ -6,33 +6,41 @@ import { ANDROID_WIDGET_NAMES, renderAndroidWidget } from './android/render';
 import { readSource } from './publish.android';
 import { modelAt, type WidgetSource } from './source';
 
-/** Each widget's sizes, in dp: a 2×2, a 4×2 and a 4×4 drop. */
+/** Each widget's sizes, in dp: roughly a 2×2, a 4×2 and a 4×4 drop. */
 const SIZES = [
   { w: 170, h: 170 },
-  { w: 350, h: 170 },
-  { w: 350, h: 380 },
+  { w: 360, h: 170 },
+  { w: 360, h: 380 },
 ];
 
-/** Dev-only. Pin buttons and live previews of every Android widget. */
-export function AndroidWidgetGallery() {
+/**
+ * Dev-only. Pin buttons and live previews of every Android widget, drawn by
+ * the same native builder the launcher uses. `only` shows one widget's three
+ * sizes on one screen (for screenshots); `scheme` picks light or dark.
+ */
+export function AndroidWidgetGallery({ only, scheme = 'light' }: { only?: string; scheme?: 'light' | 'dark' }) {
   const colors = useThemeColors();
   const [source, setSource] = useState<WidgetSource | null>(null);
   useEffect(() => {
+    void readSource().then(setSource);
     const timer = setInterval(() => void readSource().then(setSource), 1500);
     return () => clearInterval(timer);
   }, []);
   const model = source ? modelAt(source, new Date()) : null;
+  const names = only ? [only] : ANDROID_WIDGET_NAMES;
 
   return (
     <>
-      {ANDROID_WIDGET_NAMES.map((name) => (
-        <View key={name} style={{ gap: 8 }}>
-          <Pressable
-            onPress={() => void requestPinWidget({ widgetName: name })}
-            style={{ padding: 12, borderRadius: 12, backgroundColor: colors.card }}
-          >
-            <Text style={{ color: colors.foreground, fontSize: 16 }}>Add “{name}” to home screen</Text>
-          </Pressable>
+      {names.map((name) => (
+        <View key={name} style={{ gap: 12 }}>
+          {only ? null : (
+            <Pressable
+              onPress={() => void requestPinWidget({ widgetName: name })}
+              style={{ padding: 12, borderRadius: 12, backgroundColor: colors.card }}
+            >
+              <Text style={{ color: colors.foreground, fontSize: 16 }}>Add “{name}” to home screen</Text>
+            </Pressable>
+          )}
           {model
             ? SIZES.map(({ w, h }) => (
                 <WidgetPreview
@@ -41,7 +49,7 @@ export function AndroidWidgetGallery() {
                   height={h}
                   renderWidget={() => {
                     const r = renderAndroidWidget(name, model, { width: w, height: h });
-                    return 'light' in r ? r.light : r;
+                    return 'light' in r ? (scheme === 'dark' && r.dark ? r.dark : r.light) : r;
                   }}
                 />
               ))
@@ -50,4 +58,9 @@ export function AndroidWidgetGallery() {
       ))}
     </>
   );
+}
+
+/** Asks the launcher to add a widget (`/widget-lab?pin=NextShow`). */
+export function pinWidget(name: string) {
+  void requestPinWidget({ widgetName: name });
 }

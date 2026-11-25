@@ -74,6 +74,7 @@ describe('buildWidgetModel', () => {
   it('shows the band fund, this month and what the band owes me', () => {
     expect(model.money).toMatchObject({
       bandFund: '$2,487.60',
+      bandFundShort: '$2,488',
       owedToMe: '$142.00',
       monthIn: '$1,840.00',
       monthOut: '$612.50',

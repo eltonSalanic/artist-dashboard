@@ -165,6 +165,8 @@ export interface GoalRow {
 export interface MoneyCard {
   /** "$1,240.00" */
   bandFund: string;
+  /** Whole dollars, for a big glance figure: "$2,488". */
+  bandFundShort: string;
   bandFundNegative: boolean;
   /** What the band owes the viewer; null when nothing. */
   owedToMe: string | null;
@@ -515,6 +517,7 @@ function moneyCard(summary: FinanceSummaryDto | null, meId: string, base: string
   const owedToMe = mine && mine.owedCents > 0 ? formatMoney(mine.owedCents, currency) : null;
   return {
     bandFund: formatMoney(balances.bandFundCents, currency),
+    bandFundShort: formatMoney(Math.round(balances.bandFundCents / 100) * 100, currency).replace(/\.00$/, ''),
     bandFundNegative: balances.bandFundCents < 0,
     owedToMe,
     owedByBand: balances.owedCents > 0 ? formatMoney(balances.owedCents, currency) : null,

@@ -1,3 +1,7 @@
+'use no memo';
+// Widgets are not React components: iOS serializes these functions for the
+// widget runtime and Android calls them to build a tree, so the React
+// Compiler's memo hooks must stay out.
 import { FlexWidget, TextWidget } from 'react-native-android-widget';
 import type { HomeWidgetModel } from '../model';
 import { c, F, RADIUS, type Scheme } from './theme';
@@ -53,7 +57,7 @@ export function NextRehearsalAndroid({
   }
 
   const today = r.days === 0;
-  const size = today ? 32 : r.countdownUnit === '' ? (wide ? 40 : 36) : wide ? 64 : 56;
+  const size = today ? 32 : r.countdownUnit === '' ? 34 : wide ? 64 : 56;
   const hero = (
     <FlexWidget style={{ flexDirection: 'column' }}>
       {today ? <TextWidget text="TODAY" style={{ fontSize: 13, fontFamily: F.black, color: c(b.ink), letterSpacing: 0.04 }} /> : null}

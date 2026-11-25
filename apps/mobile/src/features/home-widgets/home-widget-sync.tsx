@@ -145,6 +145,7 @@ function send(source: WidgetSource, lastSent: { current: string | null }) {
 
 /** Clears the widgets on sign-out, so the next person doesn't see the last band. */
 export function publishSignedOut() {
+  if (__DEV__ && widgetLab.paused) return;
   publishWidgets({ kind: 'empty', state: 'signedOut' }).catch((error: unknown) =>
     reportError(error, { where: 'homeWidgets' }),
   );

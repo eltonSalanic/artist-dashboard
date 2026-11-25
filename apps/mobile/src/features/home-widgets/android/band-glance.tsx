@@ -1,3 +1,7 @@
+'use no memo';
+// Widgets are not React components: iOS serializes these functions for the
+// widget runtime and Android calls them to build a tree, so the React
+// Compiler's memo hooks must stay out.
 import { FlexWidget, TextWidget } from 'react-native-android-widget';
 import type { BlockSlot, HomeWidgetModel, WidgetBlock } from '../model';
 import { c, F, RADIUS, type Scheme } from './theme';
@@ -97,7 +101,7 @@ export function BandGlanceAndroid({
       key: 'money',
       block: pick(model.slots.money),
       label: 'BAND FUND',
-      big: money.bandFund.replace(/\.00$/, ''),
+      big: money.bandFundShort,
       unit: '',
       sub: money.owedToMe ? `Owed to you ${money.owedToMe}` : `${money.monthLabel} ${money.monthNet}`,
       accent: false,
@@ -188,10 +192,10 @@ export function BandGlanceAndroid({
         {wide ? (
           row(tiles, 30, false, false, 'r0')
         ) : (
-          <>
-            {row(tiles.slice(0, 2), 28, false, false, 'r0')}
-            {row(tiles.slice(2, 4), 28, false, true, 'r1')}
-          </>
+          [
+            row(tiles.slice(0, 2), 28, false, false, 'r0'),
+            row(tiles.slice(2, 4), 28, false, true, 'r1'),
+          ]
         )}
       </FlexWidget>
     );

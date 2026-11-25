@@ -2,12 +2,12 @@ import type { HexColor } from 'react-native-android-widget';
 import type { HomeWidgetModel, WidgetPalette } from '../model';
 
 /**
- * Android reads colours with `Color.parseColor`, which wants `#AARRGGBB`; the
- * model's translucent inks are CSS-style `#RRGGBBAA`. Every colour handed to a
- * widget goes through here.
+ * A model colour as the widget library's type. The model's translucent inks
+ * are CSS-style `#RRGGBBAA`, which the library itself reorders into Android's
+ * `#AARRGGBB` (`convertColor`), so this only narrows the type; reordering
+ * here as well made every soft label vanish on the light blocks.
  */
 export function c(hex: string): HexColor {
-  if (/^#[0-9a-f]{8}$/i.test(hex)) return `#${hex.slice(7, 9)}${hex.slice(1, 7)}` as HexColor;
   return hex as HexColor;
 }
 
