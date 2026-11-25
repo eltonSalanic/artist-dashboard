@@ -1,7 +1,7 @@
 import { router, Stack } from 'expo-router';
 import { Linking, ScrollView, View } from 'react-native';
 import { notify, useEvent, usePermissions, useShowSettlement } from '@artist/api-client';
-import { formatMoney } from '@artist/shared';
+import { formatMoney, mapsUrl } from '@artist/shared';
 import { Dot } from '@/components/row';
 import { SectionCards } from '@/components/section';
 import { TaskAttachments } from '@/features/attachments/task-attachments';
@@ -27,13 +27,13 @@ import { spacing, useThemeColors } from '@/theme';
 
 const TYPE_TITLE = { SHOW: 'Show', REHEARSAL: 'Rehearsal', MEETING: 'Meeting' } as const;
 
-/** The phone's maps app, searching for a venue as written. */
-function openDirections(place: string) {
-  const query = encodeURIComponent(place);
-  const url =
-    process.env.EXPO_OS === 'ios'
-      ? `https://maps.apple.com/?q=${query}`
-      : `geo:0,0?q=${query}`;
+/**
+ * The phone's maps app at the venue's address. Only the address is searched:
+ * the venue's name alone can land in the wrong city.
+ */
+function openDirections(address: string) {
+  const url = mapsUrl(address, process.env.EXPO_OS === 'ios' ? 'ios' : 'android');
+  if (!url) return;
   void Linking.openURL(url).catch(() => notify.error('Could not open Maps.'));
 }
 
@@ -49,7 +49,8 @@ function openDirections(place: string) {
  *
  * A slim block in its widget's colour names it; the when, where, how far off,
  * status and the night's net are tiles; Status / Files / Directions sit in the
- * capsule at the bottom.
+ * capsule at the bottom. The venue's name is a plain tile; only its address
+ * opens Maps, and without one neither it nor Directions appears.
  */
 export function EventDetailScreen({ boardId, eventId }: { boardId: string; eventId: string }) {
   const colors = useThemeColors();
@@ -83,6 +84,7 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
       ? () => router.push(`/board/${boardId}/show-status/${e.id}`)
       : undefined;
   const money = settlement.data;
+  const address = e.address?.trim() || null;
 
   const actions: CapsuleAction[] = [
     ...(openStatus
@@ -103,14 +105,14 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
       accessibilityHint: 'Jumps to the files',
       onPress: () => scrollTo('files'),
     },
-    ...(e.location
+    ...(address
       ? [
           {
             key: 'directions',
             label: 'Directions',
             icon: { sf: 'map', md: 'map' },
-            accessibilityHint: 'Opens Maps',
-            onPress: () => openDirections(e.location!),
+            accessibilityHint: 'Opens Maps at the address',
+            onPress: () => openDirections(address),
           } satisfies CapsuleAction,
         ]
       : []),
@@ -199,14 +201,15 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
                 accessibilityHint="Jumps to the money"
               />
             ) : null}
-            {e.location ? (
+            {e.location ? <FactTile ink={ink} label="Venue" value={e.location} /> : null}
+            {address ? (
               <FactTile
                 ink={ink}
                 wide
-                label="Venue"
-                value={e.location}
-                onPress={() => openDirections(e.location!)}
-                accessibilityHint="Opens Maps"
+                label="Address"
+                value={address}
+                onPress={() => openDirections(address)}
+                accessibilityHint="Opens Maps at this address"
               />
             ) : null}
             {!e.archivedAt && (
