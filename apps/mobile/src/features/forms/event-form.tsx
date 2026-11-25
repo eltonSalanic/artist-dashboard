@@ -19,16 +19,14 @@ import {
   useUpdateEvent,
   type EventDto,
 } from '@artist/api-client';
-import { PosterText } from '@/components/poster-text';
 import { MY_REMINDER_HINT, PAST_REMINDER_ERROR } from '@/features/reminders/my-reminder-section';
-import { useThemeColors } from '@/theme';
 import { FormGate } from './form-gate';
 import { FormScreen } from './form-screen';
 import { useRequiredFields } from './required-fields';
 import type { TextInput } from '@/components/text-input';
 import { EVENT_WIDGET, useWidgetInk } from '@/features/board/spoke-header';
 import { FormPoster } from './form-poster';
-import { ChoiceTile, DateTile, TextTile } from './form-tiles';
+import { ChoiceTile, DateTile, VenueTile } from './form-tiles';
 import { FactGrid } from '@/features/board/detail-tiles';
 import { ItemActions } from './item-actions';
 import { NoteTile } from './note-tile';
@@ -228,7 +226,6 @@ function EventFields({
   // Follows the type chips, so switching a show to a rehearsal repaints the
   // block in Next Rehearsals' colour before it is saved.
   const ink = useWidgetInk(boardId, EVENT_WIDGET[type]);
-  const colors = useThemeColors();
 
   return (
     <FormScreen
@@ -272,24 +269,13 @@ function EventFields({
             onChange={setShowStatusId}
           />
         ) : null}
-        <TextTile
-          ink={ink}
-          label="Venue"
-          placeholder="The venue's name"
-          value={location}
-          onChangeText={setLocation}
-          maxLength={300}
-        />
-        <TextTile
+        <VenueTile
           ink={ink}
           wide
-          label="Address"
-          placeholder="Street, city — opens in Maps"
-          value={address}
-          onChangeText={setAddress}
-          maxLength={500}
-          textContentType="fullStreetAddress"
-          autoComplete="street-address"
+          name={location}
+          onChangeName={setLocation}
+          address={address}
+          onChangeAddress={setAddress}
         />
         <DateTile
           ink={ink}
@@ -321,11 +307,9 @@ function EventFields({
             setReminderInPast(!!next && next.getTime() <= Date.now());
           }}
           error={reminderInPast ? PAST_REMINDER_ERROR : null}
+          hint={MY_REMINDER_HINT}
         />
       </FactGrid>
-      <PosterText variant="cardMeta" color={colors.mutedForeground}>
-        {MY_REMINDER_HINT}
-      </PosterText>
       {canAddNote && (
         <FactGrid>
           <NoteTile

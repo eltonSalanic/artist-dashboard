@@ -1,7 +1,9 @@
 import { router, Stack } from 'expo-router';
-import { Linking, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { notify, useEvent, usePermissions, useShowSettlement } from '@artist/api-client';
 import { formatMoney, mapsUrl } from '@artist/shared';
+import { Icon } from '@/components/icon';
+import { PosterText } from '@/components/poster-text';
 import { Dot } from '@/components/row';
 import { SectionCards } from '@/components/section';
 import { TaskAttachments } from '@/features/attachments/task-attachments';
@@ -200,16 +202,14 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
                 accessibilityHint="Opens the show's money: every entry, and adding or removing one"
               />
             ) : null}
-            {e.location ? <FactTile ink={ink} label="Venue" value={e.location} /> : null}
-            {address ? (
-              <FactTile
-                ink={ink}
-                wide
-                label="Address"
-                value={address}
-                onPress={() => openDirections(address)}
-                accessibilityHint="Opens Maps at this address"
-              />
+            {e.location || address ? (
+              <FactTile ink={ink} wide label="Venue" value="">
+                <VenueValue
+                  name={e.location}
+                  address={address}
+                  onOpenAddress={() => address && openDirections(address)}
+                />
+              </FactTile>
             ) : null}
             {!e.archivedAt && (
               <FactTile ink={ink} wide label="Remind me at" value="">
@@ -242,5 +242,57 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
         <ActionCapsule ink={ink} actions={actions} />
       </View>
     </>
+  );
+}
+
+/**
+ * The venue's name and its address in one tile. Only the address is a link
+ * (to Maps), set in the accent colour with a map symbol so it reads as one.
+ */
+function VenueValue({
+  name,
+  address,
+  onOpenAddress,
+}: {
+  name: string | null;
+  address: string | null;
+  onOpenAddress: () => void;
+}) {
+  const colors = useThemeColors();
+  return (
+    <View style={{ gap: spacing.xs }}>
+      {name ? (
+        <PosterText variant="title" color={colors.foreground} numberOfLines={3}>
+          {name}
+        </PosterText>
+      ) : null}
+      {address ? (
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`Address: ${address}`}
+          accessibilityHint="Opens Maps at this address"
+          hitSlop={8}
+          onPress={onOpenAddress}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            gap: spacing.xs + 2,
+            minHeight: 44,
+            paddingVertical: spacing.xs,
+            opacity: pressed ? 0.5 : 1,
+          })}
+        >
+          <Icon name={{ sf: 'map', md: 'map' }} size={16} color={colors.primary} />
+          <PosterText
+            variant="body"
+            color={colors.primary}
+            numberOfLines={3}
+            style={{ flexShrink: 1, textDecorationLine: 'underline' }}
+          >
+            {address}
+          </PosterText>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
