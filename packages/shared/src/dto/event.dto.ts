@@ -6,7 +6,10 @@ export const createEventSchema = z
     type: z.enum(EventTypes),
     title: z.string().trim().min(1).max(200),
     description: z.string().max(10_000).optional(),
+    /** The venue's name. */
     location: z.string().trim().max(300).optional(),
+    /** The venue's street address; the only thing that opens a maps app. */
+    address: z.string().trim().max(500).optional(),
     startsAt: z.iso.datetime(),
     endsAt: z.iso.datetime().nullish(),
     /** Shows only; left out, a new show starts in the board's default. */
@@ -24,6 +27,7 @@ export const updateEventSchema = z
     title: z.string().trim().min(1).max(200),
     description: z.string().max(10_000).nullable(),
     location: z.string().trim().max(300).nullable(),
+    address: z.string().trim().max(500).nullable(),
     startsAt: z.iso.datetime(),
     endsAt: z.iso.datetime().nullable(),
     showStatusId: z.uuid(),

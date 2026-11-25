@@ -35,7 +35,10 @@ export interface EventDto {
   boardId: string;
   type: EventType;
   title: string;
+  /** The venue's name. */
   location: string | null;
+  /** The venue's street address; the only thing that opens a maps app. */
+  address: string | null;
   startsAt: string;
   endsAt: string | null;
   /** Set once the event has been archived off the dashboard. */

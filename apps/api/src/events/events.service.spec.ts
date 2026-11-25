@@ -33,6 +33,7 @@ describe('EventsService notifications', () => {
     type: 'SHOW',
     title: 'Neon Harbor at The Echo',
     location: 'The Echo',
+    address: '1822 Sunset Blvd, Los Angeles, CA',
     startsAt,
     endsAt: null,
     archivedAt: null,
@@ -143,6 +144,54 @@ describe('EventsService notifications', () => {
           dedupeKey: 'event-created:e1:u2',
         }),
       );
+    });
+  });
+
+  describe('venue address', () => {
+    it('stores the address next to the venue name and hands it back', async () => {
+      prisma.event.create.mockResolvedValue(stored);
+
+      const created = await service.create(
+        'b1',
+        {
+          type: 'SHOW',
+          title: 'Neon Harbor at The Echo',
+          location: 'The Echo',
+          address: '1822 Sunset Blvd, Los Angeles, CA',
+          startsAt,
+        } as never,
+        'u1',
+      );
+
+      expect(prisma.event.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            location: 'The Echo',
+            address: '1822 Sunset Blvd, Los Angeles, CA',
+          }),
+        }),
+      );
+      expect(created).toEqual(
+        expect.objectContaining({
+          location: 'The Echo',
+          address: '1822 Sunset Blvd, Los Angeles, CA',
+        }),
+      );
+    });
+
+    it('clears the address on update, quietly', async () => {
+      prisma.event.findFirst.mockResolvedValue(stored);
+      prisma.event.update.mockResolvedValue({ ...stored, address: null });
+
+      const updated = await service.update('b1', 'e1', { address: null }, 'u1');
+
+      expect(prisma.event.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ address: null }),
+        }),
+      );
+      expect(updated.address).toBeNull();
+      expect(prisma.notificationDelivery.createMany).not.toHaveBeenCalled();
     });
   });
 
