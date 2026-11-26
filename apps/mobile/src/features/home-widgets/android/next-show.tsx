@@ -16,11 +16,17 @@ export function NextShowAndroid({
   scheme,
   width,
   height,
+  reserveRight = 0,
+  fewerRows = false,
 }: {
   model: HomeWidgetModel;
   scheme: Scheme;
   width: number;
   height: number;
+  /** Room kept free on the right for the mascot (see mascot-corner.tsx). */
+  reserveRight?: number;
+  /** Show one list row fewer on the large size, to free the corner for the mascot. */
+  fewerRows?: boolean;
 }) {
   const p = model.theme[scheme];
   const b = p[model.slots.shows];
@@ -61,6 +67,7 @@ export function NextShowAndroid({
         backgroundColor: c(b.bg),
         ...(tall ? { borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS } : { borderRadius: RADIUS }),
         padding: 16,
+        paddingRight: tall ? 16 : 16 + reserveRight,
         flexDirection: wide ? 'row' : 'column',
         justifyContent: 'space-between',
       }}
@@ -110,12 +117,12 @@ export function NextShowAndroid({
   return (
     <FlexWidget style={{ height: 'match_parent', width: 'match_parent', flexDirection: 'column' }}>
       {poster}
-      <FlexWidget style={{ flex: 1, backgroundColor: c(p.canvas), borderBottomLeftRadius: RADIUS, borderBottomRightRadius: RADIUS, flexDirection: 'column', padding: 16, paddingTop: 12, width: 'match_parent' }}>
+      <FlexWidget style={{ flex: 1, backgroundColor: c(p.canvas), borderBottomLeftRadius: RADIUS, borderBottomRightRadius: RADIUS, flexDirection: 'column', padding: 16, paddingTop: 12, paddingRight: 16 + reserveRight, width: 'match_parent' }}>
         <TextWidget
           text={model.laterShows.length > 0 ? 'AFTER THAT' : 'NOTHING ELSE BOOKED YET'}
           style={{ fontSize: 11, fontFamily: F.heavy, color: c(p.soft), letterSpacing: 0.08, marginBottom: 6 }}
         />
-        {model.laterShows.slice(0, 3).map((later) => (
+        {model.laterShows.slice(0, fewerRows ? 2 : 3).map((later) => (
           <FlexWidget
             key={later.id}
             clickAction="OPEN_URI"

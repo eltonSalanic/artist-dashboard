@@ -44,13 +44,17 @@ const MascotWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
   };
   const ratio = ratios[mm.name + '-' + mood.pose] || 0.6;
   const small = env.widgetFamily === 'systemSmall';
-  const picture = (h: number) =>
-    mm.dir ? (
+  // Bunz's pigtails make her read bigger than Dez at the same height.
+  const scale = mm.name === 'bunz' ? 0.82 : 1;
+  const picture = (size: number) => {
+    const h = size * scale;
+    return mm.dir ? (
       <Image
         uiImage={`${mm.dir}/${mm.name}-${mood.pose}-${tone}.png`}
         modifiers={[resizable(), frame({ width: h * ratio, height: h })]}
       />
     ) : null;
+  };
   const name = mm.name === 'bunz' ? 'BUNZ' : 'DEZ';
 
   if (small) {

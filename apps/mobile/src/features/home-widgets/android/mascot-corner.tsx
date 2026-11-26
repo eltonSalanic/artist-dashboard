@@ -4,39 +4,31 @@ import { FlexWidget, ImageWidget, OverlapWidget } from 'react-native-android-wid
 import type { HomeWidgetModel } from '../model';
 import { MASCOT_IMAGES, MASCOT_RATIO, type MascotImageKey } from '../mascot-images';
 
+/** Room the widget keeps free on its right edge for the mascot. */
+export const MASCOT_LANE = 56;
+
 /**
- * Lays the band's mascot over a widget's corner (see MascotStyle): its head
- * peeking up from the bottom edge, leaning in from the right edge, or standing
- * in the corner. The pictures are already cut where the edge is, so they only
- * need placing flush against it.
+ * Lays the band's mascot in the lane the widget kept free on its right (the
+ * widget is drawn with `reserveRight = MASCOT_LANE`), so it never covers
+ * text: a head peeking up from the bottom edge, or the figure standing.
  */
 export function withMascot(model: HomeWidgetModel, view: React.JSX.Element, dark: boolean, big: boolean) {
   const mm = model.mascot;
   if (!mm || mm.style === 'off') return view;
-  const pose = mm.style === 'stand' ? 'hero' : mm.style;
+  const pose = mm.style === 'peek' ? 'peek' : 'hero';
   const key = `${mm.name}-${pose}-${dark ? 'light' : 'ink'}` as MascotImageKey;
   const ratio = MASCOT_RATIO[`${mm.name}-${pose}`] ?? 1;
-  let h = big ? 92 : 64;
-  let right = 6;
-  let bottom = 0;
-  if (mm.style === 'peek') {
-    h = (big ? 64 : 46) / (mm.name === 'bunz' ? 1.5 : 1);
-    right = 6;
-  } else if (mm.style === 'side') {
-    h = big ? 84 : 62;
-    right = 0;
-    bottom = big ? 36 : 14;
-  } else {
-    bottom = 2;
-  }
-  const w = Math.round(h * ratio);
+  // Bunz's pigtails make her read bigger than Dez at the same height.
+  const scale = mm.name === 'bunz' ? 0.85 : 1;
+  const w = Math.round(pose === 'peek' ? (MASCOT_LANE + 6) * scale : 62 * ratio * scale);
+  const h = Math.round(w / ratio);
   return (
     <OverlapWidget style={{ width: 'match_parent', height: 'match_parent' }}>
       {view}
       <FlexWidget
-        style={{ width: 'match_parent', height: 'match_parent', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'flex-end', paddingRight: right, paddingBottom: bottom }}
+        style={{ width: 'match_parent', height: 'match_parent', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'flex-end', paddingRight: 6, paddingBottom: pose === 'peek' ? 0 : 6 }}
       >
-        <ImageWidget image={MASCOT_IMAGES[key]} imageWidth={w} imageHeight={Math.round(h)} />
+        <ImageWidget image={MASCOT_IMAGES[key]} imageWidth={w} imageHeight={h} />
       </FlexWidget>
     </OverlapWidget>
   );

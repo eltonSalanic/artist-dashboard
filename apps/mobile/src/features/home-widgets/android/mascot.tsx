@@ -15,7 +15,8 @@ export function MascotAndroid({ model, scheme, width }: { model: HomeWidgetModel
   const key = `${mm.name}-${mood.pose}-${b.dark ? 'light' : 'ink'}` as MascotImageKey;
   const ratio = MASCOT_RATIO[`${mm.name}-${mood.pose}`] ?? 0.6;
   const wide = width >= 250;
-  const h = wide ? 132 : 100;
+  // Bunz's pigtails make her read bigger than Dez at the same height.
+  const h = Math.round((wide ? 132 : 100) * (mm.name === 'bunz' ? 0.82 : 1));
   const name = mm.name === 'bunz' ? 'BUNZ' : 'DEZ';
   const picture = <ImageWidget image={MASCOT_IMAGES[key]} imageWidth={Math.round(h * ratio)} imageHeight={h} />;
   const words = (

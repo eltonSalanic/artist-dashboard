@@ -40,37 +40,55 @@ const MyTodosWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
   const p = model.theme[env.colorScheme === 'dark' ? 'dark' : 'light'];
   const b = p[model.slots.todos];
 
-  // The band's mascot, peeking into the corner (see MascotStyle). Pictures
-  // come from the shared folder the app copied them into; none until then.
+  // The band's mascot, in a lane kept free on the right so it never covers
+  // text (see MascotStyle). Pictures come from the shared folder the app
+  // copied them into; none until then.
   const mm = model.mascot;
   const mg = env.widgetContentMargins ? env.widgetContentMargins : { top: 16, bottom: 16, leading: 16, trailing: 16 };
+  const mascotOn = !!(mm && mm.dir && mm.style !== 'off');
+  // Two placements: 'peek' keeps a lane free on the right on every size;
+  // 'stand' only goes on the large size, in the corner the list leaves free
+  // by showing one row fewer.
+  const lane = mascotOn && mm.style === 'peek';
+  const corner = mascotOn && mm.style !== 'peek';
+  const LANE = 56;
   const withMascot = (view: React.JSX.Element, dark: boolean, big: boolean) => {
-    if (!mm || !mm.dir || mm.style === 'off') return view;
-    const pose = mm.style === 'stand' ? 'hero' : mm.style;
+    if (!mascotOn || (corner && !big)) return view;
+    const pose = lane ? 'peek' : 'hero';
     const ratios: Record<string, number> = {
-      'dez-peek': 240 / 175, 'dez-side': 152 / 240, 'dez-hero': 158 / 300,
-      'bunz-peek': 240 / 102, 'bunz-side': 201 / 240, 'bunz-hero': 213 / 287,
+      'dez-peek': 240 / 175, 'dez-hero': 158 / 300, 'bunz-peek': 240 / 102, 'bunz-hero': 213 / 287,
     };
     const ratio = ratios[mm.name + '-' + pose] || 1;
-    let h = big ? 92 : 64;
-    let x = mg.trailing - 10;
-    let y = mg.bottom - 2;
-    if (mm.style === 'peek') {
-      h = (big ? 64 : 46) / (mm.name === 'bunz' ? 1.5 : 1);
-      y = mg.bottom + 1;
-    } else if (mm.style === 'side') {
-      h = big ? 84 : 62;
-      x = mg.trailing + 1;
-      y = big ? -36 : -14;
+    // Bunz's pigtails make her read bigger than Dez at the same height.
+    const scale = mm.name === 'bunz' ? 0.85 : 1;
+    const laneW = big ? LANE : 46;
+    const w = pose === 'peek' ? (laneW + 6) * scale : 62 * ratio * scale;
+    const h = w / ratio;
+    const picture = (
+      <Image
+        uiImage={`${mm.dir}/${mm.name}-${pose}-${dark ? 'light' : 'ink'}.png`}
+        modifiers={[resizable(), frame({ width: w, height: h })]}
+      />
+    );
+    // Peeking heads sit on the bottom edge; standing figures just inside it.
+    const y = pose === 'peek' ? mg.bottom + 1 : mg.bottom - 6;
+    if (!big) {
+      return (
+        <HStack spacing={6} alignment="bottom">
+          {view}
+          <VStack spacing={0} modifiers={[frame({ width: laneW, maxHeight: 10000, alignment: 'bottom' }), offset({ x: mg.trailing - 6, y })]}>
+            <Spacer />
+            {picture}
+          </VStack>
+        </HStack>
+      );
     }
-    const tone = dark ? 'light' : 'ink';
     return (
       <ZStack alignment="bottomTrailing">
         {view}
-        <Image
-          uiImage={`${mm.dir}/${mm.name}-${pose}-${tone}.png`}
-          modifiers={[resizable(), frame({ width: h * ratio, height: h }), offset({ x, y })]}
-        />
+        <VStack spacing={0} modifiers={[frame({ width: LANE, alignment: 'bottom' }), offset({ x: mg.trailing - 12, y })]}>
+          {picture}
+        </VStack>
       </ZStack>
     );
   };
@@ -229,8 +247,8 @@ const MyTodosWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
           </VStack>
         </HStack>
       </VStack>
-      <VStack alignment="leading" spacing={0} modifiers={[padding({ horizontal: 16, top: 8, bottom: 12 }), fill]}>
-        {todos.items.slice(0, 5).map((row) => (
+      <VStack alignment="leading" spacing={0} modifiers={[padding({ leading: 16, trailing: lane ? LANE + 4 : 16, top: 8, bottom: 12 }), fill]}>
+        {todos.items.slice(0, corner ? 4 : 5).map((row) => (
           <Link key={row.id} destination={row.url}>
             <VStack alignment="leading" spacing={0}>
               <HStack spacing={10} modifiers={[padding({ vertical: 8 }), frame({ maxWidth: 10000, alignment: 'leading' })]}>
@@ -247,9 +265,9 @@ const MyTodosWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
             </VStack>
           </Link>
         ))}
-        {todos.open > 5 && (
+        {todos.open > (corner ? 4 : 5) && (
           <Text modifiers={[font({ size: 11, weight: 'heavy' }), kerning(0.8), foregroundStyle(p.soft), padding({ top: 8 })]}>
-            {`+${todos.open - 5} MORE IN THE APP`}
+            {`+${todos.open - (corner ? 4 : 5)} MORE IN THE APP`}
           </Text>
         )}
         <Spacer />

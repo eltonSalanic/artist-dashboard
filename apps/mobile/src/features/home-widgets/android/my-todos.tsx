@@ -17,11 +17,17 @@ export function MyTodosAndroid({
   scheme,
   width,
   height,
+  reserveRight = 0,
+  fewerRows = false,
 }: {
   model: HomeWidgetModel;
   scheme: Scheme;
   width: number;
   height: number;
+  /** Room kept free on the right for the mascot (see mascot-corner.tsx). */
+  reserveRight?: number;
+  /** Show one list row fewer on the large size, to free the corner for the mascot. */
+  fewerRows?: boolean;
 }) {
   const p = model.theme[scheme];
   const b = p[model.slots.todos];
@@ -79,6 +85,7 @@ export function MyTodosAndroid({
     backgroundColor: c(b.bg),
     borderRadius: RADIUS,
     padding: 16,
+    paddingRight: 16 + reserveRight,
   };
 
   if (!ready || todos.open === 0) {
@@ -164,7 +171,7 @@ export function MyTodosAndroid({
   }
 
   // Tall: header block, then the list on the canvas.
-  const rows = Math.max(3, Math.min(8, Math.floor((height - 150) / 38)));
+  const rows = Math.max(3, Math.min(8, Math.floor((height - 150) / 38))) - (fewerRows ? 1 : 0);
   return (
     <FlexWidget style={{ height: 'match_parent', width: 'match_parent', flexDirection: 'column' }}>
       <FlexWidget
@@ -181,7 +188,7 @@ export function MyTodosAndroid({
           </FlexWidget>
         </FlexWidget>
       </FlexWidget>
-      <FlexWidget style={{ flex: 1, backgroundColor: c(p.canvas), borderBottomLeftRadius: RADIUS, borderBottomRightRadius: RADIUS, flexDirection: 'column', paddingHorizontal: 16, paddingTop: 6, width: 'match_parent' }}>
+      <FlexWidget style={{ flex: 1, backgroundColor: c(p.canvas), borderBottomLeftRadius: RADIUS, borderBottomRightRadius: RADIUS, flexDirection: 'column', paddingHorizontal: 16, paddingRight: 16 + reserveRight, paddingTop: 6, width: 'match_parent' }}>
         {todos.items.slice(0, rows).map((row) => (
           <FlexWidget
             key={row.id}

@@ -18,9 +18,9 @@ import { NotesAndroid } from './notes';
 import { BandGlanceAndroid } from './band-glance';
 import { NextRehearsalAndroid } from './next-rehearsal';
 import type { Scheme } from './theme';
-import { withMascot } from './mascot-corner';
+import { MASCOT_LANE, withMascot } from './mascot-corner';
 
-type Renderer = (props: { model: HomeWidgetModel; scheme: Scheme; width: number; height: number }) => React.JSX.Element;
+type Renderer = (props: { model: HomeWidgetModel; scheme: Scheme; width: number; height: number; reserveRight?: number; fewerRows?: boolean }) => React.JSX.Element;
 
 /**
  * Every Android widget, by the `name` in home-widgets.config.js. Add a widget
@@ -53,11 +53,18 @@ export function renderAndroidWidget(
   const Render = RENDERERS[name];
   if (!Render) throw new Error(`No Android widget named ${name}`);
   const draw = (scheme: Scheme) => {
-    const view = <Render model={model} scheme={scheme} width={info.width} height={info.height} />;
     const slot = MASCOT_ON[name];
     // The mascot sits on the medium and large sizes only: a 2×2 has no room.
-    if (!slot || info.width < 250) return view;
     const big = info.height >= 280;
+    const style = model.mascot.style;
+    // 'peek' keeps a lane free on the right on every size; 'stand' only goes
+    // on the large size, where the list shows one row fewer to make room.
+    const on = !!slot && info.width >= 250 && style !== 'off' && (style === 'peek' || big);
+    const lane = on && style === 'peek';
+    const view = (
+      <Render model={model} scheme={scheme} width={info.width} height={info.height} reserveRight={lane ? MASCOT_LANE : 0} fewerRows={on && !lane} />
+    );
+    if (!on || !slot) return view;
     // Large widgets put the corner on the page canvas, medium ones on the block.
     const dark = big ? scheme === 'dark' : model.theme[scheme][model.slots[slot]].dark;
     return withMascot(model, view, dark, big);
