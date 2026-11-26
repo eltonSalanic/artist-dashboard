@@ -34,7 +34,11 @@ export function WidgetLab() {
   useEffect(() => {
     if (!params.only) return;
     widgetLab.paused = true;
-    void publishWidgets({ kind: 'band', input: sample(params.palette ?? 'playful') });
+    const send = () => void publishWidgets({ kind: 'band', input: sample(params.palette ?? 'playful') });
+    send();
+    // Again shortly after, in case a sign-out publish from launch lands later.
+    const again = setTimeout(send, 3000);
+    return () => clearTimeout(again);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.only, params.palette, params.mascot, params.who, chosen]);
 

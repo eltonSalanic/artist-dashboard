@@ -100,9 +100,11 @@ function RootLayout() {
     if (session === null) {
       queryClient.clear();
       // Same for the home screen widgets: they'd keep showing the last band.
-      publishSignedOut();
+      // Not before the stored session is read, or every launch would flash
+      // "Sign in" on the widgets.
+      if (!sessionLoading) publishSignedOut();
     }
-  }, [session]);
+  }, [session, sessionLoading]);
 
   // Hold the splash screen until the stored session has been read. Routing on
   // an unhydrated session flashes the sign-in screen on every cold start.
