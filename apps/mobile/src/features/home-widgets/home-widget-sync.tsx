@@ -18,6 +18,7 @@ import {
 } from '@artist/api-client';
 import { monthToDate, resolveBoardTheme } from '@artist/shared';
 import { useSelectedBoard } from '@/features/board/selected-board';
+import { useMascot } from '@/features/mascot/mascot-preference';
 import { reportError } from '@/lib/report-error';
 import type { WidgetInput } from './model';
 import { publishWidgets } from './publish';
@@ -45,6 +46,7 @@ export function HomeWidgetSync() {
 
 function BandSync({ boardId }: { boardId: string }) {
   const { board } = useSelectedBoard();
+  const { mascot } = useMascot();
   const me = useMe(true);
   const meId = me.data?.user.id;
   const detail = useBoard(boardId);
@@ -90,12 +92,13 @@ function BandSync({ boardId }: { boardId: string }) {
       activity: activity.data?.pages[0]?.items ?? [],
       inbox: inbox.data ?? [],
       notes: notes.data ?? [],
+      mascot,
     };
     return { kind: 'band', input };
   }, [
     settled, board, meId, detail.data, events.data, tasks.data, reminders.data,
     myTaskReminders.data, myEventReminders.data, focus.data, goals.data,
-    finance.data, activity.data, inbox.data, notes.data,
+    finance.data, activity.data, inbox.data, notes.data, mascot,
   ]);
 
   return <Publish source={source} />;

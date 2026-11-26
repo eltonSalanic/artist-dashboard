@@ -7,6 +7,7 @@ import BandFocus from './band-focus';
 import BandGlance from './band-glance';
 import Goals from './goals';
 import Inbox from './inbox';
+import Mascot from './mascot';
 import Money from './money';
 import MyTodos from './my-todos';
 import NextRehearsal from './next-rehearsal';
@@ -17,5 +18,5 @@ import UpNext from './up-next';
 
 export const IOS_WIDGETS = [
   NextShow, UpNext, MyTodos, Reminders, BandFocus, Goals,
-  Money, Activity, Inbox, Notes, BandGlance, NextRehearsal,
+  Money, Activity, Inbox, Notes, BandGlance, NextRehearsal, Mascot,
 ];

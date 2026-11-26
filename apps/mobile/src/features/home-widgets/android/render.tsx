@@ -5,6 +5,7 @@
 import type { WidgetInfo, WidgetRepresentation } from 'react-native-android-widget';
 import type { HomeWidgetModel } from '../model';
 import { NextShowAndroid } from './next-show';
+import { MascotAndroid } from './mascot';
 import { UpNextAndroid } from './up-next';
 import { MyTodosAndroid } from './my-todos';
 import { RemindersAndroid } from './reminders';
@@ -17,6 +18,7 @@ import { NotesAndroid } from './notes';
 import { BandGlanceAndroid } from './band-glance';
 import { NextRehearsalAndroid } from './next-rehearsal';
 import type { Scheme } from './theme';
+import { withMascot } from './mascot-corner';
 
 type Renderer = (props: { model: HomeWidgetModel; scheme: Scheme; width: number; height: number }) => React.JSX.Element;
 
@@ -37,6 +39,7 @@ const RENDERERS: Record<string, Renderer> = {
   Notes: NotesAndroid,
   BandGlance: BandGlanceAndroid,
   NextRehearsal: NextRehearsalAndroid,
+  Mascot: MascotAndroid,
 };
 
 export const ANDROID_WIDGET_NAMES = Object.keys(RENDERERS);
@@ -49,8 +52,21 @@ export function renderAndroidWidget(
 ): WidgetRepresentation {
   const Render = RENDERERS[name];
   if (!Render) throw new Error(`No Android widget named ${name}`);
-  return {
-    light: <Render model={model} scheme="light" width={info.width} height={info.height} />,
-    dark: <Render model={model} scheme="dark" width={info.width} height={info.height} />,
+  const draw = (scheme: Scheme) => {
+    const view = <Render model={model} scheme={scheme} width={info.width} height={info.height} />;
+    const slot = MASCOT_ON[name];
+    // The mascot sits on the medium and large sizes only: a 2×2 has no room.
+    if (!slot || info.width < 250) return view;
+    const big = info.height >= 280;
+    // Large widgets put the corner on the page canvas, medium ones on the block.
+    const dark = big ? scheme === 'dark' : model.theme[scheme][model.slots[slot]].dark;
+    return withMascot(model, view, dark, big);
   };
+  return { light: draw('light'), dark: draw('dark') };
 }
+
+/** Widgets with the mascot in the corner, and the palette slot they paint with. */
+const MASCOT_ON: Record<string, keyof HomeWidgetModel['slots'] | undefined> = {
+  NextShow: 'shows',
+  MyTodos: 'todos',
+};

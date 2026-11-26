@@ -6,6 +6,8 @@ import { useThemeColors } from '@/theme';
 import { widgetLab } from './home-widget-sync';
 import { publishWidgets } from './publish';
 import { sampleInput } from './sample';
+import { useMascot } from '@/features/mascot/mascot-preference';
+import type { MascotName, MascotStyle } from './model';
 import type { WidgetSource } from './source';
 import { AndroidWidgetGallery, pinWidget } from './widget-lab-android';
 
@@ -14,7 +16,13 @@ export function WidgetLab() {
   const colors = useThemeColors();
   const [status, setStatus] = useState('Showing your band');
   // `?only=NextShow&scheme=dark&palette=sunset`: one widget, sample data, for screenshots.
-  const params = useLocalSearchParams<{ only?: string; scheme?: 'light' | 'dark'; palette?: BoardPalette; pin?: string }>();
+  const params = useLocalSearchParams<{ only?: string; scheme?: 'light' | 'dark'; palette?: BoardPalette; pin?: string; mascot?: MascotStyle; who?: MascotName }>();
+  const { mascot: chosen } = useMascot();
+  const sample = (palette: BoardPalette = 'playful') => ({
+    ...sampleInput(new Date(), palette),
+    mascot: params.who ?? chosen,
+    mascotStyle: params.mascot ?? 'peek',
+  });
 
   const show = (source: WidgetSource, label: string) => {
     widgetLab.paused = true;
@@ -26,8 +34,9 @@ export function WidgetLab() {
   useEffect(() => {
     if (!params.only) return;
     widgetLab.paused = true;
-    void publishWidgets({ kind: 'band', input: sampleInput(new Date(), params.palette ?? 'playful') });
-  }, [params.only, params.palette]);
+    void publishWidgets({ kind: 'band', input: sample(params.palette ?? 'playful') });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.only, params.palette, params.mascot, params.who, chosen]);
 
   useEffect(() => {
     if (params.pin) pinWidget(params.pin);
@@ -58,11 +67,11 @@ export function WidgetLab() {
       <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>{status}</Text>
       {BoardPalettes.map((palette: BoardPalette) =>
         button(`Sample band · ${palette}`, () =>
-          show({ kind: 'band', input: sampleInput(new Date(), palette) }, `Sample band, ${palette} palette`),
+          show({ kind: 'band', input: sample(palette) }, `Sample band, ${palette} palette`),
         ),
       )}
       {button('Sample band · nothing booked', () => {
-        const input = sampleInput();
+        const input = sample();
         show({ kind: 'band', input: { ...input, events: [], tasks: [], reminders: [], goals: [], notes: [], activity: [], inbox: [], focus: [], finance: null, myTaskReminders: {}, myEventReminders: {} } }, 'Empty band');
       })}
       {button('Signed out', () => show({ kind: 'empty', state: 'signedOut' }, 'Signed out'))}

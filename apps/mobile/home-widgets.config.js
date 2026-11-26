@@ -96,6 +96,13 @@ const WIDGETS = [
     ios: ['systemSmall', 'accessoryRectangular'],
     android: { cells: [2, 2] },
   },
+  {
+    name: 'Mascot',
+    displayName: 'Mascot',
+    description: 'Your mascot cheering on the next show, or sulking at overdue tasks.',
+    ios: ['systemSmall', 'systemMedium'],
+    android: { cells: [2, 2] },
+  },
 ];
 
 /** expo-widgets plugin options. */

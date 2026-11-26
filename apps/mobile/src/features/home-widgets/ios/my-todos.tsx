@@ -13,7 +13,9 @@ import {
   kerning,
   lineLimit,
   minimumScaleFactor,
+  offset,
   padding,
+  resizable,
   widgetURL,
 } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
@@ -37,6 +39,42 @@ const MyTodosWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
   'widget';
   const p = model.theme[env.colorScheme === 'dark' ? 'dark' : 'light'];
   const b = p[model.slots.todos];
+
+  // The band's mascot, peeking into the corner (see MascotStyle). Pictures
+  // come from the shared folder the app copied them into; none until then.
+  const mm = model.mascot;
+  const mg = env.widgetContentMargins ? env.widgetContentMargins : { top: 16, bottom: 16, leading: 16, trailing: 16 };
+  const withMascot = (view: React.JSX.Element, dark: boolean, big: boolean) => {
+    if (!mm || !mm.dir || mm.style === 'off') return view;
+    const pose = mm.style === 'stand' ? 'hero' : mm.style;
+    const ratios: Record<string, number> = {
+      'dez-peek': 240 / 175, 'dez-side': 152 / 240, 'dez-hero': 158 / 300,
+      'bunz-peek': 240 / 102, 'bunz-side': 201 / 240, 'bunz-hero': 213 / 287,
+    };
+    const ratio = ratios[mm.name + '-' + pose] || 1;
+    let h = big ? 92 : 64;
+    let x = mg.trailing - 10;
+    let y = mg.bottom - 2;
+    if (mm.style === 'peek') {
+      h = (big ? 64 : 46) / (mm.name === 'bunz' ? 1.5 : 1);
+      y = mg.bottom + 1;
+    } else if (mm.style === 'side') {
+      h = big ? 84 : 62;
+      x = mg.trailing + 1;
+      y = big ? -36 : -14;
+    }
+    const tone = dark ? 'light' : 'ink';
+    return (
+      <ZStack alignment="bottomTrailing">
+        {view}
+        <Image
+          uiImage={`${mm.dir}/${mm.name}-${pose}-${tone}.png`}
+          modifiers={[resizable(), frame({ width: h * ratio, height: h }), offset({ x, y })]}
+        />
+      </ZStack>
+    );
+  };
+
   const family = env.widgetFamily;
   const todos = model.todos;
   const top = todos.items[0];
@@ -138,7 +176,7 @@ const MyTodosWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
   }
 
   if (family === 'systemMedium') {
-    return (
+    return withMascot(
       <HStack spacing={14} modifiers={[containerBackground(b.bg, 'widget'), widgetURL(top?.url ?? model.urls.app)]}>
         <VStack alignment="leading" spacing={0} modifiers={[frame({ width: 104, maxHeight: 10000, alignment: 'topLeading' })]}>
           {label('MY TASKS', b.soft)}
@@ -170,11 +208,11 @@ const MyTodosWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
           <Spacer />
         </VStack>
       </HStack>
-    );
+    , b.dark, false);
   }
 
   // systemLarge
-  return (
+  return withMascot(
     <VStack alignment="leading" spacing={0} modifiers={[containerBackground(p.canvas, 'widget'), widgetURL(top?.url ?? model.urls.app), padding({ top: -((env.widgetContentMargins ? env.widgetContentMargins.top : 16) + 1), bottom: -((env.widgetContentMargins ? env.widgetContentMargins.bottom : 16) + 1), leading: -((env.widgetContentMargins ? env.widgetContentMargins.leading : 16) + 1), trailing: -((env.widgetContentMargins ? env.widgetContentMargins.trailing : 16) + 1) })]}>
       <VStack alignment="leading" spacing={4} modifiers={[padding({ all: 16 }), frame({ maxWidth: 10000, alignment: 'leading' }), background(b.bg)]}>
         <HStack>
@@ -217,7 +255,7 @@ const MyTodosWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
         <Spacer />
       </VStack>
     </VStack>
-  );
+  , env.colorScheme === 'dark', true);
 };
 
 export default createWidget('MyTodos', MyTodosWidget);

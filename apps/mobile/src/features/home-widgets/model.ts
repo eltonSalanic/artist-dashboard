@@ -52,6 +52,8 @@ export interface WidgetBlock {
   soft: string;
   /** A second palette colour for one big numeral; falls back to `ink`. */
   accent: string;
+  /** The block is dark, so the mascot is drawn in light ink on it. */
+  dark: boolean;
 }
 
 /** Every colour a widget may use, for one colour scheme. */
@@ -216,6 +218,27 @@ export interface NoteLine {
 
 export type WidgetState = 'ready' | 'signedOut' | 'noBand' | 'locked';
 
+export type MascotName = 'dez' | 'bunz';
+/**
+ * How the mascot sits on the bigger widgets: its head peeking up from the
+ * bottom edge, leaning in from the right edge, standing in the corner, or not
+ * there at all.
+ */
+export type MascotStyle = 'peek' | 'side' | 'stand' | 'off';
+
+export interface MascotModel {
+  name: MascotName;
+  style: MascotStyle;
+  /**
+   * iOS only: the shared folder (`file://…`) the app copied the mascot images
+   * into, so the widget can load `<dir>/<name>-<pose>-<ink|light>.png`. Null
+   * until the app has copied them, and on Android, which bundles them.
+   */
+  dir: string | null;
+  /** What the Mascot widget says. */
+  mood: { pose: 'hero' | 'sad'; line: string; sub: string };
+}
+
 export interface HomeWidgetModel {
   v: 1;
   state: WidgetState;
@@ -270,6 +293,7 @@ export interface HomeWidgetModel {
   activity: ActivityLine[];
   inbox: { count: number; items: InboxLine[] };
   notes: NoteLine[];
+  mascot: MascotModel;
 }
 
 // ---------------------------------------------------------------------------
@@ -290,6 +314,10 @@ export interface WidgetInput {
   activity: ActivityItemDto[];
   inbox: MentionNotificationDto[];
   notes: NoteDto[];
+  /** The mascot picked on the You tab; dez when unset. */
+  mascot?: MascotName;
+  /** Dev only for now, while the corner style is being chosen. */
+  mascotStyle?: MascotStyle;
 }
 
 export const APP_SCHEME = 'artistdashboard://';
@@ -312,7 +340,7 @@ const GOAL_LABEL = { DAILY: 'Today', MONTHLY: 'This month', YEARLY: 'This year' 
 // Colours
 
 function block(color: PosterColor): WidgetBlock {
-  return { bg: color.bg, ink: color.ink, soft: color.soft, accent: color.accent };
+  return { bg: color.bg, ink: color.ink, soft: color.soft, accent: color.accent, dark: color.dark };
 }
 
 export function widgetPalette(palette: BoardPalette, scheme: ColorScheme): WidgetPalette {
@@ -592,6 +620,7 @@ export function buildWidgetModel(input: WidgetInput, now = new Date()): HomeWidg
       url: `${base}/note/${n.id}`,
     }));
 
+  const todos = todoRows(input, base, now);
   const bandInbox = input.inbox.filter((m) => m.boardId === input.board.id);
 
   return {
@@ -631,7 +660,7 @@ export function buildWidgetModel(input: WidgetInput, now = new Date()): HomeWidg
     showCount: shows.length,
     nextRehearsal: rehearsal ? showCard(rehearsal, base, now) : null,
     agenda: agendaDays(future, base, now),
-    todos: todoRows(input, base, now),
+    todos,
     reminders: reminderRows(input, base, now),
     focus: focusPin ? { text: focusPin.text.trim(), periodLabel: FOCUS_LABEL[focusPin.period] } : null,
     goals,
@@ -662,7 +691,30 @@ export function buildWidgetModel(input: WidgetInput, now = new Date()): HomeWidg
       })),
     },
     notes,
+    mascot: {
+      name: input.mascot ?? 'dez',
+      style: input.mascotStyle ?? 'peek',
+      dir: null,
+      mood: mascotMood(shows.length, shows[0] ? daysFromToday(shows[0].startsAt, now) : null, shows[0]?.location ?? shows[0]?.title ?? null, todos),
+    },
   };
+}
+
+/** The Mascot widget's one line, cheering or sulking at what's coming up. */
+function mascotMood(
+  showCount: number,
+  days: number | null,
+  where: string | null,
+  todos: { open: number; overdue: number },
+): MascotModel['mood'] {
+  if (days !== null && days <= 0) return { pose: 'hero', line: 'Show tonight!', sub: where ?? 'Break a leg.' };
+  if (days === 1) return { pose: 'hero', line: 'Show tomorrow!', sub: where ?? 'Nearly there.' };
+  if (days !== null && days <= 7) return { pose: 'hero', line: `Show in ${days} days!`, sub: where ?? 'Get ready.' };
+  if (todos.overdue > 0) {
+    return { pose: 'sad', line: `${todos.overdue} overdue ${todos.overdue === 1 ? 'task' : 'tasks'}`, sub: "Let's sort it out." };
+  }
+  if (showCount === 0) return { pose: 'sad', line: 'No gigs yet.', sub: 'Book one in Band Wall.' };
+  return { pose: 'hero', line: 'All good here.', sub: todos.open > 0 ? `${todos.open} tasks open` : 'Nothing on your plate.' };
 }
 
 /** Local midnights after `now`, for an iOS timeline that ticks day labels over. */
