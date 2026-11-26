@@ -95,11 +95,11 @@ export function NotesAndroid({
 
   const more = notes.slice(1, 4);
   return (
-    <FlexWidget style={{ height: 'match_parent', width: 'match_parent', backgroundColor: c(p.canvas), borderRadius: RADIUS, flexDirection: 'column' }}>
+    <FlexWidget style={{ height: 'match_parent', width: 'match_parent', flexDirection: 'column' }}>
       <FlexWidget
         clickAction="OPEN_URI"
         clickActionData={{ uri: latest.url }}
-        style={{ width: 'match_parent', backgroundColor: c(b.bg), borderRadius: RADIUS, padding: 16, flexDirection: 'column' }}
+        style={{ width: 'match_parent', backgroundColor: c(b.bg), borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS, padding: 16, flexDirection: 'column' }}
       >
         {headerRow}
         <TextWidget text={latest.title} maxLines={2} truncate="END" style={{ fontSize: 24, fontFamily: F.black, color: c(b.ink), marginTop: 8 }} />
@@ -112,7 +112,7 @@ export function NotesAndroid({
           />
         ) : null}
       </FlexWidget>
-      <FlexWidget style={{ flexDirection: 'column', padding: 16, paddingTop: 12, width: 'match_parent' }}>
+      <FlexWidget style={{ flex: 1, backgroundColor: c(p.canvas), borderBottomLeftRadius: RADIUS, borderBottomRightRadius: RADIUS, flexDirection: 'column', padding: 16, paddingTop: 12, width: 'match_parent' }}>
         {label(more.length > 0 ? 'MORE NOTES' : 'NO OTHER NOTES YET', p.soft)}
         {more.map((n, i) => (
           <FlexWidget

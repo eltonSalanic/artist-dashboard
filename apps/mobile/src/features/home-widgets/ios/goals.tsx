@@ -131,7 +131,7 @@ const GoalsWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
   const total = goals.reduce((sum, g) => sum + g.total, 0);
   const overall = total === 0 ? 0 : done / total;
   return (
-    <VStack alignment="leading" spacing={0} modifiers={[containerBackground(p.canvas, 'widget'), widgetURL(model.urls.band), padding({ all: -16 })]}>
+    <VStack alignment="leading" spacing={0} modifiers={[containerBackground(p.canvas, 'widget'), widgetURL(model.urls.band), padding({ top: -((env.widgetContentMargins ? env.widgetContentMargins.top : 16) + 1), bottom: -((env.widgetContentMargins ? env.widgetContentMargins.bottom : 16) + 1), leading: -((env.widgetContentMargins ? env.widgetContentMargins.leading : 16) + 1), trailing: -((env.widgetContentMargins ? env.widgetContentMargins.trailing : 16) + 1) })]}>
       <VStack alignment="leading" spacing={4} modifiers={[padding({ all: 16 }), frame({ maxWidth: 10000, alignment: 'leading' }), background(b.bg)]}>
         <HStack>
           {caps('GOALS', b.soft)}

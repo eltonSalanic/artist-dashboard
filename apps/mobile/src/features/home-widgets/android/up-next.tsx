@@ -132,11 +132,11 @@ export function UpNextAndroid({
   }
 
   return (
-    <FlexWidget style={{ height: 'match_parent', width: 'match_parent', backgroundColor: c(p.canvas), borderRadius: RADIUS, flexDirection: 'column' }}>
+    <FlexWidget style={{ height: 'match_parent', width: 'match_parent', flexDirection: 'column' }}>
       <FlexWidget
         clickAction="OPEN_URI"
         clickActionData={{ uri: next.url }}
-        style={{ width: 'match_parent', backgroundColor: c(b.bg), borderRadius: RADIUS, padding: 16, flexDirection: 'column' }}
+        style={{ width: 'match_parent', backgroundColor: c(b.bg), borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS, padding: 16, flexDirection: 'column' }}
       >
         <FlexWidget style={{ flexDirection: 'row', justifyContent: 'space-between', width: 'match_parent' }}>
           {label('UP NEXT', b.soft)}
@@ -152,7 +152,7 @@ export function UpNextAndroid({
           <TextWidget text={next.where} maxLines={1} truncate="END" style={{ fontSize: 13, fontFamily: F.semi, color: c(b.soft) }} />
         ) : null}
       </FlexWidget>
-      <FlexWidget style={{ flexDirection: 'column', padding: 16, paddingTop: 12, width: 'match_parent' }}>
+      <FlexWidget style={{ flex: 1, backgroundColor: c(p.canvas), borderBottomLeftRadius: RADIUS, borderBottomRightRadius: RADIUS, flexDirection: 'column', padding: 16, paddingTop: 12, width: 'match_parent' }}>
         {rest.length === 0 ? (
           <TextWidget text="NOTHING ELSE PLANNED YET" style={{ fontSize: 11, fontFamily: F.heavy, color: c(p.soft), letterSpacing: 0.08 }} />
         ) : null}

@@ -139,11 +139,11 @@ export function GoalsAndroid({
   const rows = Math.max(1, Math.min(6, Math.floor((height - 130) / 46)));
 
   return (
-    <FlexWidget style={{ height: 'match_parent', width: 'match_parent', backgroundColor: c(p.canvas), borderRadius: RADIUS, flexDirection: 'column' }}>
+    <FlexWidget style={{ height: 'match_parent', width: 'match_parent', flexDirection: 'column' }}>
       <FlexWidget
         clickAction="OPEN_URI"
         clickActionData={{ uri: model.urls.band }}
-        style={{ width: 'match_parent', backgroundColor: c(b.bg), borderRadius: RADIUS, padding: 16, flexDirection: 'column' }}
+        style={{ width: 'match_parent', backgroundColor: c(b.bg), borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS, padding: 16, flexDirection: 'column' }}
       >
         <FlexWidget style={{ flexDirection: 'row', justifyContent: 'space-between', width: 'match_parent' }}>
           {caps('GOALS', b.soft)}
@@ -160,7 +160,7 @@ export function GoalsAndroid({
           </FlexWidget>
         </FlexWidget>
       </FlexWidget>
-      <FlexWidget style={{ flexDirection: 'column', paddingHorizontal: 16, paddingTop: 8, width: 'match_parent' }}>
+      <FlexWidget style={{ flex: 1, backgroundColor: c(p.canvas), borderBottomLeftRadius: RADIUS, borderBottomRightRadius: RADIUS, flexDirection: 'column', paddingHorizontal: 16, paddingTop: 8, width: 'match_parent' }}>
         {goals.slice(0, rows).map((goal, i) => (
           <FlexWidget
             key={goal.id}

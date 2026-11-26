@@ -107,7 +107,7 @@ const NotesWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
     <VStack
       alignment="leading"
       spacing={0}
-      modifiers={[containerBackground(p.canvas, 'widget'), widgetURL(latest.url), padding({ all: -16 })]}>
+      modifiers={[containerBackground(p.canvas, 'widget'), widgetURL(latest.url), padding({ top: -((env.widgetContentMargins ? env.widgetContentMargins.top : 16) + 1), bottom: -((env.widgetContentMargins ? env.widgetContentMargins.bottom : 16) + 1), leading: -((env.widgetContentMargins ? env.widgetContentMargins.leading : 16) + 1), trailing: -((env.widgetContentMargins ? env.widgetContentMargins.trailing : 16) + 1) })]}>
       <VStack
         alignment="leading"
         spacing={4}

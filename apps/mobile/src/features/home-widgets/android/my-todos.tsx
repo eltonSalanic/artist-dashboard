@@ -166,11 +166,11 @@ export function MyTodosAndroid({
   // Tall: header block, then the list on the canvas.
   const rows = Math.max(3, Math.min(8, Math.floor((height - 150) / 38)));
   return (
-    <FlexWidget style={{ height: 'match_parent', width: 'match_parent', backgroundColor: c(p.canvas), borderRadius: RADIUS, flexDirection: 'column' }}>
+    <FlexWidget style={{ height: 'match_parent', width: 'match_parent', flexDirection: 'column' }}>
       <FlexWidget
         clickAction="OPEN_URI"
         clickActionData={{ uri: top?.url ?? model.urls.app }}
-        style={{ width: 'match_parent', backgroundColor: c(b.bg), borderRadius: RADIUS, padding: 16, flexDirection: 'column' }}
+        style={{ width: 'match_parent', backgroundColor: c(b.bg), borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS, padding: 16, flexDirection: 'column' }}
       >
         {header(true)}
         <FlexWidget style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', width: 'match_parent' }}>
@@ -181,7 +181,7 @@ export function MyTodosAndroid({
           </FlexWidget>
         </FlexWidget>
       </FlexWidget>
-      <FlexWidget style={{ flexDirection: 'column', paddingHorizontal: 16, paddingTop: 6, width: 'match_parent' }}>
+      <FlexWidget style={{ flex: 1, backgroundColor: c(p.canvas), borderBottomLeftRadius: RADIUS, borderBottomRightRadius: RADIUS, flexDirection: 'column', paddingHorizontal: 16, paddingTop: 6, width: 'match_parent' }}>
         {todos.items.slice(0, rows).map((row) => (
           <FlexWidget
             key={row.id}

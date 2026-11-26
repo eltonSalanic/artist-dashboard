@@ -59,7 +59,7 @@ export function NextShowAndroid({
         width: 'match_parent',
         height: tall ? 176 : 'match_parent',
         backgroundColor: c(b.bg),
-        borderRadius: RADIUS,
+        ...(tall ? { borderTopLeftRadius: RADIUS, borderTopRightRadius: RADIUS } : { borderRadius: RADIUS }),
         padding: 16,
         flexDirection: wide ? 'row' : 'column',
         justifyContent: 'space-between',
@@ -108,9 +108,9 @@ export function NextShowAndroid({
   if (!tall) return poster;
 
   return (
-    <FlexWidget style={{ height: 'match_parent', width: 'match_parent', backgroundColor: c(p.canvas), borderRadius: RADIUS, flexDirection: 'column' }}>
+    <FlexWidget style={{ height: 'match_parent', width: 'match_parent', flexDirection: 'column' }}>
       {poster}
-      <FlexWidget style={{ flexDirection: 'column', padding: 16, paddingTop: 12, width: 'match_parent' }}>
+      <FlexWidget style={{ flex: 1, backgroundColor: c(p.canvas), borderBottomLeftRadius: RADIUS, borderBottomRightRadius: RADIUS, flexDirection: 'column', padding: 16, paddingTop: 12, width: 'match_parent' }}>
         <TextWidget
           text={model.laterShows.length > 0 ? 'AFTER THAT' : 'NOTHING ELSE BOOKED YET'}
           style={{ fontSize: 11, fontFamily: F.heavy, color: c(p.soft), letterSpacing: 0.08, marginBottom: 6 }}
