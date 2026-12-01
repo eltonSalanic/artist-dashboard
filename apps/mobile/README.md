@@ -173,6 +173,10 @@ Each would otherwise read as an oversight:
 - `react` and `jest` are listed in `expo.install.exclude` so `expo install --check` and
   `expo-doctor` stay green and a real mismatch is still visible.
 
+## Home screen widgets
+
+The iPhone and Android widgets live in `src/features/home-widgets/` (one layout per platform, one shared model) and are declared in `home-widgets.config.js`. Adding a widget or changing its sizes needs a new build; changing a layout doesn't. Open `artistdashboard://widget-lab` in a dev build to fill them with sample data. See [docs/home-widgets.md](../../docs/home-widgets.md).
+
 ## Mascots
 
 dez and bunz are drawn as SVGs in `assets/mascots/src` and converted to Lottie

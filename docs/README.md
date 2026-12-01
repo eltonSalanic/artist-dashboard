@@ -43,6 +43,7 @@ for build conventions and skills read [CLAUDE.md](../CLAUDE.md). Those describe
 | Comments & attachments — markdown, mentions, the signed-URL upload flow | Not yet written |
 | Archive — the two-tier archive/delete model and its cascade rules | Not yet written |
 | Board appearance — palettes and per-widget colour slots | Not yet written |
+| [Home screen widgets](home-widgets.md) — 13 iPhone and Android widgets in the band's colours, how the app feeds them, the corner mascot, what needs a rebuild | Built and tested on an iPhone dev build (2026-12-01); EAS app group setup still to do |
 | [Finances](finances.md) — ledger, paying members back, member overview, search, removing a member, USD only | Built on web and phone; paybacks, the member overview and All entries on `feat/finance-improvements` |
 | Show statuses — per-band show steps, categories, cancelled filtering | Not yet written; see the [plan](plans/show-statuses.md) |
 | Links on items — named web links on tasks, events, goals and reminders | Not yet written |
