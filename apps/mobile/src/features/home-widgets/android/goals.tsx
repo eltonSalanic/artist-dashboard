@@ -20,11 +20,14 @@ export function GoalsAndroid({
   scheme,
   width,
   height,
+  fewerRows = false,
 }: {
   model: HomeWidgetModel;
   scheme: Scheme;
   width: number;
   height: number;
+  /** Show fewer list rows on the large size, to free the corner for the mascot. */
+  fewerRows?: boolean;
 }) {
   const p = model.theme[scheme];
   const b = p[model.slots.goals];
@@ -136,7 +139,7 @@ export function GoalsAndroid({
   const done = goals.reduce((sum, g) => sum + g.done, 0);
   const total = goals.reduce((sum, g) => sum + g.total, 0);
   const overall = total === 0 ? 0 : done / total;
-  const rows = Math.max(1, Math.min(6, Math.floor((height - 130) / 46)));
+  const rows = Math.max(1, Math.min(fewerRows ? 3 : 6, Math.floor((height - 130) / 46)));
 
   return (
     <FlexWidget style={{ height: 'match_parent', width: 'match_parent', flexDirection: 'column' }}>

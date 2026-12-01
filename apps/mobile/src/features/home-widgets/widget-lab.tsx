@@ -21,7 +21,7 @@ export function WidgetLab() {
   const sample = (palette: BoardPalette = 'playful') => ({
     ...sampleInput(new Date(), palette),
     mascot: params.who ?? chosen,
-    mascotStyle: params.mascot ?? 'peek',
+    mascotStyle: params.mascot ?? 'stand',
   });
 
   const show = (source: WidgetSource, label: string) => {

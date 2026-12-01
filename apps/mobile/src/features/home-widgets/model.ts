@@ -693,7 +693,7 @@ export function buildWidgetModel(input: WidgetInput, now = new Date()): HomeWidg
     notes,
     mascot: {
       name: input.mascot ?? 'dez',
-      style: input.mascotStyle ?? 'peek',
+      style: input.mascotStyle ?? 'stand',
       dir: null,
       mood: mascotMood(shows.length, shows[0] ? daysFromToday(shows[0].startsAt, now) : null, shows[0]?.location ?? shows[0]?.title ?? null, todos),
     },

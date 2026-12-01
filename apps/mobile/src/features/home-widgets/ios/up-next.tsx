@@ -2,7 +2,7 @@
 // Widgets are not React components: iOS serializes these functions for the
 // widget runtime and Android calls them to build a tree, so the React
 // Compiler's memo hooks must stay out.
-import { HStack, Link, Rectangle, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { HStack, Image, Link, Rectangle, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import {
   background,
   containerBackground,
@@ -12,7 +12,9 @@ import {
   kerning,
   lineLimit,
   minimumScaleFactor,
+  offset,
   padding,
+  resizable,
   widgetURL,
 } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
@@ -42,6 +44,28 @@ const UpNextWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
   }
   const p = model.theme[env.colorScheme === 'dark' ? 'dark' : 'light'];
   const b = p[model.slots.agenda];
+
+  // The band's mascot standing in the large size's bottom corner, in room the
+  // list leaves free by showing fewer rows, so it never covers text.
+  const mm = model.mascot;
+  const mg = env.widgetContentMargins ? env.widgetContentMargins : { top: 16, bottom: 16, leading: 16, trailing: 16 };
+  const corner = !!(mm && mm.dir && mm.style !== 'off');
+  const withMascot = (view: React.JSX.Element, dark: boolean) => {
+    if (!corner) return view;
+    const ratios: Record<string, number> = { dez: 158 / 300, bunz: 213 / 287 };
+    // Bunz's pigtails make her read bigger than Dez at the same height.
+    const h = 62 * (mm.name === 'bunz' ? 0.85 : 1);
+    return (
+      <ZStack alignment="bottomTrailing">
+        {view}
+        <Image
+          uiImage={`${mm.dir}/${mm.name}-hero-${dark ? 'light' : 'ink'}.png`}
+          modifiers={[resizable(), frame({ width: h * (ratios[mm.name] || 0.6), height: h }), offset({ x: mg.trailing - 12, y: mg.bottom - 6 })]}
+        />
+      </ZStack>
+    );
+  };
+
   const family = env.widgetFamily;
 
   const flat = model.agenda.flatMap((day) =>
@@ -123,7 +147,7 @@ const UpNextWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
 
   // systemLarge: the next plan on top, the rest by day below. Room for about
   // six rows plus their day headings.
-  let budget = 7;
+  let budget = corner ? 5 : 7;
   const rest: { label: string; short: string; items: typeof flat }[] = [];
   for (const day of model.agenda) {
     const items = flat.filter((item, index) => index > 0 && item.dayShort === day.short);
@@ -133,7 +157,7 @@ const UpNextWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
     budget -= shown.length + 1;
   }
 
-  return (
+  return withMascot(
     <VStack alignment="leading" spacing={0} modifiers={[containerBackground(p.canvas, 'widget'), widgetURL(next.url), padding({ top: -((env.widgetContentMargins ? env.widgetContentMargins.top : 16) + 1), bottom: -((env.widgetContentMargins ? env.widgetContentMargins.bottom : 16) + 1), leading: -((env.widgetContentMargins ? env.widgetContentMargins.leading : 16) + 1), trailing: -((env.widgetContentMargins ? env.widgetContentMargins.trailing : 16) + 1) })]}>
       <VStack alignment="leading" spacing={4} modifiers={[padding({ all: 16 }), frame({ maxWidth: 10000, alignment: 'leading' }), background(b.bg)]}>
         <HStack>
@@ -184,7 +208,7 @@ const UpNextWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
         <Spacer />
       </VStack>
     </VStack>
-  );
+  , env.colorScheme === 'dark');
 };
 
 export default createWidget('UpNext', UpNextWidget);

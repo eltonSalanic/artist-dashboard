@@ -26,11 +26,14 @@ export function UpNextAndroid({
   scheme,
   width,
   height,
+  fewerRows = false,
 }: {
   model: HomeWidgetModel;
   scheme: Scheme;
   width: number;
   height: number;
+  /** Show fewer list rows on the large size, to free the corner for the mascot. */
+  fewerRows?: boolean;
 }) {
   const p = model.theme[scheme];
   const b = p[model.slots.agenda];
@@ -121,7 +124,7 @@ export function UpNextAndroid({
   }
 
   // Tall: header block, then the rest by day on the canvas.
-  let budget = Math.max(4, Math.floor((height - 150) / 42));
+  let budget = Math.max(4, Math.floor((height - 150) / 42)) - (fewerRows ? 2 : 0);
   const rest: { label: string; short: string; items: Row[] }[] = [];
   for (const day of model.agenda) {
     const items = flat.filter((item, index) => index > 0 && item.dayShort === day.short);

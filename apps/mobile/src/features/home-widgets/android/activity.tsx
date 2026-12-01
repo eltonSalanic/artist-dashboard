@@ -19,11 +19,14 @@ export function ActivityAndroid({
   scheme,
   width,
   height,
+  fewerRows = false,
 }: {
   model: HomeWidgetModel;
   scheme: Scheme;
   width: number;
   height: number;
+  /** Show fewer list rows on the large size, to free the corner for the mascot. */
+  fewerRows?: boolean;
 }) {
   const p = model.theme[scheme];
   const b = p[model.slots.activity];
@@ -112,7 +115,7 @@ export function ActivityAndroid({
         <TextWidget text={latest.text} maxLines={2} truncate="END" style={{ fontSize: 20, fontFamily: F.black, color: c(b.ink) }} />
       </FlexWidget>
       <FlexWidget style={{ flex: 1, backgroundColor: c(p.canvas), borderBottomLeftRadius: RADIUS, borderBottomRightRadius: RADIUS, flexDirection: 'column', paddingHorizontal: 16, paddingTop: 8, width: 'match_parent' }}>
-        {items.slice(1, 7).map((a, i) => {
+        {items.slice(1, fewerRows ? 5 : 7).map((a, i) => {
           const av = avatarFor(a.initials);
           return (
             <FlexWidget key={a.id} style={{ flexDirection: 'column', width: 'match_parent' }}>

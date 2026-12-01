@@ -17,11 +17,14 @@ export function NotesAndroid({
   scheme,
   width,
   height,
+  fewerRows = false,
 }: {
   model: HomeWidgetModel;
   scheme: Scheme;
   width: number;
   height: number;
+  /** Show fewer list rows on the large size, to free the corner for the mascot. */
+  fewerRows?: boolean;
 }) {
   const p = model.theme[scheme];
   const b = p[model.slots.notes];
@@ -93,7 +96,7 @@ export function NotesAndroid({
     );
   }
 
-  const more = notes.slice(1, 4);
+  const more = notes.slice(1, fewerRows ? 3 : 4);
   return (
     <FlexWidget style={{ height: 'match_parent', width: 'match_parent', flexDirection: 'column' }}>
       <FlexWidget

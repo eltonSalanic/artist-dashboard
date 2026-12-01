@@ -2,7 +2,7 @@
 // Widgets are not React components: iOS serializes these functions for the
 // widget runtime and Android calls them to build a tree, so the React
 // Compiler's memo hooks must stay out.
-import { HStack, Rectangle, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
+import { HStack, Image, Rectangle, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import {
   background,
   clipShape,
@@ -13,7 +13,9 @@ import {
   kerning,
   lineLimit,
   minimumScaleFactor,
+  offset,
   padding,
+  resizable,
   widgetURL,
 } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
@@ -43,6 +45,28 @@ const ActivityWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
   }
   const p = model.theme[env.colorScheme === 'dark' ? 'dark' : 'light'];
   const b = p[model.slots.activity];
+
+  // The band's mascot standing in the large size's bottom corner, in room the
+  // list leaves free by showing fewer rows, so it never covers text.
+  const mm = model.mascot;
+  const mg = env.widgetContentMargins ? env.widgetContentMargins : { top: 16, bottom: 16, leading: 16, trailing: 16 };
+  const corner = !!(mm && mm.dir && mm.style !== 'off');
+  const withMascot = (view: React.JSX.Element, dark: boolean) => {
+    if (!corner) return view;
+    const ratios: Record<string, number> = { dez: 158 / 300, bunz: 213 / 287 };
+    // Bunz's pigtails make her read bigger than Dez at the same height.
+    const h = 62 * (mm.name === 'bunz' ? 0.85 : 1);
+    return (
+      <ZStack alignment="bottomTrailing">
+        {view}
+        <Image
+          uiImage={`${mm.dir}/${mm.name}-hero-${dark ? 'light' : 'ink'}.png`}
+          modifiers={[resizable(), frame({ width: h * (ratios[mm.name] || 0.6), height: h }), offset({ x: mg.trailing - 12, y: mg.bottom - 6 })]}
+        />
+      </ZStack>
+    );
+  };
+
   const items = model.activity;
   const family = env.widgetFamily;
   const fill = frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' });
@@ -118,7 +142,7 @@ const ActivityWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
     return p[avatarSlots[sum % avatarSlots.length]];
   };
 
-  return (
+  return withMascot(
     <VStack
       alignment="leading"
       spacing={0}
@@ -140,7 +164,7 @@ const ActivityWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
         </Text>
       </VStack>
       <VStack alignment="leading" spacing={0} modifiers={[padding({ horizontal: 16, top: 10, bottom: 12 }), fill]}>
-        {items.slice(1, 7).map((a, i) => {
+        {items.slice(1, corner ? 5 : 7).map((a, i) => {
           const av = avatarFor(a.initials);
           return (
             <VStack key={a.id} alignment="leading" spacing={0}>
@@ -167,7 +191,7 @@ const ActivityWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
         <Spacer />
       </VStack>
     </VStack>
-  );
+  , env.colorScheme === 'dark');
 };
 
 export default createWidget('Activity', ActivityWidget);

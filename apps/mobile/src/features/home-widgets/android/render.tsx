@@ -76,4 +76,8 @@ export function renderAndroidWidget(
 const MASCOT_ON: Record<string, keyof HomeWidgetModel['slots'] | undefined> = {
   NextShow: 'shows',
   MyTodos: 'todos',
+  UpNext: 'agenda',
+  Goals: 'goals',
+  Activity: 'activity',
+  Notes: 'notes',
 };
