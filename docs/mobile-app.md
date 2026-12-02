@@ -306,10 +306,12 @@ Two things worth knowing for later phases:
   mail going again. The migration is hand-written with `ALTER TABLE … RENAME`;
   `migrate diff` confirms no drift. Any future rename in this repo needs the
   same `--create-only` inspection.
-- **`expo-server-sdk` is unusable here.** It is ESM-only and ts-jest cannot
+- **`expo-server-sdk` was unusable here.** It is ESM-only and ts-jest could not
   require it, the same wall this codebase already hit with svix.
   `ExpoPushTransport` uses `fetch` against the endpoint and shapes read off
-  `expo-server-sdk@7.2.0`.
+  `expo-server-sdk@7.2.0`. (Since 2026-12-02 the API is an ES module tested
+  with Vitest, so the SDK could be used now; why it still isn't is in
+  [notifications.md](notifications.md).)
 
 Also fixed in passing: `apps/api`'s `npm test` ran `jest` only, and ts-jest here
 does not typecheck — so the suite could pass while `tsc` failed. It genuinely

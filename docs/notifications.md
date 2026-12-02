@@ -234,12 +234,16 @@ a successful send, the delivery re-queues and the phone is notified again. The
 `dedupeKey` is passed as `collapseId` instead, which makes the repeat *replace*
 the earlier notification on the device rather than stack beside it.
 
-**`expo-server-sdk` is not used.** It is the official client, but it is ESM-only
-(`"type": "module"`) and ts-jest cannot require it — the same wall this codebase
-already hit with svix. `ExpoPushTransport` speaks to
-`https://exp.host/--/api/v2/push/send` over `fetch` instead; the endpoint, the
-request shape, the 100-recipient chunk limit and the `DeviceNotRegistered`
-sentinel were all read off `expo-server-sdk@7.2.0` rather than recalled.
+**`expo-server-sdk` is not used.** It is the official client. It is ESM-only,
+which kept it out while the API was CommonJS and tested with ts-jest. Since
+2026-12-02 the API is an ES module tested with Vitest, so that wall is gone,
+but the swap was left alone: the SDK retries rate-limited requests itself and
+throws its own errors, which would change how failures reach the dispatcher's
+backoff, and the transport's tests are written against the `fetch` request.
+`ExpoPushTransport` speaks to `https://exp.host/--/api/v2/push/send` over
+`fetch`; the endpoint, the request shape, the 100-recipient chunk limit and the
+`DeviceNotRegistered` sentinel were all read off `expo-server-sdk@7.2.0` rather
+than recalled.
 
 ### Where the mute setting lives
 
