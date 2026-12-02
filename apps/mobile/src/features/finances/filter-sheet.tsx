@@ -6,6 +6,7 @@ import {
   activeFinanceFilterCount,
   type FinanceMemberRef,
   type FinanceViewFilters,
+  type OwnCategory,
 } from '@artist/shared';
 import { Button } from '@/components/button';
 import { PosterText } from '@/components/poster-text';
@@ -48,8 +49,8 @@ export function FilterSheet({
   kinds?: boolean;
   /** Search in the sheet, for a screen without a search box of its own. */
   search?: boolean;
-  /** The band's own expense category names. */
-  customCategories?: string[];
+  /** The band's own expense and income categories. */
+  customCategories?: OwnCategory[];
 }) {
   const tokens = useTokens();
   const shadows = useShadows();

@@ -49,7 +49,7 @@ export class FinancesController {
     private readonly categories: FinanceCategoriesService,
   ) {}
 
-  /** The band's own expense categories, beside the built-in ones. */
+  /** The band's own expense and income categories, beside the built-in ones. */
   @Get('categories')
   listCategories(
     @Param('boardId') boardId: string,

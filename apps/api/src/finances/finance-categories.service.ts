@@ -9,24 +9,31 @@ import {
   can,
   categoryLabel,
   customCategoryKey,
-  isCustomCategory,
+  parseCustomCategory,
   type CreateFinanceCategoryDto,
+  type FinanceKind,
   type FinanceCustomCategoryDto,
 } from '@artist/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import type { FinanceActor } from './finances.service';
 
-const toDto = (row: { id: string; name: string }): FinanceCustomCategoryDto => ({
+const toDto = (row: {
+  id: string;
+  kind: FinanceKind;
+  name: string;
+}): FinanceCustomCategoryDto => ({
   id: row.id,
+  kind: row.kind,
   name: row.name,
-  key: customCategoryKey(row.name),
+  key: customCategoryKey(row.kind, row.name),
 });
 
 /**
- * A band's own expense categories, offered beside the built-in ones. Anyone
+ * A band's own expense and income categories, offered beside the built-in
+ * ones (a name can exist once per kind). Anyone
  * who can log money can add one, since whoever is holding the receipt is the
  * one who knows what it was for; only admins take one off the list. Entries
- * store the name (`custom:<name>`), so taking one off never rewrites history.
+ * store the name (`custom:<name>` or `custom-income:<name>`), so taking one off never rewrites history.
  */
 @Injectable()
 export class FinanceCategoriesService {
@@ -39,14 +46,14 @@ export class FinanceCategoriesService {
     this.require(actor, 'finance.view');
     const rows = await this.prisma.financeCustomCategory.findMany({
       where: { boardId },
-      orderBy: { name: 'asc' },
+      orderBy: [{ kind: 'asc' }, { name: 'asc' }],
     });
     return rows.map(toDto);
   }
 
   /**
-   * Adding a name the band already has (in any case) hands back the one it
-   * has, so two people adding "Van repairs" end up with one category.
+   * Adding a name the band already has for that kind (in any case) hands
+   * back the one it has, so two people adding "Van repairs" end up with one.
    */
   async create(
     boardId: string,
@@ -54,23 +61,23 @@ export class FinanceCategoriesService {
     dto: CreateFinanceCategoryDto,
   ): Promise<FinanceCustomCategoryDto> {
     this.require(actor, 'finance.create');
-    const builtIn = builtInCategoryNamed('EXPENSE', dto.name);
+    const builtIn = builtInCategoryNamed(dto.kind, dto.name);
     if (builtIn) {
       throw new BadRequestException(
         `“${categoryLabel(builtIn)}” is already a category`,
       );
     }
-    const existing = await this.findNamed(boardId, dto.name);
+    const existing = await this.findNamed(boardId, dto.kind, dto.name);
     if (existing) return toDto(existing);
     try {
       return toDto(
         await this.prisma.financeCustomCategory.create({
-          data: { boardId, name: dto.name },
+          data: { boardId, kind: dto.kind, name: dto.name },
         }),
       );
     } catch (error) {
       // Someone added the same name a moment ago.
-      const raced = await this.findNamed(boardId, dto.name);
+      const raced = await this.findNamed(boardId, dto.kind, dto.name);
       if (raced) return toDto(raced);
       throw error;
     }
@@ -91,10 +98,11 @@ export class FinanceCategoriesService {
    * band's list, so a typo in an API call can't invent one.
    */
   async assertUsable(boardId: string, key: string) {
-    if (!isCustomCategory(key)) return;
-    const name = categoryLabel(key);
+    const custom = parseCustomCategory(key);
+    if (!custom) return;
+    const { kind, name } = custom;
     const found = await this.prisma.financeCustomCategory.findFirst({
-      where: { boardId, name },
+      where: { boardId, kind, name },
       select: { id: true },
     });
     if (!found) {
@@ -104,9 +112,9 @@ export class FinanceCategoriesService {
     }
   }
 
-  private findNamed(boardId: string, name: string) {
+  private findNamed(boardId: string, kind: FinanceKind, name: string) {
     return this.prisma.financeCustomCategory.findFirst({
-      where: { boardId, name: { equals: name, mode: 'insensitive' } },
+      where: { boardId, kind, name: { equals: name, mode: 'insensitive' } },
     });
   }
 

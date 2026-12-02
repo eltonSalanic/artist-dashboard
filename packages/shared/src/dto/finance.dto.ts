@@ -1,11 +1,12 @@
 import { z } from 'zod';
 import { FinanceKinds, FinanceStates, type FinanceKind, type FinanceState } from '../enums';
 import {
-  CUSTOM_CATEGORY_PREFIX,
+  CUSTOM_INCOME_CATEGORY_PREFIX,
   FinanceCategoryKeys,
   MAX_CUSTOM_CATEGORY_NAME,
   categoryKind,
   normalizeCategoryName,
+  parseCustomCategory,
   type Balances,
   type LedgerTotals,
 } from '../finance';
@@ -27,17 +28,23 @@ const customCategoryName = z
       .max(MAX_CUSTOM_CATEGORY_NAME, `Keep it under ${MAX_CUSTOM_CATEGORY_NAME + 1} characters`),
   );
 
-/** A built-in key, or `custom:<name>` for one of the band's own. */
+/**
+ * A built-in key, or `custom:<name>` / `custom-income:<name>` for one of the
+ * band's own expense or income categories.
+ */
 const categoryKey = z.union([
   z.enum(FinanceCategoryKeys),
   z
     .string()
-    .startsWith(CUSTOM_CATEGORY_PREFIX)
-    .max(CUSTOM_CATEGORY_PREFIX.length + MAX_CUSTOM_CATEGORY_NAME)
+    .max(CUSTOM_INCOME_CATEGORY_PREFIX.length + MAX_CUSTOM_CATEGORY_NAME)
     .refine(
       (key) => {
-        const name = key.slice(CUSTOM_CATEGORY_PREFIX.length);
-        return name.length > 0 && name === normalizeCategoryName(name);
+        const name = parseCustomCategory(key)?.name;
+        return (
+          !!name &&
+          name.length <= MAX_CUSTOM_CATEGORY_NAME &&
+          name === normalizeCategoryName(name)
+        );
       },
       { message: 'Not a category' },
     ),
@@ -126,17 +133,20 @@ export const removeMemberSchema = z
 export type RemoveMemberDto = z.infer<typeof removeMemberSchema>;
 
 export const createFinanceCategorySchema = z.object({
+  /** Expense unless it says income; the same name can exist once per kind. */
+  kind: z.enum(FinanceKinds).default('EXPENSE'),
   name: customCategoryName,
 });
 export type CreateFinanceCategoryDto = z.infer<typeof createFinanceCategorySchema>;
 
 // ---- Responses ----
 
-/** One of the band's own expense categories. */
+/** One of the band's own expense or income categories. */
 export interface FinanceCustomCategoryDto {
   id: string;
+  kind: FinanceKind;
   name: string;
-  /** What an entry stores: `custom:<name>`. */
+  /** What an entry stores: `custom:<name>` or `custom-income:<name>`. */
   key: string;
 }
 

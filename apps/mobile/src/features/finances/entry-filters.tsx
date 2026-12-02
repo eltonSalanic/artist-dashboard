@@ -9,6 +9,7 @@ import {
   type FinanceMemberRef,
   type FinanceSort,
   type FinanceViewFilters,
+  type OwnCategory,
 } from '@artist/shared';
 import { ChoiceChips } from '@/components/choice-chips';
 import { PickOne } from '@/components/pick-one';
@@ -40,8 +41,8 @@ export function FinanceFilters({
   members?: FinanceMemberRef[];
   kinds?: boolean;
   payback?: boolean;
-  /** The band's own expense category names, offered after the built-in ones. */
-  customCategories?: string[];
+  /** The band's own categories, each offered after its kind's built-in ones. */
+  customCategories?: OwnCategory[];
 }) {
   // Typed amounts stay as typed; the filter only takes them once they parse.
   const [min, setMin] = useState(toText(filters.minCents));

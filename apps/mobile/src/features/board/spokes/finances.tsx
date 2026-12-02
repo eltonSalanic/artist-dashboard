@@ -552,7 +552,7 @@ function Entries({
         onChange={setFilters}
         resultCount={rows.length}
         members={members}
-        customCategories={ownCategories.data?.map((c) => c.name)}
+        customCategories={ownCategories.data}
       />
     </View>
   );

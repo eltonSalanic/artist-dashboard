@@ -9,6 +9,7 @@ import {
   canEditEntry,
   financeCsv,
   ledgerTotals,
+  parseCustomCategory,
   parseMoneyToCents,
   paybackStatus,
   showSettlement,
@@ -231,44 +232,79 @@ describe('cancelledShowMoneyNotice', () => {
   });
 });
 
-describe('a band’s own expense categories', () => {
-  it('stores the name in the key, so every list reads it without a lookup', () => {
-    const key = customCategoryKey('  Van   repairs ');
+describe('a band’s own categories', () => {
+  it('stores the name and kind in the key, so every list reads it without a lookup', () => {
+    const key = customCategoryKey('EXPENSE', '  Van   repairs ');
     expect(key).toBe('custom:Van repairs');
     expect(categoryLabel(key)).toBe('Van repairs');
     expect(categoryKind(key)).toBe('EXPENSE');
+
+    const income = customCategoryKey('INCOME', 'Patreon');
+    expect(income).toBe('custom-income:Patreon');
+    expect(categoryLabel(income)).toBe('Patreon');
+    expect(categoryKind(income)).toBe('INCOME');
+    expect(parseCustomCategory(income)).toEqual({ kind: 'INCOME', name: 'Patreon' });
+    expect(parseCustomCategory('GEAR')).toBeNull();
+    expect(parseCustomCategory('custom-income:')).toBeNull();
   });
 
-  it('offers them after the built-in expense categories, A to Z, and never for income', () => {
-    const expense = categoryOptions('EXPENSE', ['Van repairs', 'Drum heads']);
+  it('offers each kind’s own after its built-in ones, A to Z', () => {
+    const own = [
+      { kind: 'EXPENSE' as const, name: 'Van repairs' },
+      { kind: 'EXPENSE' as const, name: 'Drum heads' },
+      { kind: 'INCOME' as const, name: 'Patreon' },
+      { kind: 'INCOME' as const, name: 'Bandcamp' },
+    ];
+    const expense = categoryOptions('EXPENSE', own);
     expect(expense.slice(-2).map((c) => c.label)).toEqual(['Drum heads', 'Van repairs']);
     expect(expense[0]).toMatchObject({ key: 'GEAR', custom: false });
-    expect(categoryOptions('INCOME', ['Van repairs']).some((c) => c.custom)).toBe(false);
+    expect(expense.some((c) => c.key.startsWith('custom-income:'))).toBe(false);
+
+    const income = categoryOptions('INCOME', own);
+    expect(income[0]).toMatchObject({ key: 'SHOW_FEE', custom: false });
+    expect(income.slice(-2)).toEqual([
+      { key: 'custom-income:Bandcamp', label: 'Bandcamp', custom: true },
+      { key: 'custom-income:Patreon', label: 'Patreon', custom: true },
+    ]);
+    expect(income.some((c) => c.key.startsWith('custom:'))).toBe(false);
+
+    const all = categoryOptions('all', own).map((c) => c.label);
+    expect(all.indexOf('Van repairs')).toBeLessThan(all.indexOf('Show fee'));
+    expect(all.at(-1)).toBe('Patreon');
   });
 
-  it('spots a typed name that is already a built-in one', () => {
+  it('spots a typed name that is already a built-in one of that kind', () => {
     expect(builtInCategoryNamed('EXPENSE', ' gear ')).toBe('GEAR');
     expect(builtInCategoryNamed('EXPENSE', 'Van repairs')).toBeNull();
+    expect(builtInCategoryNamed('INCOME', 'show FEE')).toBe('SHOW_FEE');
+    expect(builtInCategoryNamed('INCOME', 'gear')).toBeNull();
   });
 
-  it('accepts one on an expense, not on income', () => {
-    const base = {
-      amountCents: 100,
-      occurredOn: '2026-11-01',
-      category: 'custom:Van repairs',
-    };
-    expect(createFinanceEntrySchema.safeParse({ ...base, kind: 'EXPENSE' }).success).toBe(true);
-    expect(createFinanceEntrySchema.safeParse({ ...base, kind: 'INCOME' }).success).toBe(false);
-    expect(
-      createFinanceEntrySchema.safeParse({ ...base, kind: 'EXPENSE', category: 'custom:' }).success,
-    ).toBe(false);
+  it('accepts each kind’s key only on that kind of entry', () => {
+    const base = { amountCents: 100, occurredOn: '2026-11-01' };
+    const parse = (kind: 'EXPENSE' | 'INCOME', category: string) =>
+      createFinanceEntrySchema.safeParse({ ...base, kind, category }).success;
+    expect(parse('EXPENSE', 'custom:Van repairs')).toBe(true);
+    expect(parse('INCOME', 'custom:Van repairs')).toBe(false);
+    expect(parse('INCOME', 'custom-income:Patreon')).toBe(true);
+    expect(parse('EXPENSE', 'custom-income:Patreon')).toBe(false);
+    expect(parse('EXPENSE', 'custom:')).toBe(false);
+    expect(parse('INCOME', 'custom-income:')).toBe(false);
+    expect(parse('INCOME', `custom-income:${'x'.repeat(41)}`)).toBe(false);
+    expect(parse('INCOME', 'custom-income: Patreon')).toBe(false);
   });
 
-  it('tidies the name and caps its length', () => {
+  it('tidies the name, caps its length and defaults to an expense category', () => {
     expect(createFinanceCategorySchema.parse({ name: '  Van   repairs ' })).toEqual({
+      kind: 'EXPENSE',
       name: 'Van repairs',
+    });
+    expect(createFinanceCategorySchema.parse({ kind: 'INCOME', name: 'Patreon' })).toEqual({
+      kind: 'INCOME',
+      name: 'Patreon',
     });
     expect(createFinanceCategorySchema.safeParse({ name: '   ' }).success).toBe(false);
     expect(createFinanceCategorySchema.safeParse({ name: 'x'.repeat(41) }).success).toBe(false);
+    expect(createFinanceCategorySchema.safeParse({ kind: 'GIFT', name: 'x' }).success).toBe(false);
   });
 });

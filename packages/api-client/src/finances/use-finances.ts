@@ -183,7 +183,7 @@ export function useVoidFinanceEntry(boardId: string) {
 
 const categoriesKey = (boardId: string) => ["finance-categories", boardId];
 
-/** The band's own expense categories, A–Z. Built-in ones aren't in here. */
+/** The band's own expense and income categories (each has its kind), A–Z within a kind. Built-in ones aren't in here. */
 export function useFinanceCategories(boardId: string, enabled = true) {
   return useQuery({
     queryKey: categoriesKey(boardId),

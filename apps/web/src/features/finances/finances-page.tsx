@@ -310,10 +310,7 @@ function Finances({ boardId }: { boardId: string }) {
                 onChange={(category) => setFilters({ ...filters, category })}
                 options={[
                   { value: "all", label: "All categories" },
-                  ...categoryOptions(
-                    "all",
-                    (ownCategories.data ?? []).map((c) => c.name),
-                  ).map((c) => ({
+                  ...categoryOptions("all", ownCategories.data ?? []).map((c) => ({
                     value: c.key,
                     label: c.label,
                   })),

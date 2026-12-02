@@ -189,10 +189,29 @@ describe('FinancesService', () => {
       prisma.financeCustomCategory.findFirst.mockResolvedValueOnce({ id: 'c1' });
       await service.create('b1', admin, { ...dto, category: 'custom:Van repairs' });
       expect(prisma.financeCustomCategory.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { boardId: 'b1', name: 'Van repairs' } }),
+        expect.objectContaining({
+          where: { boardId: 'b1', kind: 'EXPENSE', name: 'Van repairs' },
+        }),
       );
       expect(createCall(0)).toMatchObject({
         data: { category: 'custom:Van repairs' },
+      });
+    });
+
+    it('files income under one of the band’s own income categories', async () => {
+      prisma.financeCustomCategory.findFirst.mockResolvedValueOnce({ id: 'c2' });
+      await service.create('b1', admin, {
+        ...dto,
+        kind: 'INCOME',
+        category: 'custom-income:Patreon',
+      });
+      expect(prisma.financeCustomCategory.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { boardId: 'b1', kind: 'INCOME', name: 'Patreon' },
+        }),
+      );
+      expect(createCall(0)).toMatchObject({
+        data: { kind: 'INCOME', category: 'custom-income:Patreon' },
       });
     });
 

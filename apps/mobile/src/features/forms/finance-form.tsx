@@ -515,16 +515,13 @@ function CategoryPick({
   onChange: (key: string) => void;
 }) {
   const { can } = usePermissions();
-  const own = useFinanceCategories(boardId, kind === 'EXPENSE');
+  const own = useFinanceCategories(boardId);
   const createCategory = useCreateFinanceCategory(boardId);
   const deleteCategory = useDeleteFinanceCategory(boardId);
   const manages = can('finance.manage');
 
-  const custom = kind === 'EXPENSE' ? (own.data ?? []) : [];
-  const options = categoryOptions(
-    kind,
-    custom.map((c) => c.name),
-  );
+  const custom = (own.data ?? []).filter((c) => c.kind === kind);
+  const options = categoryOptions(kind, custom);
   const offList = isCustomCategory(value) && !options.some((o) => o.key === value);
   // An entry filed under a category since taken off the list still shows it.
   if (offList && value === saved) {
@@ -566,17 +563,17 @@ function CategoryPick({
       value={value}
       onChange={(picked) => onChange(picked ?? first.key)}
       adder={
-        kind === 'EXPENSE' && can('finance.create')
+        can('finance.create')
           ? {
               label: 'New category',
-              placeholder: 'Van repairs',
+              placeholder: kind === 'INCOME' ? 'Patreon' : 'Van repairs',
               maxLength: MAX_CUSTOM_CATEGORY_NAME,
               onAdd: async (name) => {
                 // Typing "gear" picks Gear rather than making a second one.
-                const builtIn = builtInCategoryNamed('EXPENSE', name);
+                const builtIn = builtInCategoryNamed(kind, name);
                 if (builtIn) return builtIn;
                 try {
-                  return (await createCategory.mutateAsync({ name })).key;
+                  return (await createCategory.mutateAsync({ kind, name })).key;
                 } catch {
                   return null;
                 }

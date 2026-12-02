@@ -724,18 +724,20 @@ model FinanceEntry {
   @@index([eventId])
 }
 
-/// A band's own expense category, offered beside the built-in ones. Entries
-/// store `custom:<name>`, not this row's id, so removing a category from the
-/// list never changes what past entries say. Names are unique per band,
+/// A band's own expense or income category, offered beside the built-in
+/// ones. Entries store `custom:<name>` (expense) or `custom-income:<name>`
+/// (income), not this row's id, so removing a category from the list never
+/// changes what past entries say. Names are unique per band and kind,
 /// ignoring case (enforced in the service).
 model FinanceCustomCategory {
-  id        String   @id @default(uuid()) @db.Uuid
-  boardId   String   @db.Uuid
+  id        String      @id @default(uuid()) @db.Uuid
+  boardId   String      @db.Uuid
+  kind      FinanceKind @default(EXPENSE)
   name      String
-  createdAt DateTime @default(now())
-  board     Board    @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+  board     Board       @relation(fields: [boardId], references: [id], onDelete: Cascade)
 
-  @@unique([boardId, name])
+  @@unique([boardId, kind, name])
 }
 
 /// Named external web links; each belongs to exactly one item.

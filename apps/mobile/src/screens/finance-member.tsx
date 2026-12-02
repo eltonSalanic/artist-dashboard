@@ -235,7 +235,7 @@ export function FinanceMemberScreen({ boardId, userId }: { boardId: string; user
                         onChange={setFilters}
                         kinds={false}
                         payback={false}
-                        customCategories={ownCategories.data?.map((c) => c.name)}
+                        customCategories={ownCategories.data}
                       />
                       {active > 0 && (
                         <Button

@@ -21,12 +21,24 @@ describe('FinanceCategoriesService', () => {
 
   beforeEach(() => jest.clearAllMocks());
 
-  it('lists the band’s own categories with the key entries store', async () => {
+  it('lists the band’s own categories of both kinds with the key entries store', async () => {
     prisma.financeCustomCategory.findMany.mockResolvedValue([
-      { id: 'c1', name: 'Van repairs' },
+      { id: 'c1', kind: 'EXPENSE', name: 'Van repairs' },
+      { id: 'c2', kind: 'INCOME', name: 'Patreon' },
     ]);
     await expect(service.list('b1', member)).resolves.toEqual([
-      { id: 'c1', name: 'Van repairs', key: 'custom:Van repairs' },
+      {
+        id: 'c1',
+        kind: 'EXPENSE',
+        name: 'Van repairs',
+        key: 'custom:Van repairs',
+      },
+      {
+        id: 'c2',
+        kind: 'INCOME',
+        name: 'Patreon',
+        key: 'custom-income:Patreon',
+      },
     ]);
   });
 
@@ -34,30 +46,67 @@ describe('FinanceCategoriesService', () => {
     prisma.financeCustomCategory.findFirst.mockResolvedValue(null);
     prisma.financeCustomCategory.create.mockResolvedValue({
       id: 'c1',
+      kind: 'EXPENSE',
       name: 'Van repairs',
     });
     await expect(
-      service.create('b1', member, { name: 'Van repairs' }),
+      service.create('b1', member, { kind: 'EXPENSE', name: 'Van repairs' }),
     ).resolves.toMatchObject({ key: 'custom:Van repairs' });
     expect(prisma.financeCustomCategory.create).toHaveBeenCalledWith({
-      data: { boardId: 'b1', name: 'Van repairs' },
+      data: { boardId: 'b1', kind: 'EXPENSE', name: 'Van repairs' },
+    });
+  });
+
+  it('adds an income category under its own key', async () => {
+    prisma.financeCustomCategory.findFirst.mockResolvedValue(null);
+    prisma.financeCustomCategory.create.mockResolvedValue({
+      id: 'c2',
+      kind: 'INCOME',
+      name: 'Patreon',
+    });
+    await expect(
+      service.create('b1', member, { kind: 'INCOME', name: 'Patreon' }),
+    ).resolves.toMatchObject({ kind: 'INCOME', key: 'custom-income:Patreon' });
+    expect(prisma.financeCustomCategory.create).toHaveBeenCalledWith({
+      data: { boardId: 'b1', kind: 'INCOME', name: 'Patreon' },
     });
   });
 
   it('hands back the one the band has when the name differs only in case', async () => {
     prisma.financeCustomCategory.findFirst.mockResolvedValue({
       id: 'c1',
+      kind: 'EXPENSE',
       name: 'Van repairs',
     });
     await expect(
-      service.create('b1', member, { name: 'van REPAIRS' }),
+      service.create('b1', member, { kind: 'EXPENSE', name: 'van REPAIRS' }),
     ).resolves.toMatchObject({ id: 'c1', name: 'Van repairs' });
     expect(prisma.financeCustomCategory.create).not.toHaveBeenCalled();
   });
 
-  it('won’t copy a built-in category', async () => {
+  it('only looks for a duplicate within the same kind', async () => {
+    prisma.financeCustomCategory.findFirst.mockResolvedValue(null);
+    prisma.financeCustomCategory.create.mockResolvedValue({
+      id: 'c3',
+      kind: 'INCOME',
+      name: 'Van repairs',
+    });
+    await service.create('b1', member, { kind: 'INCOME', name: 'Van repairs' });
+    expect(prisma.financeCustomCategory.findFirst).toHaveBeenCalledWith({
+      where: {
+        boardId: 'b1',
+        kind: 'INCOME',
+        name: { equals: 'Van repairs', mode: 'insensitive' },
+      },
+    });
+  });
+
+  it('won’t copy a built-in category of the same kind', async () => {
     await expect(
-      service.create('b1', admin, { name: 'gear' }),
+      service.create('b1', admin, { kind: 'EXPENSE', name: 'gear' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.create('b1', admin, { kind: 'INCOME', name: 'show FEE' }),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
@@ -77,5 +126,18 @@ describe('FinanceCategoriesService', () => {
   it('lets built-in keys through without a lookup', async () => {
     await service.assertUsable('b1', 'GEAR');
     expect(prisma.financeCustomCategory.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('checks a custom key against the band’s list for its kind', async () => {
+    prisma.financeCustomCategory.findFirst.mockResolvedValue({ id: 'c2' });
+    await service.assertUsable('b1', 'custom-income:Patreon');
+    expect(prisma.financeCustomCategory.findFirst).toHaveBeenCalledWith({
+      where: { boardId: 'b1', kind: 'INCOME', name: 'Patreon' },
+      select: { id: true },
+    });
+    prisma.financeCustomCategory.findFirst.mockResolvedValue(null);
+    await expect(
+      service.assertUsable('b1', 'custom-income:Nope'),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 });
