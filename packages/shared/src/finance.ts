@@ -16,8 +16,9 @@ import type { FinanceKind, FinanceState } from './enums';
  */
 
 /**
- * The categories a band files money under. A fixed list for now: it covers
- * what bands actually spend on, and keeps reports comparable across boards.
+ * The categories a band files money under. These built-in ones cover what
+ * bands usually spend on and keep reports comparable across boards; a band
+ * can add its own expense categories on top (see `customCategoryKey`).
  * The key is what's stored; the label is what people read.
  */
 export const FINANCE_CATEGORIES = [
@@ -48,15 +49,79 @@ export const FinanceCategoryKeys = FINANCE_CATEGORIES.map((c) => c.key) as [
   ...FinanceCategory[],
 ];
 
+/**
+ * A band's own expense category is stored on the entry as `custom:<name>`, so
+ * the name travels with the entry: every list, report and CSV reads it
+ * without a lookup, and removing the category from the band's list never
+ * changes what past entries say. Custom categories are expenses only.
+ */
+export const CUSTOM_CATEGORY_PREFIX = 'custom:';
+export const MAX_CUSTOM_CATEGORY_NAME = 40;
+
+/** Trims and collapses inner spaces, so "  Van   repairs " is "Van repairs". */
+export const normalizeCategoryName = (name: string) =>
+  name.trim().replace(/\s+/g, ' ');
+
+export const customCategoryKey = (name: string) =>
+  `${CUSTOM_CATEGORY_PREFIX}${normalizeCategoryName(name)}`;
+
+export const isCustomCategory = (key: string) =>
+  key.startsWith(CUSTOM_CATEGORY_PREFIX) &&
+  key.length > CUSTOM_CATEGORY_PREFIX.length;
+
+/** A pickable category: built-in or one of the band's own. */
+export interface CategoryOption {
+  key: string;
+  label: string;
+  custom: boolean;
+}
+
+/**
+ * The categories a form or filter offers: the built-in ones for that kind,
+ * then the band's own (expenses only), A–Z. `custom` is the band's list of
+ * names. `'all'` gives both kinds.
+ */
+export function categoryOptions(
+  kind: FinanceKind | 'all',
+  custom: readonly string[] = [],
+): CategoryOption[] {
+  const builtIn = FINANCE_CATEGORIES.filter(
+    (c) => kind === 'all' || c.kind === kind,
+  ).map((c) => ({ key: c.key as string, label: c.label as string, custom: false }));
+  if (kind === 'INCOME') return builtIn;
+  const own = [...custom]
+    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+    .map((name) => ({ key: customCategoryKey(name), label: name, custom: true }));
+  return [...builtIn, ...own];
+}
+
+/**
+ * The built-in category a typed name already is, if any ("gear" → GEAR), so
+ * adding one never makes a second "Gear".
+ */
+export function builtInCategoryNamed(
+  kind: FinanceKind,
+  name: string,
+): FinanceCategory | null {
+  const wanted = normalizeCategoryName(name).toLowerCase();
+  return (
+    FINANCE_CATEGORIES.find(
+      (c) => c.kind === kind && c.label.toLowerCase() === wanted,
+    )?.key ?? null
+  );
+}
+
 export function categoriesFor(kind: FinanceKind) {
   return FINANCE_CATEGORIES.filter((c) => c.kind === kind);
 }
 
 export function categoryLabel(key: string): string {
+  if (isCustomCategory(key)) return key.slice(CUSTOM_CATEGORY_PREFIX.length);
   return FINANCE_CATEGORIES.find((c) => c.key === key)?.label ?? key;
 }
 
 export function categoryKind(key: string): FinanceKind | null {
+  if (isCustomCategory(key)) return 'EXPENSE';
   return FINANCE_CATEGORIES.find((c) => c.key === key)?.kind ?? null;
 }
 

@@ -3,6 +3,7 @@ import { FinancesService, type FinanceActor } from './finances.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ActivityService } from '../activity/activity.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { FinanceCategoriesService } from './finance-categories.service';
 
 describe('FinancesService', () => {
   const admin: FinanceActor = { userId: 'u1', role: 'ADMIN' };
@@ -49,6 +50,7 @@ describe('FinancesService', () => {
     event: { findFirst: jest.fn(), findMany: jest.fn() },
     board: { findUnique: jest.fn(), update: jest.fn() },
     activity: { create: jest.fn() },
+    financeCustomCategory: { findFirst: jest.fn() },
     $transaction: jest.fn(),
   };
   prisma.$transaction.mockImplementation((arg: unknown) =>
@@ -65,6 +67,7 @@ describe('FinancesService', () => {
     prisma as unknown as PrismaService,
     new ActivityService(prisma as unknown as PrismaService),
     notifications as unknown as NotificationsService,
+    new FinanceCategoriesService(prisma as unknown as PrismaService),
   );
 
   beforeEach(() => {
@@ -180,6 +183,25 @@ describe('FinancesService', () => {
       await expect(
         service.create('b1', admin, { ...dto, handledById: 'u9' }),
       ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('files an expense under one of the band’s own categories', async () => {
+      prisma.financeCustomCategory.findFirst.mockResolvedValueOnce({ id: 'c1' });
+      await service.create('b1', admin, { ...dto, category: 'custom:Van repairs' });
+      expect(prisma.financeCustomCategory.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { boardId: 'b1', name: 'Van repairs' } }),
+      );
+      expect(createCall(0)).toMatchObject({
+        data: { category: 'custom:Van repairs' },
+      });
+    });
+
+    it('refuses a custom category the band doesn’t have', async () => {
+      prisma.financeCustomCategory.findFirst.mockResolvedValueOnce(null);
+      await expect(
+        service.create('b1', admin, { ...dto, category: 'custom:Nope' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.financeEntry.create).not.toHaveBeenCalled();
     });
   });
 

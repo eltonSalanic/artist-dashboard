@@ -13,8 +13,8 @@ import {
   activeFinanceFilterCount,
   BAND_ACCOUNT,
   DEFAULT_FINANCE_FILTERS,
-  FINANCE_CATEGORIES,
   FINANCE_SORTS,
+  categoryOptions,
   filterFinanceEntries,
   type FinanceSort,
   categoryLabel,
@@ -26,6 +26,7 @@ import {
   type FinanceSummaryDto,
 } from "@artist/shared";
 import {
+  useFinanceCategories,
   useFinanceEntries,
   useFinanceSummary,
   usePayBackFinanceEntry,
@@ -92,6 +93,7 @@ export function FinancesPage() {
 function Finances({ boardId }: { boardId: string }) {
   const { can } = usePermissions();
   const [filters, setFilters] = useState(DEFAULT_FINANCE_FILTERS);
+  const ownCategories = useFinanceCategories(boardId);
   const [period, setPeriod] = useState<Period>("month");
   const [tab, setTab] = useState<Tab>("ledger");
   const [showVoid, setShowVoid] = useState(false);
@@ -308,7 +310,10 @@ function Finances({ boardId }: { boardId: string }) {
                 onChange={(category) => setFilters({ ...filters, category })}
                 options={[
                   { value: "all", label: "All categories" },
-                  ...FINANCE_CATEGORIES.map((c) => ({
+                  ...categoryOptions(
+                    "all",
+                    (ownCategories.data ?? []).map((c) => c.name),
+                  ).map((c) => ({
                     value: c.key,
                     label: c.label,
                   })),

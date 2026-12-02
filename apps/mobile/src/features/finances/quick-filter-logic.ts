@@ -1,6 +1,6 @@
 import {
   DEFAULT_FINANCE_FILTERS,
-  FINANCE_CATEGORIES,
+  categoryKind,
   type FinanceViewFilters,
 } from '@artist/shared';
 
@@ -21,9 +21,8 @@ export function clearFilters(filters: FinanceViewFilters): FinanceViewFilters {
  * only an expense can be.
  */
 export function setKind(filters: FinanceViewFilters, kind: string): FinanceViewFilters {
-  const keepsCategory = FINANCE_CATEGORIES.some(
-    (c) => c.key === filters.category && (kind === 'all' || c.kind === kind),
-  );
+  const keepsCategory =
+    filters.category !== 'all' && (kind === 'all' || categoryKind(filters.category) === kind);
   return {
     ...filters,
     kind,

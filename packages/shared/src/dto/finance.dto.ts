@@ -1,8 +1,11 @@
 import { z } from 'zod';
 import { FinanceKinds, FinanceStates, type FinanceKind, type FinanceState } from '../enums';
 import {
+  CUSTOM_CATEGORY_PREFIX,
   FinanceCategoryKeys,
+  MAX_CUSTOM_CATEGORY_NAME,
   categoryKind,
+  normalizeCategoryName,
   type Balances,
   type LedgerTotals,
 } from '../finance';
@@ -13,9 +16,36 @@ export const MAX_AMOUNT_CENTS = 1_000_000_000;
 const amountCents = z.number().int().min(1).max(MAX_AMOUNT_CENTS);
 const isoDate = z.iso.date();
 
+/** A band's own category name, as typed: "Van repairs". */
+const customCategoryName = z
+  .string()
+  .transform(normalizeCategoryName)
+  .pipe(
+    z
+      .string()
+      .min(1, 'Name the category')
+      .max(MAX_CUSTOM_CATEGORY_NAME, `Keep it under ${MAX_CUSTOM_CATEGORY_NAME + 1} characters`),
+  );
+
+/** A built-in key, or `custom:<name>` for one of the band's own. */
+const categoryKey = z.union([
+  z.enum(FinanceCategoryKeys),
+  z
+    .string()
+    .startsWith(CUSTOM_CATEGORY_PREFIX)
+    .max(CUSTOM_CATEGORY_PREFIX.length + MAX_CUSTOM_CATEGORY_NAME)
+    .refine(
+      (key) => {
+        const name = key.slice(CUSTOM_CATEGORY_PREFIX.length);
+        return name.length > 0 && name === normalizeCategoryName(name);
+      },
+      { message: 'Not a category' },
+    ),
+]);
+
 const entryFields = {
   kind: z.enum(FinanceKinds),
-  category: z.enum(FinanceCategoryKeys),
+  category: categoryKey,
   amountCents,
   occurredOn: isoDate,
   counterparty: z.string().trim().max(200).nullish(),
@@ -68,7 +98,7 @@ export const financeEntryQuerySchema = z.object({
   /** Inclusive `YYYY-MM-DD`. */
   to: isoDate.optional(),
   kind: z.enum(FinanceKinds).optional(),
-  category: z.enum(FinanceCategoryKeys).optional(),
+  category: categoryKey.optional(),
   eventId: z.uuid().optional(),
   includeVoid: z
     .enum(['true', 'false'])
@@ -95,7 +125,20 @@ export const removeMemberSchema = z
   .default({});
 export type RemoveMemberDto = z.infer<typeof removeMemberSchema>;
 
+export const createFinanceCategorySchema = z.object({
+  name: customCategoryName,
+});
+export type CreateFinanceCategoryDto = z.infer<typeof createFinanceCategorySchema>;
+
 // ---- Responses ----
+
+/** One of the band's own expense categories. */
+export interface FinanceCustomCategoryDto {
+  id: string;
+  name: string;
+  /** What an entry stores: `custom:<name>`. */
+  key: string;
+}
 
 export interface FinanceMemberRef {
   id: string;

@@ -1,6 +1,12 @@
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { useFinanceEntries, useFinanceSummary, useMe, usePermissions } from '@artist/api-client';
+import {
+  useFinanceCategories,
+  useFinanceEntries,
+  useFinanceSummary,
+  useMe,
+  usePermissions,
+} from '@artist/api-client';
 import {
   activeFinanceFilterCount,
   categoryLabel,
@@ -457,6 +463,7 @@ function Entries({
   name: (userId: string) => string;
 }) {
   const tokens = useTokens();
+  const ownCategories = useFinanceCategories(boardId);
   const [filters, setFilters] = useState(DEFAULT_FINANCE_FILTERS);
   const [sheetOpen, setSheetOpen] = useState(false);
   const rows = filterFinanceEntries(entries, filters);
@@ -545,6 +552,7 @@ function Entries({
         onChange={setFilters}
         resultCount={rows.length}
         members={members}
+        customCategories={ownCategories.data?.map((c) => c.name)}
       />
     </View>
   );

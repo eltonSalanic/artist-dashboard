@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { router, Stack } from 'expo-router';
 import {
+  useFinanceCategories,
   useFinanceEntries,
   useFinanceSummary,
   useMe,
@@ -46,6 +47,7 @@ export function FinanceMemberScreen({ boardId, userId }: { boardId: string; user
   const manages = can('finance.manage');
   const summary = useFinanceSummary(boardId);
   const entries = useFinanceEntries(boardId, { kind: 'EXPENSE' });
+  const ownCategories = useFinanceCategories(boardId);
   const payBackAll = usePayBackMember(boardId);
   const [filters, setFilters] = useState(DEFAULT_FINANCE_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -233,6 +235,7 @@ export function FinanceMemberScreen({ boardId, userId }: { boardId: string; user
                         onChange={setFilters}
                         kinds={false}
                         payback={false}
+                        customCategories={ownCategories.data?.map((c) => c.name)}
                       />
                       {active > 0 && (
                         <Button

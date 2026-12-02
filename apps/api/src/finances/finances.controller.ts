@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -9,11 +10,13 @@ import {
   Req,
 } from '@nestjs/common';
 import {
+  createFinanceCategorySchema,
   createFinanceEntrySchema,
   financeEntryQuerySchema,
   financeSummaryQuerySchema,
   updateFinanceEntrySchema,
   type BoardRole,
+  type CreateFinanceCategoryDto,
   type CreateFinanceEntryDto,
   type FinanceEntryQueryDto,
   type FinanceSummaryQueryDto,
@@ -22,6 +25,7 @@ import {
 import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
 import { BoardRoles } from '../common/board-roles.decorator';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { FinanceCategoriesService } from './finance-categories.service';
 import { FinancesService, type FinanceActor } from './finances.service';
 
 interface RequestWithMembership {
@@ -40,7 +44,41 @@ const actorOf = (user: AuthUser, req: RequestWithMembership): FinanceActor => ({
 @Controller('boards/:boardId/finances')
 @BoardRoles('USER')
 export class FinancesController {
-  constructor(private readonly finances: FinancesService) {}
+  constructor(
+    private readonly finances: FinancesService,
+    private readonly categories: FinanceCategoriesService,
+  ) {}
+
+  /** The band's own expense categories, beside the built-in ones. */
+  @Get('categories')
+  listCategories(
+    @Param('boardId') boardId: string,
+    @CurrentUser() user: AuthUser,
+    @Req() req: RequestWithMembership,
+  ) {
+    return this.categories.list(boardId, actorOf(user, req));
+  }
+
+  @Post('categories')
+  createCategory(
+    @Param('boardId') boardId: string,
+    @CurrentUser() user: AuthUser,
+    @Req() req: RequestWithMembership,
+    @Body(new ZodValidationPipe(createFinanceCategorySchema))
+    dto: CreateFinanceCategoryDto,
+  ) {
+    return this.categories.create(boardId, actorOf(user, req), dto);
+  }
+
+  @Delete('categories/:categoryId')
+  removeCategory(
+    @Param('boardId') boardId: string,
+    @Param('categoryId') categoryId: string,
+    @CurrentUser() user: AuthUser,
+    @Req() req: RequestWithMembership,
+  ) {
+    return this.categories.remove(boardId, actorOf(user, req), categoryId);
+  }
 
   @Get('summary')
   summary(

@@ -1,5 +1,10 @@
 import {
+  builtInCategoryNamed,
   cancelledShowMoneyNotice,
+  categoryKind,
+  categoryLabel,
+  categoryOptions,
+  customCategoryKey,
   computeBalances,
   canEditEntry,
   financeCsv,
@@ -9,7 +14,7 @@ import {
   showSettlement,
   type LedgerEntry,
 } from './finance';
-import { createFinanceEntrySchema } from './dto/finance.dto';
+import { createFinanceCategorySchema, createFinanceEntrySchema } from './dto/finance.dto';
 
 const entry = (over: Partial<LedgerEntry>): LedgerEntry => ({
   kind: 'INCOME',
@@ -223,5 +228,47 @@ describe('cancelledShowMoneyNotice', () => {
     expect(cancelledShowMoneyNotice(40000, 'USD')).toBe(
       "This show still has $400.00 expected. If you won't receive payment, remove it in the show's Money section.",
     );
+  });
+});
+
+describe('a band’s own expense categories', () => {
+  it('stores the name in the key, so every list reads it without a lookup', () => {
+    const key = customCategoryKey('  Van   repairs ');
+    expect(key).toBe('custom:Van repairs');
+    expect(categoryLabel(key)).toBe('Van repairs');
+    expect(categoryKind(key)).toBe('EXPENSE');
+  });
+
+  it('offers them after the built-in expense categories, A to Z, and never for income', () => {
+    const expense = categoryOptions('EXPENSE', ['Van repairs', 'Drum heads']);
+    expect(expense.slice(-2).map((c) => c.label)).toEqual(['Drum heads', 'Van repairs']);
+    expect(expense[0]).toMatchObject({ key: 'GEAR', custom: false });
+    expect(categoryOptions('INCOME', ['Van repairs']).some((c) => c.custom)).toBe(false);
+  });
+
+  it('spots a typed name that is already a built-in one', () => {
+    expect(builtInCategoryNamed('EXPENSE', ' gear ')).toBe('GEAR');
+    expect(builtInCategoryNamed('EXPENSE', 'Van repairs')).toBeNull();
+  });
+
+  it('accepts one on an expense, not on income', () => {
+    const base = {
+      amountCents: 100,
+      occurredOn: '2026-11-01',
+      category: 'custom:Van repairs',
+    };
+    expect(createFinanceEntrySchema.safeParse({ ...base, kind: 'EXPENSE' }).success).toBe(true);
+    expect(createFinanceEntrySchema.safeParse({ ...base, kind: 'INCOME' }).success).toBe(false);
+    expect(
+      createFinanceEntrySchema.safeParse({ ...base, kind: 'EXPENSE', category: 'custom:' }).success,
+    ).toBe(false);
+  });
+
+  it('tidies the name and caps its length', () => {
+    expect(createFinanceCategorySchema.parse({ name: '  Van   repairs ' })).toEqual({
+      name: 'Van repairs',
+    });
+    expect(createFinanceCategorySchema.safeParse({ name: '   ' }).success).toBe(false);
+    expect(createFinanceCategorySchema.safeParse({ name: 'x'.repeat(41) }).success).toBe(false);
   });
 });
