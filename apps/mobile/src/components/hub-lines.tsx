@@ -1,14 +1,16 @@
 import { View } from 'react-native';
 import { spacing, useTokens } from '@/theme';
 import type { HubCard, HubLine } from '@/features/board/use-hub-cards';
+import { compactMoney, withAlpha } from '@/features/board/format';
 import { useFit } from './hub-lines-fit';
 import { PosterText } from './poster-text';
 
 /**
- * Variant A, "Ledger": the rows under a tall card's number read like a
- * printed ledger. Hairline rules spread the rows down the whole card, money
- * sits in a right-hand column with its sign and colour, and an event gets a
- * stacked weekday and day number on the left like a gig poster's date column.
+ * The rows under a tall card's number, set as a ledger: hairline rules between
+ * rows, money in a right-hand column with its sign and colour, and an event
+ * with its weekday and day number stacked on the left like a gig poster's
+ * date column. Only the rows that fit whole are drawn (`useFit`), so a row is
+ * never cut in half at the card's edge.
  */
 export function HubLines({
   card,
@@ -145,18 +147,4 @@ function EventRow({ line }: { line: HubLine }) {
       </View>
     </>
   );
-}
-
-/** "$850.00" → "$850": whole amounts drop their cents to fit a narrow card. */
-export function compactMoney(amount: string): string {
-  return amount.replace(/\.00$/, '');
-}
-
-/** A `#rrggbb` token at an opacity, for rules and tints that follow the card. */
-export function withAlpha(hex: string, alpha: number): string {
-  if (!/^#[0-9a-f]{6}$/i.test(hex)) return hex;
-  const a = Math.round(alpha * 255)
-    .toString(16)
-    .padStart(2, '0');
-  return `${hex}${a}`;
 }
