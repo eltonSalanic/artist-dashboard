@@ -8,6 +8,7 @@ import {
   useScheme,
 } from '@/theme';
 import type { HubCard } from '@/features/board/use-hub-cards';
+import { HubLines } from './hub-lines';
 import { Icon } from './icon';
 import { PosterText } from './poster-text';
 import { Skeleton } from './skeleton';
@@ -141,25 +142,11 @@ export function HubStatCard({
         )}
 
         {lines.length > 0 && (
-          <View style={{ gap: 2, marginTop: spacing.xs }}>
-            {lines.map((line) => (
-              <View key={line.key} style={{ flexDirection: 'row', gap: spacing.xs }}>
-                <PosterText
-                  variant="cardMeta"
-                  color={tokens.foreground}
-                  numberOfLines={1}
-                  style={{ flex: 1 }}
-                >
-                  {line.text}
-                </PosterText>
-                {line.meta !== null && (
-                  <PosterText variant="cardMeta" color={tokens.mutedForeground} numberOfLines={1}>
-                    {line.meta}
-                  </PosterText>
-                )}
-              </View>
-            ))}
-          </View>
+          <HubLines
+            card={card}
+            lines={lines}
+            moneyInk={(tone) => (financeColors ? financeColors[tone] : tokens.foreground)}
+          />
         )}
       </Pressable>
     </ThemeTokensProvider>

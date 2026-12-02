@@ -60,12 +60,28 @@ export interface HubCard {
    * next shows, the top tasks. Empty when there is nothing to list.
    */
   lines: HubLine[];
+  /** Money cards: what came in and went out over the card's range. */
+  totals?: { in: string; out: string; inCents: number; outCents: number };
 }
 
 export interface HubLine {
   key: string;
   text: string;
   meta: string | null;
+  /** Money rows: which way it went, so a row can colour or chart it. */
+  tone?: 'positive' | 'negative';
+  /** Money rows: the amount alone, formatted, without a sign. */
+  amount?: string;
+  /** Money rows: the amount in cents, for bars. */
+  cents?: number;
+  /** Money rows: an expense someone is still owed back for. */
+  owed?: boolean;
+  /** Event rows: when it starts, for date tiles. */
+  startsAt?: string;
+  /** Event rows: where it is. */
+  place?: string | null;
+  /** Event rows: the show status, when the band uses them. */
+  status?: { name: string; color: string } | null;
 }
 
 /** A two-row card has room for about this many lines under its number. */
@@ -307,15 +323,28 @@ export function useHubCards(boardId: string, theme: BoardTheme): HubCards {
         lines: [
           ...(toPayBack.length > 0 ? toPayBack : owedToMe).map((entry) => ({
             key: entry.id,
-            text: `${entry.description || categoryLabel(entry.category)} · ${money(entry.amountCents)}`,
+            text: entry.description || categoryLabel(entry.category),
             meta: 'owed back',
+            tone: 'negative' as const,
+            amount: money(entry.amountCents),
+            cents: entry.amountCents,
+            owed: true,
           })),
           ...data.totals.byCategory.map((c) => ({
             key: c.category,
             text: categoryLabel(c.category),
             meta: money(c.kind === 'INCOME' ? c.cents : -c.cents),
+            tone: c.kind === 'INCOME' ? ('positive' as const) : ('negative' as const),
+            amount: money(c.cents),
+            cents: c.cents,
           })),
         ].slice(0, LINES),
+        totals: {
+          in: money(data.totals.incomeCents),
+          out: money(data.totals.expenseCents),
+          inCents: data.totals.incomeCents,
+          outCents: data.totals.expenseCents,
+        },
       };
     })(),
 
@@ -375,6 +404,11 @@ function nextEventCard(
       key: event.id,
       text: event.title,
       meta: shortDate(event.startsAt),
+      startsAt: event.startsAt,
+      place: event.location,
+      status: event.showStatus
+        ? { name: event.showStatus.name, color: event.showStatus.color }
+        : null,
     })),
   };
 }
