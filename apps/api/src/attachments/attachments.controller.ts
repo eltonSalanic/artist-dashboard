@@ -22,10 +22,10 @@ import {
   type RenameAttachmentDto,
   type UploadUrlDto,
 } from '@artist/shared';
-import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
-import { BoardRoles } from '../common/board-roles.decorator';
-import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { AttachmentsService } from './attachments.service';
+import { CurrentUser, type AuthUser } from '../auth/current-user.decorator.js';
+import { BoardRoles } from '../common/board-roles.decorator.js';
+import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import { AttachmentsService } from './attachments.service.js';
 
 interface RequestWithMembership {
   membership: { role: BoardRole };

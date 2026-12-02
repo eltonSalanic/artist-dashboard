@@ -4,8 +4,8 @@ import {
   type LayoutItem,
   type MobileLayoutItem,
 } from '@artist/shared';
-import { LayoutsService } from './layouts.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { LayoutsService } from './layouts.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('LayoutsService', () => {
   const prisma = {

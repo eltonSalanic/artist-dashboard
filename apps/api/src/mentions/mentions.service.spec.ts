@@ -1,6 +1,6 @@
 import type { Mock } from 'vitest';
-import { MentionsService } from './mentions.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { MentionsService } from './mentions.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('MentionsService', () => {
   const mentionNotification = { findMany: vi.fn(), deleteMany: vi.fn() };

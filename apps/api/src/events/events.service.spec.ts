@@ -1,9 +1,9 @@
-import { EventsService } from './events.service';
-import { PrismaService } from '../prisma/prisma.service';
-import { TasksService } from '../tasks/tasks.service';
-import { NotificationsService } from '../notifications/notifications.service';
-import { StorageService } from '../storage/storage.service';
-import { ActivityService } from '../activity/activity.service';
+import { EventsService } from './events.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { TasksService } from '../tasks/tasks.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { StorageService } from '../storage/storage.service.js';
+import { ActivityService } from '../activity/activity.service.js';
 
 describe('EventsService notifications', () => {
   const startsAt = new Date('2026-09-04T20:00:00Z');

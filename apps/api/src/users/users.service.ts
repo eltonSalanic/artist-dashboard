@@ -1,10 +1,13 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { resolveBoardTheme, type UpdateProfileDto } from '@artist/shared';
-import { PrismaService } from '../prisma/prisma.service';
-import { ActivityService } from '../activity/activity.service';
-import { SUMMARY_OWNER_SELECT, toBoardSummary } from '../boards/board-summary';
-import { BillingService } from '../billing/billing.service';
-import type { AuthUser } from '../auth/current-user.decorator';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { ActivityService } from '../activity/activity.service.js';
+import {
+  SUMMARY_OWNER_SELECT,
+  toBoardSummary,
+} from '../boards/board-summary.js';
+import { BillingService } from '../billing/billing.service.js';
+import type { AuthUser } from '../auth/current-user.decorator.js';
 
 @Injectable()
 export class UsersService {

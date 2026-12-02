@@ -10,7 +10,7 @@ import {
   type UpdateLayoutDto,
   type UpdateMobileLayoutDto,
 } from '@artist/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 @Injectable()
 export class LayoutsService {

@@ -15,13 +15,13 @@ import {
   type SetPasswordDto,
   type UpdateProfileDto,
 } from '@artist/shared';
-import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
-import { BETTER_AUTH, type Auth } from '../auth/auth.tokens';
-import { toHeaders } from '../auth/session-auth.guard';
-import type { AuthedRequest } from '../common/authed-request';
-import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { UsersService } from './users.service';
-import { AccountDeletionService } from './account-deletion.service';
+import { CurrentUser, type AuthUser } from '../auth/current-user.decorator.js';
+import { BETTER_AUTH, type Auth } from '../auth/auth.tokens.js';
+import { toHeaders } from '../auth/session-auth.guard.js';
+import type { AuthedRequest } from '../common/authed-request.js';
+import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import { UsersService } from './users.service.js';
+import { AccountDeletionService } from './account-deletion.service.js';
 
 @Controller('me')
 export class UsersController {

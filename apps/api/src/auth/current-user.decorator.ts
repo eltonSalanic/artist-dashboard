@@ -1,5 +1,5 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
-import type { AuthedRequest } from '../common/authed-request';
+import type { AuthedRequest } from '../common/authed-request.js';
 
 export interface AuthUser {
   userId: string;

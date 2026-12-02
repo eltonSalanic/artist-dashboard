@@ -2,9 +2,9 @@ import { ConflictException } from '@nestjs/common';
 import {
   AccountDeletionService,
   FORMER_MEMBER,
-} from './account-deletion.service';
-import type { PrismaService } from '../prisma/prisma.service';
-import type { StorageService } from '../storage/storage.service';
+} from './account-deletion.service.js';
+import type { PrismaService } from '../prisma/prisma.service.js';
+import type { StorageService } from '../storage/storage.service.js';
 
 const ME = 'u1';
 const auth = { userId: ME, email: 'sam@band.com' };

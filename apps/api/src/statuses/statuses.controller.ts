@@ -13,9 +13,9 @@ import {
   type CreateStatusDto,
   type UpdateStatusDto,
 } from '@artist/shared';
-import { BoardRoles } from '../common/board-roles.decorator';
-import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { StatusesService } from './statuses.service';
+import { BoardRoles } from '../common/board-roles.decorator.js';
+import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import { StatusesService } from './statuses.service.js';
 
 @Controller('boards/:boardId/statuses')
 export class StatusesController {

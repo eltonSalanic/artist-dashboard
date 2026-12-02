@@ -1,5 +1,5 @@
-import { resolveUserBoards } from './user-boards.decorator';
-import type { AuthedRequest } from './authed-request';
+import { resolveUserBoards } from './user-boards.decorator.js';
+import type { AuthedRequest } from './authed-request.js';
 
 const request = (partial: Partial<AuthedRequest>): AuthedRequest =>
   partial as AuthedRequest;

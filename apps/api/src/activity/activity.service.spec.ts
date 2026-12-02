@@ -1,5 +1,5 @@
-import { ActivityService } from './activity.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { ActivityService } from './activity.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('ActivityService', () => {
   const prisma = {

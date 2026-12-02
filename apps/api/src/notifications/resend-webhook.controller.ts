@@ -10,13 +10,16 @@ import {
 import { ConfigService } from '@nestjs/config';
 import * as express from 'express';
 import { Webhook } from 'standardwebhooks';
-import { Public } from '../auth/public.decorator';
-import { SuppressionsService, type ResendEvent } from './suppressions.service';
+import { Public } from '../auth/public.decorator.js';
+import {
+  SuppressionsService,
+  type ResendEvent,
+} from './suppressions.service.js';
 
 /**
  * Resend signs with Svix's header names; the Standard Webhooks library reads
  * the spec's own. Same signature, two spellings — svix's SDK is a wrapper that
- * renames these three and delegates, and it ships ESM-only.
+ * renames these three and delegates, so this does the renaming itself.
  */
 type IncomingHeaders = Record<string, string | string[] | undefined>;
 

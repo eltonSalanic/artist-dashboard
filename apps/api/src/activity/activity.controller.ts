@@ -1,8 +1,8 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { activityQuerySchema, type ActivityQueryDto } from '@artist/shared';
-import { BoardRoles } from '../common/board-roles.decorator';
-import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { ActivityService } from './activity.service';
+import { BoardRoles } from '../common/board-roles.decorator.js';
+import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import { ActivityService } from './activity.service.js';
 
 @Controller('boards/:boardId/activity')
 @BoardRoles('USER')

@@ -1,7 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
-import { ArchiveService } from './archive.service';
-import { PrismaService } from '../prisma/prisma.service';
-import { TasksService } from '../tasks/tasks.service';
+import { ArchiveService } from './archive.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { TasksService } from '../tasks/tasks.service.js';
 
 describe('ArchiveService', () => {
   const prisma = {

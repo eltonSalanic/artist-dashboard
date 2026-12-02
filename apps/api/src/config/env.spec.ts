@@ -1,4 +1,4 @@
-import { logLevelsFrom, validateEnv } from './env';
+import { logLevelsFrom, validateEnv } from './env.js';
 
 const minimal = {
   DATABASE_URL: 'postgres://x',

@@ -5,7 +5,7 @@ import {
   NotFound,
   S3Client,
 } from '@aws-sdk/client-s3';
-import { R2ObjectStorage } from './r2-object-storage';
+import { R2ObjectStorage } from './r2-object-storage.js';
 
 const env: Record<string, string> = {
   R2_ACCOUNT_ID: 'acct123',

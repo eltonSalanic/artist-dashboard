@@ -4,8 +4,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { BoardRolesGuard } from './board-roles.guard';
-import { PrismaService } from '../prisma/prisma.service';
+import { BoardRolesGuard } from './board-roles.guard.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('BoardRolesGuard', () => {
   const membershipFindUnique = vi.fn();

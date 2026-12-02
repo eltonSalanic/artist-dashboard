@@ -3,9 +3,9 @@ import { ConfigService } from '@nestjs/config';
 import type { RawBodyRequest } from '@nestjs/common';
 import type { Request } from 'express';
 import { Webhook } from 'standardwebhooks';
-import { ResendWebhookController } from './resend-webhook.controller';
-import { SuppressionsService } from './suppressions.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { ResendWebhookController } from './resend-webhook.controller.js';
+import { SuppressionsService } from './suppressions.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 // Svix secrets are base64 after the prefix; the value itself is arbitrary.
 const SECRET = `whsec_${Buffer.from('test-signing-key-32-bytes-long!!').toString('base64')}`;

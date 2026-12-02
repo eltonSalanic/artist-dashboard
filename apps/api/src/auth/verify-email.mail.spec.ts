@@ -1,9 +1,9 @@
-import type { PrismaService } from '../prisma/prisma.service';
+import type { PrismaService } from '../prisma/prisma.service.js';
 import type {
   MailTransport,
   OutgoingMail,
-} from '../notifications/mail/mail-transport';
-import { VerifyEmailMail, renderVerifyEmailMail } from './verify-email.mail';
+} from '../notifications/mail/mail-transport.js';
+import { VerifyEmailMail, renderVerifyEmailMail } from './verify-email.mail.js';
 
 describe('VerifyEmailMail', () => {
   const prisma = { authUser: { findUnique: vi.fn() } };

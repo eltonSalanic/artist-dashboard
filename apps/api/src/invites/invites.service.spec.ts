@@ -1,7 +1,7 @@
 import { ConflictException } from '@nestjs/common';
-import { InvitesService } from './invites.service';
-import { PrismaService } from '../prisma/prisma.service';
-import { InviteMailer } from './invite-mailer.service';
+import { InvitesService } from './invites.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { InviteMailer } from './invite-mailer.service.js';
 
 describe('InvitesService', () => {
   const prisma = {

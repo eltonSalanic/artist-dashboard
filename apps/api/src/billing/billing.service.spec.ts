@@ -1,7 +1,7 @@
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '../prisma/prisma.service';
-import { BillingService } from './billing.service';
-import type { RevenueCatEvent } from './revenuecat-event';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { BillingService } from './billing.service.js';
+import type { RevenueCatEvent } from './revenuecat-event.js';
 
 const USER = '00000000-0000-4000-8000-000000000001';
 const OTHER_USER = '00000000-0000-4000-8000-000000000002';

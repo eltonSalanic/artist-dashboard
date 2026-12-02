@@ -22,16 +22,16 @@ import {
   type UpdateBoardDto,
   type BoardRole,
 } from '@artist/shared';
-import { Prisma } from '../../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
-import { SUMMARY_OWNER_SELECT, toBoardSummary } from './board-summary';
-import { BillingService } from '../billing/billing.service';
+import { Prisma } from '../../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { SUMMARY_OWNER_SELECT, toBoardSummary } from './board-summary.js';
+import { BillingService } from '../billing/billing.service.js';
 import {
   attachmentObjectPaths,
   StorageService,
-} from '../storage/storage.service';
-import { newBoardData } from './new-board';
-import { ActivityService } from '../activity/activity.service';
+} from '../storage/storage.service.js';
+import { newBoardData } from './new-board.js';
+import { ActivityService } from '../activity/activity.service.js';
 
 /** A person can't own a band: 402 to subscribe, or 409 for the one-band limit. */
 function ownershipError(block: OwnershipBlock): HttpException {

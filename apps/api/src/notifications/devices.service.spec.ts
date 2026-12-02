@@ -1,5 +1,5 @@
-import { DevicesService } from './devices.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { DevicesService } from './devices.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('DevicesService', () => {
   const deviceToken = { upsert: vi.fn(), deleteMany: vi.fn() };

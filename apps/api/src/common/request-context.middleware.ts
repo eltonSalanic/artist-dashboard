@@ -1,7 +1,7 @@
 import { Injectable, Logger, NestMiddleware } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { NextFunction, Response } from 'express';
-import type { AuthedRequest } from './authed-request';
+import type { AuthedRequest } from './authed-request.js';
 
 /**
  * Gives every request an id and one summary log line when it finishes.

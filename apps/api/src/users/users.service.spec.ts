@@ -1,7 +1,7 @@
-import { UsersService } from './users.service';
-import { PrismaService } from '../prisma/prisma.service';
-import { ActivityService } from '../activity/activity.service';
-import type { BillingService } from '../billing/billing.service';
+import { UsersService } from './users.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { ActivityService } from '../activity/activity.service.js';
+import type { BillingService } from '../billing/billing.service.js';
 
 /** Billing not enforced, as in dev: every board summary reads as open. */
 const billingOff = {

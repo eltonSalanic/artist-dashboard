@@ -1,6 +1,6 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
-import { NotesService } from './notes.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { NotesService } from './notes.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('NotesService', () => {
   const BOARD = '00000000-0000-4000-8000-000000000001';

@@ -1,6 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
-import { Public } from '../auth/public.decorator';
-import { PrismaService } from '../prisma/prisma.service';
+import { Public } from '../auth/public.decorator.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 @Controller('health')
 @Public()

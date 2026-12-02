@@ -1,5 +1,5 @@
-import { CalendarService } from './calendar.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { CalendarService } from './calendar.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('CalendarService', () => {
   const prisma = {

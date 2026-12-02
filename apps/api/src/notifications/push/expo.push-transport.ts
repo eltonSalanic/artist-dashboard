@@ -1,17 +1,22 @@
 import { createHash } from 'node:crypto';
 import { Logger } from '@nestjs/common';
-import type { OutgoingPush, PushResult, PushTransport } from './push-transport';
-import { maskToken } from '../../common/redact';
+import type {
+  OutgoingPush,
+  PushResult,
+  PushTransport,
+} from './push-transport.js';
+import { maskToken } from '../../common/redact.js';
 
 /**
  * Expo's push endpoint, spoken to directly over fetch.
  *
- * `expo-server-sdk` is the official client and would normally be the answer,
- * but it is ESM-only (`"type": "module"`), which is the same wall this codebase
- * already hit with svix — ts-jest cannot require it. The request and response
- * shapes, the endpoint, the 100-recipient chunk limit and the
- * DeviceNotRegistered sentinel below were all read off the type definitions in
- * expo-server-sdk@7.2.0 rather than recalled.
+ * `expo-server-sdk` is the official client. It is ESM-only, which kept it out
+ * while the API was CommonJS; the API is an ES module now, so it could come
+ * in, but it isn't a drop-in swap: it retries rate-limited requests itself,
+ * throws its own errors, and this file's tests are written against the fetch
+ * request. The request and response shapes, the endpoint, the 100-recipient
+ * chunk limit and the DeviceNotRegistered sentinel below were all read off the
+ * type definitions in expo-server-sdk@7.2.0 rather than recalled.
  *
  * Note what the message format does *not* have: any idempotency key. Email gets
  * one via Resend; push does not, so a crash between a successful send and the

@@ -1,10 +1,10 @@
 import type { ConfigService } from '@nestjs/config';
-import type { PrismaService } from '../prisma/prisma.service';
+import type { PrismaService } from '../prisma/prisma.service.js';
 import type {
   MailTransport,
   OutgoingMail,
-} from '../notifications/mail/mail-transport';
-import { InviteCodeMail, renderInviteMail } from './invite-code.mail';
+} from '../notifications/mail/mail-transport.js';
+import { InviteCodeMail, renderInviteMail } from './invite-code.mail.js';
 
 describe('InviteCodeMail', () => {
   const prisma = { invite: { findFirst: vi.fn() } };

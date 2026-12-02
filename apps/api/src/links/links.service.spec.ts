@@ -4,8 +4,8 @@ import {
   itemLinkInputSchema,
   LinkParentKinds,
 } from '@artist/shared';
-import { PrismaService } from '../prisma/prisma.service';
-import { LinksService } from './links.service';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { LinksService } from './links.service.js';
 
 const BOARD = '00000000-0000-4000-8000-000000000001';
 const PARENT = '00000000-0000-4000-8000-000000000002';

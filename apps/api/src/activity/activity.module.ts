@@ -1,6 +1,6 @@
 import { Global, Module } from '@nestjs/common';
-import { ActivityController } from './activity.controller';
-import { ActivityService } from './activity.service';
+import { ActivityController } from './activity.controller.js';
+import { ActivityService } from './activity.service.js';
 
 /**
  * Global because nearly every domain service logs to the feed; making each

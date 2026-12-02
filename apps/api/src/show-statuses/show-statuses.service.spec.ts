@@ -1,5 +1,5 @@
-import { ShowStatusesService } from './show-statuses.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { ShowStatusesService } from './show-statuses.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('ShowStatusesService', () => {
   const prisma = {

@@ -1,6 +1,6 @@
 import { Test } from '@nestjs/testing';
-import { HealthController } from './health.controller';
-import { PrismaService } from '../prisma/prisma.service';
+import { HealthController } from './health.controller.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('HealthController', () => {
   it('returns ok when the database responds', async () => {

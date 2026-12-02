@@ -1,5 +1,9 @@
 import { Logger } from '@nestjs/common';
-import type { OutgoingPush, PushResult, PushTransport } from './push-transport';
+import type {
+  OutgoingPush,
+  PushResult,
+  PushTransport,
+} from './push-transport.js';
 
 /**
  * Records instead of sending. Used in tests, and in dev until an Expo project

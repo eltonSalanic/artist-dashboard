@@ -3,7 +3,7 @@ import {
   attachmentObjectPaths,
   StorageService,
   thumbnailPathFor,
-} from './storage.service';
+} from './storage.service.js';
 
 describe('StorageService', () => {
   const objects = {

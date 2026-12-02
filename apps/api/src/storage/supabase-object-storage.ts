@@ -8,7 +8,7 @@ import {
   type SignedUrl,
   type StoredObject,
   type UploadOptions,
-} from './object-storage';
+} from './object-storage.js';
 
 const BUCKET = 'attachments';
 /** Supabase's signed upload URLs are valid for two hours; it isn't configurable. */

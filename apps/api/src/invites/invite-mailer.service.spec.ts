@@ -1,6 +1,6 @@
-import type { PrismaService } from '../prisma/prisma.service';
-import type { Auth } from '../auth/auth.tokens';
-import { InviteMailer } from './invite-mailer.service';
+import type { PrismaService } from '../prisma/prisma.service.js';
+import type { Auth } from '../auth/auth.tokens.js';
+import { InviteMailer } from './invite-mailer.service.js';
 
 describe('InviteMailer', () => {
   const prisma = { authUser: { findUnique: vi.fn() } };

@@ -1,11 +1,11 @@
 import { ExecutionContext, HttpException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
-import { BoardRoles } from '../common/board-roles.decorator';
-import { PrismaService } from '../prisma/prisma.service';
-import { BillingService } from './billing.service';
-import { SkipSubscription } from './skip-subscription.decorator';
-import { SubscriptionGuard } from './subscription.guard';
+import { BoardRoles } from '../common/board-roles.decorator.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { BillingService } from './billing.service.js';
+import { SkipSubscription } from './skip-subscription.decorator.js';
+import { SubscriptionGuard } from './subscription.guard.js';
 
 const BOARD = '00000000-0000-4000-8000-000000000001';
 

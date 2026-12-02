@@ -1,6 +1,6 @@
-import { DispatcherService } from './dispatcher.service';
-import { PrismaService } from '../prisma/prisma.service';
-import { NoopPushTransport } from './push/noop.push-transport';
+import { DispatcherService } from './dispatcher.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { NoopPushTransport } from './push/noop.push-transport.js';
 
 describe('DispatcherService', () => {
   const row = {

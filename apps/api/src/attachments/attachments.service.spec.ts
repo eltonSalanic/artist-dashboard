@@ -3,10 +3,10 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import { AttachmentsService } from './attachments.service';
-import { PrismaService } from '../prisma/prisma.service';
-import { ActivityService } from '../activity/activity.service';
-import { StorageService } from '../storage/storage.service';
+import { AttachmentsService } from './attachments.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { ActivityService } from '../activity/activity.service.js';
+import { StorageService } from '../storage/storage.service.js';
 
 describe('AttachmentsService', () => {
   const prisma = {

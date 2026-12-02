@@ -10,9 +10,9 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { timingSafeEqual } from 'node:crypto';
-import { Public } from '../auth/public.decorator';
-import { BillingService } from './billing.service';
-import { revenueCatWebhookSchema } from './revenuecat-event';
+import { Public } from '../auth/public.decorator.js';
+import { BillingService } from './billing.service.js';
+import { revenueCatWebhookSchema } from './revenuecat-event.js';
 
 /**
  * RevenueCat can't sign in, and doesn't sign its webhooks either: it sends

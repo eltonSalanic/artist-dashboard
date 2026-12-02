@@ -2,9 +2,9 @@ import { Module } from '@nestjs/common';
 import {
   CalendarController,
   CrossBoardCalendarController,
-} from './calendar.controller';
-import { CalendarService } from './calendar.service';
-import { UserBoardsGuard } from '../common/user-boards.guard';
+} from './calendar.controller.js';
+import { CalendarService } from './calendar.service.js';
+import { UserBoardsGuard } from '../common/user-boards.guard.js';
 
 @Module({
   controllers: [CalendarController, CrossBoardCalendarController],

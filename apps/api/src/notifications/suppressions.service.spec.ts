@@ -1,6 +1,6 @@
 import type { Mock } from 'vitest';
-import { SuppressionsService } from './suppressions.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { SuppressionsService } from './suppressions.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 const bounced = (bounce?: { type?: string }) => ({
   type: 'email.bounced',

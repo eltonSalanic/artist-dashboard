@@ -1,5 +1,5 @@
 import type { PoolClient } from 'pg';
-import { serializeQueries } from './pg-adapter';
+import { serializeQueries } from './pg-adapter.js';
 
 /** Let every already-scheduled microtask and promise callback run. */
 const flush = () => new Promise((resolve) => setImmediate(resolve));

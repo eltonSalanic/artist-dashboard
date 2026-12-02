@@ -12,14 +12,14 @@ import type {
   RenameAttachmentDto,
   UploadUrlDto,
 } from '@artist/shared';
-import { Prisma } from '../../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
-import { ActivityService } from '../activity/activity.service';
+import { Prisma } from '../../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { ActivityService } from '../activity/activity.service.js';
 import {
   attachmentObjectPaths,
   StorageService,
   thumbnailPathFor,
-} from '../storage/storage.service';
+} from '../storage/storage.service.js';
 
 const attachmentInclude = {
   uploadedBy: { select: { id: true, displayName: true } },

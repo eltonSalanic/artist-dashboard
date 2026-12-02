@@ -5,6 +5,7 @@
   "author": "",
   "private": true,
   "license": "UNLICENSED",
+  "type": "module",
   "scripts": {
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\"",
@@ -12,12 +13,12 @@
     "dev": "nest start --watch",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
-    "start:prod": "node --enable-source-maps dist/main",
+    "start:prod": "node --enable-source-maps dist/main.js",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
-    "db:seed": "TS_NODE_PROJECT=prisma/tsconfig.seed.json ts-node -r tsconfig-paths/register -r ./prisma/ts-ext-loader.js prisma/seed.ts",
-    "db:seed:finances": "TS_NODE_PROJECT=prisma/tsconfig.seed.json ts-node -r tsconfig-paths/register -r ./prisma/ts-ext-loader.js prisma/seed-finances.ts",
-    "push:test": "TS_NODE_PROJECT=prisma/tsconfig.seed.json ts-node -r tsconfig-paths/register -r ./prisma/ts-ext-loader.js prisma/send-test-push.ts",
-    "billing:grant": "TS_NODE_PROJECT=prisma/tsconfig.seed.json ts-node -r tsconfig-paths/register -r ./prisma/ts-ext-loader.js prisma/grant-subscription.ts",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:seed:finances": "tsx prisma/seed-finances.ts",
+    "push:test": "tsx prisma/send-test-push.ts",
+    "billing:grant": "tsx prisma/grant-subscription.ts",
     "test": "tsc --noEmit && vitest run",
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage"
@@ -55,6 +56,7 @@
     "@types/node": "^24.0.0",
     "@types/nodemailer": "^8.0.1",
     "@types/pg": "^8.23.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "dotenv": "^17.4.2",
     "eslint": "^9.18.0",
     "eslint-config-prettier": "^10.0.1",
@@ -63,11 +65,11 @@
     "prettier": "^3.4.2",
     "prisma": "^7.9.0",
     "ts-loader": "^9.5.2",
-    "ts-node": "^10.9.2",
-    "tsconfig-paths": "^4.2.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.7.3",
     "typescript-eslint": "^8.20.0",
     "unplugin-swc": "^2.0.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "webpack-node-externals": "^3.0.0"
   }
 }

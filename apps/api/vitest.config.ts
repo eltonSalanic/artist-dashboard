@@ -11,11 +11,15 @@ export default defineConfig({
     alias: [
       {
         find: /^@artist\/shared$/,
-        replacement: resolve(__dirname, '../../packages/shared/src/index.ts'),
+        replacement: resolve(
+          import.meta.dirname,
+          '../../packages/shared/src/index.ts',
+        ),
       },
       {
         find: /^@artist\/shared\/(.*)$/,
-        replacement: resolve(__dirname, '../../packages/shared/src') + '/$1',
+        replacement:
+          resolve(import.meta.dirname, '../../packages/shared/src') + '/$1',
       },
     ],
   },
@@ -24,5 +28,9 @@ export default defineConfig({
     root: 'src',
     include: ['**/*.spec.ts'],
     environment: 'node',
+    coverage: {
+      include: ['**/*.ts'],
+      reportsDirectory: '../coverage',
+    },
   },
 });

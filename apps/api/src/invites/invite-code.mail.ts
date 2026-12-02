@@ -1,12 +1,12 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service.js';
 import {
   MAIL_TRANSPORT,
   type MailTransport,
   type OutgoingMail,
-} from '../notifications/mail/mail-transport';
-import { esc } from '../notifications/mail/escape';
+} from '../notifications/mail/mail-transport.js';
+import { esc } from '../notifications/mail/escape.js';
 
 /**
  * Sends the invite email when Better Auth hands us a 6-digit sign-in code.

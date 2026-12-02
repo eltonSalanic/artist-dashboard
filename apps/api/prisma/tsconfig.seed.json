@@ -1,7 +1,0 @@
-{
-  "extends": "../tsconfig.json",
-  "ts-node": {
-    "transpileOnly": true
-  },
-  "include": ["seed.ts", "seed-finances.ts"]
-}

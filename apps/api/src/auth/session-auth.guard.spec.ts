@@ -1,7 +1,7 @@
 import { UnauthorizedException, type ExecutionContext } from '@nestjs/common';
 import type { Reflector } from '@nestjs/core';
-import type { Auth } from './auth.tokens';
-import { SessionAuthGuard, toHeaders } from './session-auth.guard';
+import type { Auth } from './auth.tokens.js';
+import { SessionAuthGuard, toHeaders } from './session-auth.guard.js';
 
 function contextFor(request: Record<string, unknown>): ExecutionContext {
   return {

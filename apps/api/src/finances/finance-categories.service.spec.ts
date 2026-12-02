@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
-import { FinanceCategoriesService } from './finance-categories.service';
-import type { FinanceActor } from './finances.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { FinanceCategoriesService } from './finance-categories.service.js';
+import type { FinanceActor } from './finances.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('FinanceCategoriesService', () => {
   const admin: FinanceActor = { userId: 'u1', role: 'ADMIN' };

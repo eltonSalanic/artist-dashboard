@@ -1,7 +1,7 @@
 import type { Mock } from 'vitest';
-import { ReminderDueJob } from './reminder-due.job';
-import { NotificationsService } from './notifications.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { ReminderDueJob } from './reminder-due.job.js';
+import { NotificationsService } from './notifications.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 const NOW = new Date('2026-09-05T18:00:00.000Z');
 

@@ -1,7 +1,7 @@
 import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { BillingService } from './billing.service';
-import { RevenueCatWebhookController } from './revenuecat-webhook.controller';
+import { BillingService } from './billing.service.js';
+import { RevenueCatWebhookController } from './revenuecat-webhook.controller.js';
 
 const AUTH = 'Bearer test-webhook-auth-value';
 const BODY = {

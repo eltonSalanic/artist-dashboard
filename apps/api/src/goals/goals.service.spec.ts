@@ -1,8 +1,8 @@
 import { NotFoundException } from '@nestjs/common';
-import { GoalsService } from './goals.service';
-import { PrismaService } from '../prisma/prisma.service';
-import { ActivityService } from '../activity/activity.service';
-import { TasksService } from '../tasks/tasks.service';
+import { GoalsService } from './goals.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { ActivityService } from '../activity/activity.service.js';
+import { TasksService } from '../tasks/tasks.service.js';
 
 describe('GoalsService', () => {
   const prisma = {

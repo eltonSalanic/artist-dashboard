@@ -2,9 +2,9 @@ import { Global, Module } from '@nestjs/common';
 import {
   BillingController,
   MySubscriptionController,
-} from './billing.controller';
-import { BillingService } from './billing.service';
-import { RevenueCatWebhookController } from './revenuecat-webhook.controller';
+} from './billing.controller.js';
+import { BillingService } from './billing.service.js';
+import { RevenueCatWebhookController } from './revenuecat-webhook.controller.js';
 
 /**
  * Global: the subscription guard runs on every request, and the board list

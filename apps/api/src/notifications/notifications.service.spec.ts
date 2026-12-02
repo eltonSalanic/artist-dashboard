@@ -1,5 +1,5 @@
-import { NotificationsService } from './notifications.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { NotificationsService } from './notifications.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('NotificationsService.queue', () => {
   const prisma = { notificationDelivery: { createMany: vi.fn() } };

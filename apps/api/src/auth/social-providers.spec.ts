@@ -1,4 +1,4 @@
-import { socialProviders } from './social-providers';
+import { socialProviders } from './social-providers.js';
 
 describe('socialProviders', () => {
   it('turns on Apple for the bundle ID alone, which is all the phone needs', () => {

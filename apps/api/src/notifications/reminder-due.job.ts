@@ -1,8 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
-import { PrismaService } from '../prisma/prisma.service';
-import { NotificationsService } from './notifications.service';
-import { reportError } from '../common/error-reporter';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { NotificationsService } from './notifications.service.js';
+import { reportError } from '../common/error-reporter.js';
 import * as Sentry from '@sentry/nestjs';
 import { parseAppEnv } from '@artist/shared';
 

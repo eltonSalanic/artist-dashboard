@@ -5,8 +5,8 @@ import {
   ForbiddenException,
   Logger,
 } from '@nestjs/common';
-import { AllExceptionsFilter, toErrorBody } from './all-exceptions.filter';
-import { setErrorReporter } from './error-reporter';
+import { AllExceptionsFilter, toErrorBody } from './all-exceptions.filter.js';
+import { setErrorReporter } from './error-reporter.js';
 
 const prismaError = (code: string) =>
   Object.assign(new Error('raw prisma text'), {

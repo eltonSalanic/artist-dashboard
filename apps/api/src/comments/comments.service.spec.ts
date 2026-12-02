@@ -3,11 +3,11 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import { CommentsService } from './comments.service';
-import { PrismaService } from '../prisma/prisma.service';
-import { ActivityService } from '../activity/activity.service';
-import { StorageService } from '../storage/storage.service';
-import { NotificationsService } from '../notifications/notifications.service';
+import { CommentsService } from './comments.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { ActivityService } from '../activity/activity.service.js';
+import { StorageService } from '../storage/storage.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 describe('CommentsService', () => {
   const prisma = {

@@ -7,9 +7,9 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { BoardRole } from '@artist/shared';
-import { BOARD_ROLE_KEY } from './board-roles.decorator';
-import { PrismaService } from '../prisma/prisma.service';
-import type { AuthedRequest } from './authed-request';
+import { BOARD_ROLE_KEY } from './board-roles.decorator.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import type { AuthedRequest } from './authed-request.js';
 
 @Injectable()
 export class BoardRolesGuard implements CanActivate {

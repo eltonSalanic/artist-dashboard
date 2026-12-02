@@ -1,6 +1,6 @@
 import type { Request } from 'express';
-import type { Membership } from '../../generated/prisma/client';
-import type { AuthUser } from '../auth/current-user.decorator';
+import type { Membership } from '../../generated/prisma/client.js';
+import type { AuthUser } from '../auth/current-user.decorator.js';
 
 /**
  * The request as it looks *after* our guards have run. `getRequest()` is

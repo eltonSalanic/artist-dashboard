@@ -4,11 +4,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DEFAULT_BOARD_THEME, type BoardThemeDto } from '@artist/shared';
-import { BoardsService } from './boards.service';
-import { PrismaService } from '../prisma/prisma.service';
-import { ActivityService } from '../activity/activity.service';
-import type { BillingService } from '../billing/billing.service';
-import type { StorageService } from '../storage/storage.service';
+import { BoardsService } from './boards.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { ActivityService } from '../activity/activity.service.js';
+import type { BillingService } from '../billing/billing.service.js';
+import type { StorageService } from '../storage/storage.service.js';
 
 /** Billing not enforced, as in dev: every board summary reads as open. */
 const storageStub = {

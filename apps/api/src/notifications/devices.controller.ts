@@ -1,8 +1,8 @@
 import { Body, Controller, Delete, Param, Post } from '@nestjs/common';
 import { registerDeviceSchema, type RegisterDeviceDto } from '@artist/shared';
-import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
-import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { DevicesService } from './devices.service';
+import { CurrentUser, type AuthUser } from '../auth/current-user.decorator.js';
+import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import { DevicesService } from './devices.service.js';
 
 /**
  * A caller's own push registrations. No `@BoardRoles` — a device is not

@@ -5,13 +5,13 @@ import {
   type CalendarQueryDto,
   type CrossBoardCalendarQueryDto,
 } from '@artist/shared';
-import { BoardRoles } from '../common/board-roles.decorator';
-import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
-import { UserBoards } from '../common/user-boards.decorator';
-import { UserBoardsGuard } from '../common/user-boards.guard';
-import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { narrowToBoard } from '../common/narrow-to-board';
-import { CalendarService } from './calendar.service';
+import { BoardRoles } from '../common/board-roles.decorator.js';
+import { CurrentUser, type AuthUser } from '../auth/current-user.decorator.js';
+import { UserBoards } from '../common/user-boards.decorator.js';
+import { UserBoardsGuard } from '../common/user-boards.guard.js';
+import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import { narrowToBoard } from '../common/narrow-to-board.js';
+import { CalendarService } from './calendar.service.js';
 
 /** One board's calendar. Guarded the ordinary way, by the `:boardId` in the path. */
 @Controller('boards/:boardId/calendar')

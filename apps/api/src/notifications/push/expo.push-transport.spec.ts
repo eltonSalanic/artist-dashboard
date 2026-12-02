@@ -1,4 +1,4 @@
-import { ExpoPushTransport, collapseIdFor } from './expo.push-transport';
+import { ExpoPushTransport, collapseIdFor } from './expo.push-transport.js';
 
 /** The shape our transport actually passes to fetch. */
 interface SentRequest {

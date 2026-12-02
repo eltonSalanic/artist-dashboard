@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import { verifyAnyPassword } from './password';
+import { verifyAnyPassword } from './password.js';
 
 // Better Auth's scrypt check is stood in for here, so each test can say
 // which hash kind reached which checker. bcryptjs is the real thing.

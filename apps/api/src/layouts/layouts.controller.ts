@@ -5,10 +5,10 @@ import {
   type UpdateLayoutDto,
   type UpdateMobileLayoutDto,
 } from '@artist/shared';
-import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
-import { BoardRoles } from '../common/board-roles.decorator';
-import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { LayoutsService } from './layouts.service';
+import { CurrentUser, type AuthUser } from '../auth/current-user.decorator.js';
+import { BoardRoles } from '../common/board-roles.decorator.js';
+import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import { LayoutsService } from './layouts.service.js';
 
 @Controller('boards/:boardId')
 export class LayoutsController {
