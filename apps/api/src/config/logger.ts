@@ -4,7 +4,7 @@ import {
   InvalidEnvironmentError,
   logLevelsFrom,
   type LogLevelSetting,
-} from './env';
+} from './env.js';
 
 export type LogFormat = 'pretty' | 'json';
 

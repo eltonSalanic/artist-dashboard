@@ -5,9 +5,9 @@ import {
   type FocusPeriod,
   type SetFocusDto,
 } from '@artist/shared';
-import { BoardRoles } from '../common/board-roles.decorator';
-import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { FocusService } from './focus.service';
+import { BoardRoles } from '../common/board-roles.decorator.js';
+import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import { FocusService } from './focus.service.js';
 
 @Controller('boards/:boardId/focus')
 export class FocusController {

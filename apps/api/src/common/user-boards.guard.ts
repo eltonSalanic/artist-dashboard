@@ -1,8 +1,8 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { UnauthorizedException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { BillingService } from '../billing/billing.service';
-import type { AuthedRequest } from './authed-request';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { BillingService } from '../billing/billing.service.js';
+import type { AuthedRequest } from './authed-request.js';
 
 /**
  * Resolves every board the caller belongs to and attaches the ids to the

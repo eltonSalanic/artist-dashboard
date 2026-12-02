@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { AttachmentsModule } from '../attachments/attachments.module';
-import { CommentsController } from './comments.controller';
-import { CommentsService } from './comments.service';
+import { AttachmentsModule } from '../attachments/attachments.module.js';
+import { CommentsController } from './comments.controller.js';
+import { CommentsService } from './comments.service.js';
 
 @Module({
   imports: [AttachmentsModule],

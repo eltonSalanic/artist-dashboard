@@ -1,10 +1,10 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
-import type { NotificationDelivery } from '../../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
-import { PUSH_TRANSPORT, type PushTransport } from './push/push-transport';
-import { templates, type RenderedNotification } from './templates';
-import { reportError } from '../common/error-reporter';
+import type { NotificationDelivery } from '../../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { PUSH_TRANSPORT, type PushTransport } from './push/push-transport.js';
+import { templates, type RenderedNotification } from './templates/index.js';
+import { reportError } from '../common/error-reporter.js';
 import * as Sentry from '@sentry/nestjs';
 
 /**

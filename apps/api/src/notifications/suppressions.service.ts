@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { maskEmail } from '../common/redact';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { maskEmail } from '../common/redact.js';
 
 /**
  * The two Resend events that mean "stop sending here". Everything else Resend

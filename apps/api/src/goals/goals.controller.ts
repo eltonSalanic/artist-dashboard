@@ -18,10 +18,10 @@ import {
   type GoalQueryDto,
   type UpdateGoalDto,
 } from '@artist/shared';
-import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
-import { BoardRoles } from '../common/board-roles.decorator';
-import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { GoalsService } from './goals.service';
+import { CurrentUser, type AuthUser } from '../auth/current-user.decorator.js';
+import { BoardRoles } from '../common/board-roles.decorator.js';
+import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import { GoalsService } from './goals.service.js';
 
 @Controller('boards/:boardId/goals')
 @BoardRoles('USER')

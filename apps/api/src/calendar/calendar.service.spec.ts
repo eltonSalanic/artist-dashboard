@@ -1,13 +1,13 @@
-import { CalendarService } from './calendar.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { CalendarService } from './calendar.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('CalendarService', () => {
   const prisma = {
-    board: { findMany: jest.fn() },
-    event: { findMany: jest.fn() },
-    task: { findMany: jest.fn() },
-    goal: { findMany: jest.fn() },
-    reminder: { findMany: jest.fn() },
+    board: { findMany: vi.fn() },
+    event: { findMany: vi.fn() },
+    task: { findMany: vi.fn() },
+    goal: { findMany: vi.fn() },
+    reminder: { findMany: vi.fn() },
   };
   const service = new CalendarService(prisma as unknown as PrismaService);
 
@@ -17,7 +17,7 @@ describe('CalendarService', () => {
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     prisma.board.findMany.mockResolvedValue([
       { id: 'b1', name: 'Neon Harbor' },
       { id: 'b2', name: 'Weekend Duo' },

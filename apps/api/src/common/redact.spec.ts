@@ -1,4 +1,4 @@
-import { maskEmail, maskToken } from './redact';
+import { maskEmail, maskToken } from './redact.js';
 
 describe('redact', () => {
   it('keeps only the first letter and domain of an email', () => {

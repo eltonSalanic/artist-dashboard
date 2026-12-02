@@ -1,8 +1,8 @@
 import { Controller, Get, Param, Post } from '@nestjs/common';
-import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
-import { BoardRoles } from '../common/board-roles.decorator';
-import { BillingService } from './billing.service';
-import { SkipSubscription } from './skip-subscription.decorator';
+import { CurrentUser, type AuthUser } from '../auth/current-user.decorator.js';
+import { BoardRoles } from '../common/board-roles.decorator.js';
+import { BillingService } from './billing.service.js';
+import { SkipSubscription } from './skip-subscription.decorator.js';
 
 /**
  * Any member may see whether the band is open ('billing.view' in the shared

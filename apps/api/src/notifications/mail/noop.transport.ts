@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import type { MailTransport, OutgoingMail } from './mail-transport';
+import type { MailTransport, OutgoingMail } from './mail-transport.js';
 
 /**
  * Test transport. Records what it was asked to send and delivers nothing, so a

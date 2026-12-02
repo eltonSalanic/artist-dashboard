@@ -8,8 +8,8 @@ import {
   Prisma,
   type NotificationCategory as DbNotificationCategory,
   type NotificationChannel,
-} from '../../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+} from '../../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 /**
  * Either the root client or a `$transaction` client — the same writer union

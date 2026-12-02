@@ -1,18 +1,20 @@
 import { NotFoundException } from '@nestjs/common';
-import { RemindersService } from './reminders.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { RemindersService } from './reminders.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('RemindersService', () => {
   const prisma = {
     reminder: {
-      findMany: jest.fn(),
-      findFirst: jest.fn(),
-      create: jest.fn(),
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      create: vi.fn(),
     },
   };
   const service = new RemindersService(prisma as unknown as PrismaService);
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('sorts undated notes after the dated reminders', async () => {
     prisma.reminder.findMany.mockResolvedValue([]);

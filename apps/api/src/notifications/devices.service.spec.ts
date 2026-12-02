@@ -1,17 +1,17 @@
-import { DevicesService } from './devices.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { DevicesService } from './devices.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('DevicesService', () => {
-  const deviceToken = { upsert: jest.fn(), deleteMany: jest.fn() };
+  const deviceToken = { upsert: vi.fn(), deleteMany: vi.fn() };
   const prisma = {
     deviceToken,
-    $transaction: jest.fn((fn: (tx: unknown) => unknown) =>
-      fn({ deviceToken }),
-    ),
+    $transaction: vi.fn((fn: (tx: unknown) => unknown) => fn({ deviceToken })),
   };
   const service = new DevicesService(prisma as unknown as PrismaService);
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   // The same install re-registers on every launch. Keyed on anything but the
   // token, that would accumulate rows and the user would get one notification

@@ -1,4 +1,4 @@
-import { formatDate, formatDateTime } from './format';
+import { formatDate, formatDateTime } from './format.js';
 
 /**
  * Lock-screen wording: what happened in the title, the substance in the body.

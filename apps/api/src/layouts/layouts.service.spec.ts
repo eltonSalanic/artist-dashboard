@@ -4,26 +4,28 @@ import {
   type LayoutItem,
   type MobileLayoutItem,
 } from '@artist/shared';
-import { LayoutsService } from './layouts.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { LayoutsService } from './layouts.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('LayoutsService', () => {
   const prisma = {
-    board: { findUnique: jest.fn(), update: jest.fn() },
+    board: { findUnique: vi.fn(), update: vi.fn() },
     userLayout: {
-      findUnique: jest.fn(),
-      upsert: jest.fn(),
-      deleteMany: jest.fn(),
+      findUnique: vi.fn(),
+      upsert: vi.fn(),
+      deleteMany: vi.fn(),
     },
     mobileLayout: {
-      findUnique: jest.fn(),
-      upsert: jest.fn(),
-      deleteMany: jest.fn(),
+      findUnique: vi.fn(),
+      upsert: vi.fn(),
+      deleteMany: vi.fn(),
     },
   };
   const service = new LayoutsService(prisma as unknown as PrismaService);
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('throws when the board does not exist', async () => {
     prisma.board.findUnique.mockResolvedValue(null);

@@ -1,7 +1,7 @@
 import type { ConfigService } from '@nestjs/config';
-import { ExpoPushTransport } from './expo.push-transport';
-import { NoopPushTransport } from './noop.push-transport';
-import { pushTransportFor } from './push-transport.factory';
+import { ExpoPushTransport } from './expo.push-transport.js';
+import { NoopPushTransport } from './noop.push-transport.js';
+import { pushTransportFor } from './push-transport.factory.js';
 
 const configWith = (values: Record<string, string>) =>
   ({ get: (key: string) => values[key] }) as unknown as ConfigService;

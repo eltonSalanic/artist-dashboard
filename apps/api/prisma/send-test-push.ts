@@ -11,8 +11,8 @@
  * The API has to be running, since the dispatcher lives there.
  */
 import 'dotenv/config';
-import { PrismaClient } from '../generated/prisma/client';
-import { createPgAdapter } from '../src/prisma/pg-adapter';
+import { PrismaClient } from '../generated/prisma/client.js';
+import { createPgAdapter } from '../src/prisma/pg-adapter.js';
 
 const prisma = new PrismaClient({ adapter: createPgAdapter() });
 

@@ -1,9 +1,9 @@
-import { EventsService } from './events.service';
-import { PrismaService } from '../prisma/prisma.service';
-import { TasksService } from '../tasks/tasks.service';
-import { NotificationsService } from '../notifications/notifications.service';
-import { StorageService } from '../storage/storage.service';
-import { ActivityService } from '../activity/activity.service';
+import { EventsService } from './events.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { TasksService } from '../tasks/tasks.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { StorageService } from '../storage/storage.service.js';
+import { ActivityService } from '../activity/activity.service.js';
 
 describe('EventsService notifications', () => {
   const startsAt = new Date('2026-09-04T20:00:00Z');
@@ -44,33 +44,33 @@ describe('EventsService notifications', () => {
     _count: { tasks: 0 },
   };
 
-  const storage = { remove: jest.fn() };
+  const storage = { remove: vi.fn() };
   const prisma = {
     event: {
-      create: jest.fn(),
-      update: jest.fn(),
-      findFirst: jest.fn(),
-      delete: jest.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      findFirst: vi.fn(),
+      delete: vi.fn(),
     },
-    attachment: { findMany: jest.fn() },
-    showStatus: { findFirst: jest.fn(), findMany: jest.fn() },
-    financeEntry: { aggregate: jest.fn() },
-    membership: { findMany: jest.fn() },
-    notificationDelivery: { createMany: jest.fn() },
+    attachment: { findMany: vi.fn() },
+    showStatus: { findFirst: vi.fn(), findMany: vi.fn() },
+    financeEntry: { aggregate: vi.fn() },
+    membership: { findMany: vi.fn() },
+    notificationDelivery: { createMany: vi.fn() },
     eventReminder: {
-      findMany: jest.fn().mockResolvedValue([]),
-      upsert: jest.fn(),
-      deleteMany: jest.fn(),
+      findMany: vi.fn().mockResolvedValue([]),
+      upsert: vi.fn(),
+      deleteMany: vi.fn(),
     },
-    $transaction: jest.fn(),
+    $transaction: vi.fn(),
   };
   prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
     fn(prisma),
   );
-  const activity = { log: jest.fn() };
+  const activity = { log: vi.fn() };
   const service = new EventsService(
     prisma as unknown as PrismaService,
-    { removeMany: jest.fn() } as unknown as TasksService,
+    { removeMany: vi.fn() } as unknown as TasksService,
     new NotificationsService(prisma as unknown as PrismaService),
     storage as unknown as StorageService,
     activity as unknown as ActivityService,
@@ -103,7 +103,7 @@ describe('EventsService notifications', () => {
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     prisma.membership.findMany.mockResolvedValue([
       { userId: 'u1' },
       { userId: 'u2' },

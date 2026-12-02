@@ -5,8 +5,8 @@ import type {
   ArchiveQueryDto,
   EventType,
 } from '@artist/shared';
-import { PrismaService } from '../prisma/prisma.service';
-import { TasksService } from '../tasks/tasks.service';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { TasksService } from '../tasks/tasks.service.js';
 
 export interface ArchiveItemDto {
   /** What kind of record this is — drives the type chip and click-through. */

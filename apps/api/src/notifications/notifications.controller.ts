@@ -3,10 +3,10 @@ import {
   updateNotificationPreferenceSchema,
   type UpdateNotificationPreferenceDto,
 } from '@artist/shared';
-import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
-import { BoardRoles } from '../common/board-roles.decorator';
-import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { NotificationsService } from './notifications.service';
+import { CurrentUser, type AuthUser } from '../auth/current-user.decorator.js';
+import { BoardRoles } from '../common/board-roles.decorator.js';
+import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import { NotificationsService } from './notifications.service.js';
 
 /** Own preferences only. Membership is the whole gate — there is nothing here
  * an admin should be able to change on someone else's behalf. */

@@ -1,12 +1,12 @@
 // Must stay first: error reporting hooks Node before the app loads.
-import './instrument';
+import './instrument.js';
 
 import { NestFactory } from '@nestjs/core';
 import type { NextFunction, Request, Response } from 'express';
 import { toNodeHandler } from 'better-auth/node';
-import { AppModule } from './app.module';
-import { AUTH_BASE_PATH, BETTER_AUTH, type Auth } from './auth/auth.tokens';
-import { createLogger } from './config/logger';
+import { AppModule } from './app.module.js';
+import { AUTH_BASE_PATH, BETTER_AUTH, type Auth } from './auth/auth.tokens.js';
+import { createLogger } from './config/logger.js';
 
 async function bootstrap() {
   // Resend's webhook signature covers the exact bytes received, and

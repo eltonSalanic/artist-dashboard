@@ -1,4 +1,4 @@
-import { ExpoPushTransport, collapseIdFor } from './expo.push-transport';
+import { ExpoPushTransport, collapseIdFor } from './expo.push-transport.js';
 
 /** The shape our transport actually passes to fetch. */
 interface SentRequest {
@@ -8,7 +8,8 @@ interface SentRequest {
 }
 
 describe('ExpoPushTransport', () => {
-  const fetchMock = jest.fn<Promise<unknown>, [string, SentRequest]>();
+  const fetchMock =
+    vi.fn<(...args: [string, SentRequest]) => Promise<unknown>>();
   const transport = new ExpoPushTransport();
 
   /** The nth request, with its JSON body already parsed. */
@@ -34,7 +35,7 @@ describe('ExpoPushTransport', () => {
   });
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     // The mock is typed to what this transport actually sends, which is
     // narrower than fetch's overloads — hence the cast at the boundary rather
     // than an `any` mock that would lose the typing inside every assertion.

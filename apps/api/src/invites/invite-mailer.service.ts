@@ -5,8 +5,8 @@ import {
   Injectable,
   Logger,
 } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { BETTER_AUTH, type Auth } from '../auth/auth.tokens';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { BETTER_AUTH, type Auth } from '../auth/auth.tokens.js';
 
 /**
  * Starts the invite email. Kept apart from InvitesService so the domain logic

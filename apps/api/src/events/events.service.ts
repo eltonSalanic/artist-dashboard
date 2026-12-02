@@ -18,15 +18,15 @@ import {
   type ShowStatusCategory,
   type UpdateEventDto,
 } from '@artist/shared';
-import { Prisma } from '../../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
-import { TasksService } from '../tasks/tasks.service';
-import { NotificationsService } from '../notifications/notifications.service';
+import { Prisma } from '../../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { TasksService } from '../tasks/tasks.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import {
   attachmentObjectPaths,
   StorageService,
-} from '../storage/storage.service';
-import { ActivityService } from '../activity/activity.service';
+} from '../storage/storage.service.js';
+import { ActivityService } from '../activity/activity.service.js';
 
 const eventInclude = {
   // Archived tasks belong to the archive page, not to their event's count —

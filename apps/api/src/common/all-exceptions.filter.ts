@@ -8,8 +8,8 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import type { ApiErrorBody } from '@artist/shared';
-import type { AuthedRequest } from './authed-request';
-import { reportError } from './error-reporter';
+import type { AuthedRequest } from './authed-request.js';
+import { reportError } from './error-reporter.js';
 
 /**
  * Every error leaves the API in one shape (`ApiErrorBody`) with a user-safe

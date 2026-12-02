@@ -14,8 +14,8 @@ import {
   type FinanceKind,
   type FinanceCustomCategoryDto,
 } from '@artist/shared';
-import { PrismaService } from '../prisma/prisma.service';
-import type { FinanceActor } from './finances.service';
+import { PrismaService } from '../prisma/prisma.service.js';
+import type { FinanceActor } from './finances.service.js';
 
 const toDto = (row: {
   id: string;

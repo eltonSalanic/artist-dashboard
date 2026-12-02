@@ -1,18 +1,19 @@
-import { MentionsService } from './mentions.service';
-import { PrismaService } from '../prisma/prisma.service';
+import type { Mock } from 'vitest';
+import { MentionsService } from './mentions.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('MentionsService', () => {
-  const mentionNotification = { findMany: jest.fn(), deleteMany: jest.fn() };
+  const mentionNotification = { findMany: vi.fn(), deleteMany: vi.fn() };
   const prisma = { mentionNotification };
   const service = new MentionsService(prisma as unknown as PrismaService);
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mentionNotification.findMany.mockResolvedValue([]);
     mentionNotification.deleteMany.mockResolvedValue({ count: 0 });
   });
 
-  const whereOf = (mock: jest.Mock): Record<string, unknown> => {
+  const whereOf = (mock: Mock): Record<string, unknown> => {
     const [args] = mock.mock.calls[0] as [{ where: Record<string, unknown> }];
     return args.where;
   };

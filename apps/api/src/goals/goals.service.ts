@@ -4,11 +4,11 @@ import type {
   GoalQueryDto,
   UpdateGoalDto,
 } from '@artist/shared';
-import { Prisma } from '../../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
-import { ActivityService } from '../activity/activity.service';
-import { TasksService } from '../tasks/tasks.service';
-import { countOpen } from '../tasks/open-subtasks';
+import { Prisma } from '../../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { ActivityService } from '../activity/activity.service.js';
+import { TasksService } from '../tasks/tasks.service.js';
+import { countOpen } from '../tasks/open-subtasks.js';
 
 const goalInclude = {
   // Archived tasks belong to the archive page, not to their goal's count —

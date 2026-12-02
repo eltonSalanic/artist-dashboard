@@ -1,6 +1,7 @@
-import { ReminderDueJob } from './reminder-due.job';
-import { NotificationsService } from './notifications.service';
-import { PrismaService } from '../prisma/prisma.service';
+import type { Mock } from 'vitest';
+import { ReminderDueJob } from './reminder-due.job.js';
+import { NotificationsService } from './notifications.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 const NOW = new Date('2026-09-05T18:00:00.000Z');
 
@@ -50,15 +51,15 @@ function setup(
   eventRows: ReturnType<typeof eventReminder>[] = [],
 ) {
   const prisma = {
-    reminder: { findMany: jest.fn().mockResolvedValue(rows) },
-    taskReminder: { findMany: jest.fn().mockResolvedValue(taskRows) },
-    eventReminder: { findMany: jest.fn().mockResolvedValue(eventRows) },
+    reminder: { findMany: vi.fn().mockResolvedValue(rows) },
+    taskReminder: { findMany: vi.fn().mockResolvedValue(taskRows) },
+    eventReminder: { findMany: vi.fn().mockResolvedValue(eventRows) },
     membership: {
-      findMany: jest
+      findMany: vi
         .fn()
         .mockResolvedValue(members.map((userId) => ({ userId }))),
     },
-    notificationDelivery: { createMany: jest.fn() },
+    notificationDelivery: { createMany: vi.fn() },
   };
   const notifications = new NotificationsService(
     prisma as unknown as PrismaService,
@@ -72,7 +73,13 @@ function setup(
 
 /** Queued push rows: who gets told and how often. */
 const queuedRows = (prisma: {
-  notificationDelivery: { createMany: jest.Mock };
+  notificationDelivery: {
+    createMany: Mock<
+      (args: {
+        data: { userId: string; dedupeKey: string; channel: string }[];
+      }) => unknown
+    >;
+  };
 }) =>
   prisma.notificationDelivery.createMany.mock.calls
     .flatMap(

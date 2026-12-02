@@ -1,8 +1,10 @@
-import { socialProviders } from './social-providers';
+import { socialProviders } from './social-providers.js';
 
 describe('socialProviders', () => {
   it('turns on Apple for the bundle ID alone, which is all the phone needs', () => {
-    const { apple } = socialProviders({ apple: { bundleId: 'com.bandwall.app' } });
+    const { apple } = socialProviders({
+      apple: { bundleId: 'com.bandwall.app' },
+    });
     expect(apple).toMatchObject({
       clientId: 'com.bandwall.app',
       appBundleIdentifier: 'com.bandwall.app',
@@ -19,8 +21,12 @@ describe('socialProviders', () => {
   });
 
   it('leaves Google off until a client ID is set', () => {
-    expect(socialProviders({ google: { clientIds: [] } })).not.toHaveProperty('google');
-    expect(socialProviders({ google: { clientIds: ['ios', 'web'] } }).google).toEqual({
+    expect(socialProviders({ google: { clientIds: [] } })).not.toHaveProperty(
+      'google',
+    );
+    expect(
+      socialProviders({ google: { clientIds: ['ios', 'web'] } }).google,
+    ).toEqual({
       clientId: ['ios', 'web'],
     });
   });

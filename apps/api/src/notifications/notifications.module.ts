@@ -1,19 +1,19 @@
 import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { DispatcherService } from './dispatcher.service';
-import { NotificationPreferencesController } from './notifications.controller';
-import { ResendWebhookController } from './resend-webhook.controller';
-import { SuppressionsService } from './suppressions.service';
-import { MAIL_TRANSPORT } from './mail/mail-transport';
-import { NoopTransport } from './mail/noop.transport';
-import { ResendTransport } from './mail/resend.transport';
-import { SmtpTransport } from './mail/smtp.transport';
-import { NotificationsService } from './notifications.service';
-import { DevicesController } from './devices.controller';
-import { DevicesService } from './devices.service';
-import { PUSH_TRANSPORT } from './push/push-transport';
-import { pushTransportFor } from './push/push-transport.factory';
-import { ReminderDueJob } from './reminder-due.job';
+import { DispatcherService } from './dispatcher.service.js';
+import { NotificationPreferencesController } from './notifications.controller.js';
+import { ResendWebhookController } from './resend-webhook.controller.js';
+import { SuppressionsService } from './suppressions.service.js';
+import { MAIL_TRANSPORT } from './mail/mail-transport.js';
+import { NoopTransport } from './mail/noop.transport.js';
+import { ResendTransport } from './mail/resend.transport.js';
+import { SmtpTransport } from './mail/smtp.transport.js';
+import { NotificationsService } from './notifications.service.js';
+import { DevicesController } from './devices.controller.js';
+import { DevicesService } from './devices.service.js';
+import { PUSH_TRANSPORT } from './push/push-transport.js';
+import { pushTransportFor } from './push/push-transport.factory.js';
+import { ReminderDueJob } from './reminder-due.job.js';
 
 /**
  * Global for the same reason ActivityModule is: most domain services queue a

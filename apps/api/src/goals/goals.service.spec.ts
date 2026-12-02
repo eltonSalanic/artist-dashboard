@@ -1,31 +1,31 @@
 import { NotFoundException } from '@nestjs/common';
-import { GoalsService } from './goals.service';
-import { PrismaService } from '../prisma/prisma.service';
-import { ActivityService } from '../activity/activity.service';
-import { TasksService } from '../tasks/tasks.service';
+import { GoalsService } from './goals.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { ActivityService } from '../activity/activity.service.js';
+import { TasksService } from '../tasks/tasks.service.js';
 
 describe('GoalsService', () => {
   const prisma = {
     goal: {
-      findMany: jest.fn(),
-      findFirst: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
-      delete: jest.fn(),
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
     },
     task: {
-      findMany: jest.fn().mockResolvedValue([]),
-      count: jest.fn(),
+      findMany: vi.fn().mockResolvedValue([]),
+      count: vi.fn(),
     },
-    activity: { create: jest.fn() },
-    $transaction: jest.fn(),
+    activity: { create: vi.fn() },
+    $transaction: vi.fn(),
   };
   // Transactions run against the same mock, so assertions on `prisma.goal`
   // still see writes made inside one.
   prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
     fn(prisma),
   );
-  const tasks = { removeMany: jest.fn(), completeForGoal: jest.fn() };
+  const tasks = { removeMany: vi.fn(), completeForGoal: vi.fn() };
   const service = new GoalsService(
     prisma as unknown as PrismaService,
     new ActivityService(prisma as unknown as PrismaService),
@@ -43,7 +43,9 @@ describe('GoalsService', () => {
     return calls[calls.length - 1][0].data;
   };
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('hides completed goals when includeCompleted is false', async () => {
     prisma.goal.findMany.mockResolvedValue([]);

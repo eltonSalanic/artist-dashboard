@@ -1,23 +1,21 @@
 import bcrypt from 'bcryptjs';
-import { verifyAnyPassword } from './password';
+import { verifyAnyPassword } from './password.js';
 
-// better-auth ships ES modules only, which Jest can't load; its scrypt check
-// is stood in for here. bcryptjs is the real thing.
-const verifyPassword = jest.fn<
-  Promise<boolean>,
-  [{ hash: string; password: string }]
->();
-jest.mock(
-  'better-auth/crypto',
-  () => ({
-    verifyPassword: (data: { hash: string; password: string }) =>
-      verifyPassword(data),
-  }),
-  { virtual: true },
-);
+// Better Auth's scrypt check is stood in for here, so each test can say
+// which hash kind reached which checker. bcryptjs is the real thing.
+const { verifyPassword } = vi.hoisted(() => ({
+  verifyPassword:
+    vi.fn<(data: { hash: string; password: string }) => Promise<boolean>>(),
+}));
+vi.mock('better-auth/crypto', () => ({
+  verifyPassword: (data: { hash: string; password: string }) =>
+    verifyPassword(data),
+}));
 
 describe('verifyAnyPassword', () => {
-  beforeEach(() => verifyPassword.mockReset());
+  beforeEach(() => {
+    verifyPassword.mockReset();
+  });
 
   it('checks a bcrypt hash imported from Supabase with bcrypt', async () => {
     const hash = await bcrypt.hash('old-password', 4);

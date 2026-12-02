@@ -20,7 +20,7 @@ changes what it reads, this page changes in the same PR.
 | Where | `APP_ENV` | `NODE_ENV` | What you get |
 |---|---|---|---|
 | Your Mac (`npm run dev`) | unset or `development` | unset | Readable logs, mail to Mailpit, no push, localhost fallbacks |
-| Tests (`jest`) | unset | `test` (Jest sets it) | Mail and push go nowhere |
+| Tests (Vitest in the API, Jest elsewhere) | unset | `test` (the test runner sets it) | Mail and push go nowhere |
 | Staging | `staging` | `production` | Logs at `log` level and up (JSON on Railway), real mail and push, errors tagged `staging` |
 | Production | `production` | `production` | Same as staging, errors tagged `production` |
 
@@ -70,7 +70,7 @@ else in either app reads it.
 
 ### What it changes in the API
 
-The API never sets `NODE_ENV` itself. `npm run dev` leaves it unset, Jest sets
+The API never sets `NODE_ENV` itself. `npm run dev` leaves it unset, Vitest sets
 `test`, and a deployed host must set `production`.
 
 | Behaviour | unset / `development` | `test` | `production` | Code |

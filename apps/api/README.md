@@ -16,6 +16,23 @@ npm run dev              # watch mode on PORT (3001), or `npm run dev` from the 
 variable is missing, and outside development also requires `WEB_URL` and
 `API_URL`. Every variable is described in [`.env.example`](.env.example).
 
+## ES modules
+
+The package is `"type": "module"` (since 2026-12-02), so ESM-only packages
+such as `better-auth`, `expo-server-sdk` and `svix` import like any other.
+
+- **Relative imports carry `.js`** (`import { X } from './x.js'`, a folder as
+  `./dir/index.js`), as nodenext requires. `tsc --noEmit` fails on a missing one.
+- **`nest build`** bundles with webpack ([`webpack.config.cjs`](webpack.config.cjs),
+  `.cjs` because Nest's CLI `require()`s it) into an ES-module `dist/main.js`;
+  `npm run start:prod` runs `node dist/main.js`. The bundle includes
+  `@artist/shared`, which is TypeScript source.
+- **Prisma** generates the client with `moduleFormat = "esm"`.
+- **Scripts** in `prisma/` (`db:seed`, `db:seed:finances`, `push:test`,
+  `billing:grant`) run with `tsx`. `@artist/shared` is a CommonJS package as
+  far as Node is concerned, so a script imports it whole
+  (`import shared from '@artist/shared'`) rather than by name.
+
 ## Layout
 
 - **One module per feature** under `src/`: `tasks`, `statuses`, `events`,
@@ -39,10 +56,15 @@ variable is missing, and outside development also requires `WEB_URL` and
 ## Tests
 
 ```bash
-npm test              # tsc --noEmit, then Jest
+npm test              # tsc --noEmit, then Vitest
 npm run test:watch
 npm run test:cov
 ```
 
-Jest units only, with Prisma mocked (see the `*.spec.ts` beside each service).
-There are no e2e or supertest HTTP tests, by design.
+Vitest units only, with Prisma mocked (see the `*.spec.ts` beside each service).
+There are no e2e or supertest HTTP tests, by design. Vitest compiles the specs
+with SWC (`unplugin-swc` in `vitest.config.ts`) because Nest's dependency
+injection needs the decorator metadata esbuild doesn't emit. The `vi`,
+`describe` and `expect` globals are on; Vitest calls a function returned from
+`beforeEach` as a teardown, so give hooks a block body
+(`beforeEach(() => { vi.clearAllMocks(); })`) rather than returning a mock.

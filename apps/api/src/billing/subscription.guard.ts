@@ -7,10 +7,10 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { ApiErrorBody } from '@artist/shared';
-import { BOARD_ROLE_KEY } from '../common/board-roles.decorator';
-import type { AuthedRequest } from '../common/authed-request';
-import { BillingService } from './billing.service';
-import { SKIP_SUBSCRIPTION_KEY } from './skip-subscription.decorator';
+import { BOARD_ROLE_KEY } from '../common/board-roles.decorator.js';
+import type { AuthedRequest } from '../common/authed-request.js';
+import { BillingService } from './billing.service.js';
+import { SKIP_SUBSCRIPTION_KEY } from './skip-subscription.decorator.js';
 
 export const SUBSCRIPTION_REQUIRED_MESSAGE =
   'This band’s owner needs to renew.';

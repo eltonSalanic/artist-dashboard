@@ -1,7 +1,7 @@
-import { UsersService } from './users.service';
-import { PrismaService } from '../prisma/prisma.service';
-import { ActivityService } from '../activity/activity.service';
-import type { BillingService } from '../billing/billing.service';
+import { UsersService } from './users.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { ActivityService } from '../activity/activity.service.js';
+import type { BillingService } from '../billing/billing.service.js';
 
 /** Billing not enforced, as in dev: every board summary reads as open. */
 const billingOff = {
@@ -12,21 +12,21 @@ const billingOff = {
 
 describe('UsersService.bootstrap', () => {
   const tx = {
-    user: { upsert: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
-    authUser: { findUnique: jest.fn() },
-    $queryRaw: jest.fn(),
-    invite: { findMany: jest.fn(), update: jest.fn() },
+    user: { upsert: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
+    authUser: { findUnique: vi.fn() },
+    $queryRaw: vi.fn(),
+    invite: { findMany: vi.fn(), update: vi.fn() },
     membership: {
-      upsert: jest.fn(),
-      findFirst: jest.fn(),
-      findUnique: jest.fn(),
+      upsert: vi.fn(),
+      findFirst: vi.fn(),
+      findUnique: vi.fn(),
     },
-    board: { create: jest.fn() },
-    activity: { create: jest.fn() },
+    board: { create: vi.fn() },
+    activity: { create: vi.fn() },
   };
   const prisma = {
-    $transaction: jest.fn((fn: (t: typeof tx) => Promise<void>) => fn(tx)),
-    user: { findUnique: jest.fn() },
+    $transaction: vi.fn((fn: (t: typeof tx) => Promise<void>) => fn(tx)),
+    user: { findUnique: vi.fn() },
   };
   const service = new UsersService(
     prisma as unknown as PrismaService,
@@ -36,7 +36,7 @@ describe('UsersService.bootstrap', () => {
   const auth = { userId: 'u1', email: 'sam@band.com' };
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     tx.$queryRaw.mockResolvedValue([{ name: null, emailVerified: true }]);
     prisma.user.findUnique.mockResolvedValue({
       id: 'u1',
@@ -128,7 +128,9 @@ describe('UsersService.bootstrap', () => {
   });
 
   describe('adopting a User row left from Supabase Auth', () => {
-    beforeEach(() => tx.invite.findMany.mockResolvedValue([]));
+    beforeEach(() => {
+      tx.invite.findMany.mockResolvedValue([]);
+    });
 
     it('moves an orphaned row with the same email onto the new account', async () => {
       tx.user.findUnique.mockResolvedValue({ id: 'old' });
@@ -173,7 +175,7 @@ describe('UsersService.bootstrap', () => {
 });
 
 describe('UsersService.me — multi-board', () => {
-  const prisma = { user: { findUnique: jest.fn() } };
+  const prisma = { user: { findUnique: vi.fn() } };
   const service = new UsersService(
     prisma as unknown as PrismaService,
     new ActivityService(prisma as unknown as PrismaService),
@@ -189,7 +191,9 @@ describe('UsersService.me — multi-board', () => {
     theme: null,
   });
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('lists every board the caller belongs to, with the role on each', async () => {
     prisma.user.findUnique.mockResolvedValue({
@@ -305,9 +309,9 @@ describe('UsersService.me — multi-board', () => {
 
 describe('UsersService.updateProfile', () => {
   const prisma = {
-    $transaction: jest.fn((ops: unknown[]) => Promise.all(ops)),
-    authUser: { update: jest.fn() },
-    user: { updateMany: jest.fn() },
+    $transaction: vi.fn((ops: unknown[]) => Promise.all(ops)),
+    authUser: { update: vi.fn() },
+    user: { updateMany: vi.fn() },
   };
   const service = new UsersService(
     prisma as unknown as PrismaService,

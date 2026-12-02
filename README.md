@@ -102,7 +102,7 @@ Builds a separate band, "Velvet Static", with five accounts you can actually log
 npm test                  # shared + api-client + api + web + mobile
 npm test -w packages/shared       # typecheck + Jest units
 npm test -w packages/api-client   # typecheck (DOM-free) + Jest units
-npm test -w apps/api      # typecheck + Jest unit tests (no e2e/supertest by design)
+npm test -w apps/api      # typecheck + Vitest unit tests (no e2e/supertest by design)
 npm test -w apps/web
 npm test -w apps/mobile   # typecheck + Jest units
 ```

@@ -4,7 +4,7 @@ import type {
   EventType,
   ShowStatusCategory,
 } from '@artist/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 export interface CalendarItemDto {
   /** What kind of record this is — drives icon/color and click-through target. */

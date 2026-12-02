@@ -15,9 +15,8 @@ export default tseslint.config(
     languageOptions: {
       globals: {
         ...globals.node,
-        ...globals.jest,
       },
-      sourceType: 'commonjs',
+      sourceType: 'module',
       parserOptions: {
         projectService: true,
         tsconfigRootDir: import.meta.dirname,
@@ -33,7 +32,7 @@ export default tseslint.config(
     },
   },
   {
-    // Jest's asymmetric matchers (`expect.objectContaining`, `expect.any`)
+    // Vitest's asymmetric matchers (`expect.objectContaining`, `expect.any`)
     // are typed `any`, so building an expectation object out of them trips
     // the type-checked rule on every assertion. The mocks are hand-written
     // and the assertions are the point of the file.

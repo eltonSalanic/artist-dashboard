@@ -22,11 +22,11 @@ import {
   type FinanceSummaryQueryDto,
   type UpdateFinanceEntryDto,
 } from '@artist/shared';
-import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
-import { BoardRoles } from '../common/board-roles.decorator';
-import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { FinanceCategoriesService } from './finance-categories.service';
-import { FinancesService, type FinanceActor } from './finances.service';
+import { CurrentUser, type AuthUser } from '../auth/current-user.decorator.js';
+import { BoardRoles } from '../common/board-roles.decorator.js';
+import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import { FinanceCategoriesService } from './finance-categories.service.js';
+import { FinancesService, type FinanceActor } from './finances.service.js';
 
 interface RequestWithMembership {
   membership: { role: BoardRole };

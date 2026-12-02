@@ -7,9 +7,9 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { IncomingHttpHeaders } from 'node:http';
-import type { AuthedRequest } from '../common/authed-request';
-import { BETTER_AUTH, type Auth } from './auth.tokens';
-import { IS_PUBLIC_KEY } from './public.decorator';
+import type { AuthedRequest } from '../common/authed-request.js';
+import { BETTER_AUTH, type Auth } from './auth.tokens.js';
+import { IS_PUBLIC_KEY } from './public.decorator.js';
 
 /**
  * Global guard: every route needs a live Better Auth session unless it is
