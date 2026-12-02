@@ -20,6 +20,7 @@
     },
     "incremental": true,
     "skipLibCheck": true,
+    "types": ["node", "vitest/globals"],
     "strict": true,
     "forceConsistentCasingInFileNames": true,
     "strictBindCallApply": false,

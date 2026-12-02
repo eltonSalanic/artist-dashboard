@@ -27,7 +27,7 @@ class NoBoardRoute {
 }
 
 describe('SubscriptionGuard', () => {
-  const findUnique = jest.fn();
+  const findUnique = vi.fn();
   const prisma = { board: { findUnique } };
   let enforced = 'true';
   const billing = new BillingService(

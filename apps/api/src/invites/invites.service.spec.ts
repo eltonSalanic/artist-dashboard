@@ -5,21 +5,23 @@ import { InviteMailer } from './invite-mailer.service';
 
 describe('InvitesService', () => {
   const prisma = {
-    membership: { findFirst: jest.fn() },
+    membership: { findFirst: vi.fn() },
     invite: {
-      upsert: jest.fn(),
-      findMany: jest.fn(),
-      findFirst: jest.fn(),
-      delete: jest.fn(),
+      upsert: vi.fn(),
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      delete: vi.fn(),
     },
   };
-  const mailer = { inviteByEmail: jest.fn() };
+  const mailer = { inviteByEmail: vi.fn() };
   const service = new InvitesService(
     prisma as unknown as PrismaService,
     mailer as unknown as InviteMailer,
   );
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('rejects inviting an existing board member', async () => {
     prisma.membership.findFirst.mockResolvedValue({ id: 'm1' });

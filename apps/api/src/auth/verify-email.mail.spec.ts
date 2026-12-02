@@ -6,15 +6,17 @@ import type {
 import { VerifyEmailMail, renderVerifyEmailMail } from './verify-email.mail';
 
 describe('VerifyEmailMail', () => {
-  const prisma = { authUser: { findUnique: jest.fn() } };
-  const send = jest.fn<Promise<void>, [OutgoingMail]>();
+  const prisma = { authUser: { findUnique: vi.fn() } };
+  const send = vi.fn<(...args: [OutgoingMail]) => Promise<void>>();
   const transport: MailTransport = { send };
   const mail = new VerifyEmailMail(
     prisma as unknown as PrismaService,
     transport,
   );
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('mails the code to an unconfirmed account', async () => {
     prisma.authUser.findUnique.mockResolvedValue({ emailVerified: false });

@@ -12,12 +12,15 @@ function contextFor(request: Record<string, unknown>): ExecutionContext {
 }
 
 describe('SessionAuthGuard', () => {
-  const getSession = jest.fn<Promise<unknown>, [{ headers: Headers }]>();
+  const getSession =
+    vi.fn<(...args: [{ headers: Headers }]) => Promise<unknown>>();
   const auth = { api: { getSession } } as unknown as Auth;
-  const reflector = { getAllAndOverride: jest.fn() };
+  const reflector = { getAllAndOverride: vi.fn() };
   const guard = new SessionAuthGuard(reflector as unknown as Reflector, auth);
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('lets @Public() routes through without a session lookup', async () => {
     reflector.getAllAndOverride.mockReturnValue(true);

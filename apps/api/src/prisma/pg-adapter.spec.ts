@@ -110,7 +110,7 @@ describe('serializeQueries', () => {
 
   it('passes the callback form straight through', () => {
     // pg's own `pool.query` path, which holds the client exclusively.
-    const underlying = jest.fn();
+    const underlying = vi.fn();
     const client = { query: underlying } as unknown as PoolClient;
     serializeQueries(client);
 

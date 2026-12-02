@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 
 describe('ActivityService', () => {
   const prisma = {
-    activity: { create: jest.fn(), findMany: jest.fn() },
+    activity: { create: vi.fn(), findMany: vi.fn() },
   };
   const service = new ActivityService(prisma as unknown as PrismaService);
 
@@ -15,10 +15,12 @@ describe('ActivityService', () => {
     createdAt: new Date(),
   });
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('writes through whichever client it is handed', async () => {
-    const tx = { activity: { create: jest.fn() } };
+    const tx = { activity: { create: vi.fn() } };
     await service.log(tx as never, {
       boardId: 'b1',
       type: 'COMMENT_ADDED',

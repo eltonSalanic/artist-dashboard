@@ -7,9 +7,9 @@ import type {
 import { InviteCodeMail, renderInviteMail } from './invite-code.mail';
 
 describe('InviteCodeMail', () => {
-  const prisma = { invite: { findFirst: jest.fn() } };
-  const config = { get: jest.fn().mockReturnValue('https://bandwall.app') };
-  const send = jest.fn<Promise<void>, [OutgoingMail]>();
+  const prisma = { invite: { findFirst: vi.fn() } };
+  const config = { get: vi.fn().mockReturnValue('https://bandwall.app') };
+  const send = vi.fn<(...args: [OutgoingMail]) => Promise<void>>();
   const transport: MailTransport = { send };
   const mail = new InviteCodeMail(
     prisma as unknown as PrismaService,
@@ -17,7 +17,9 @@ describe('InviteCodeMail', () => {
     transport,
   );
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('mails a code only to someone with a pending invite', async () => {
     prisma.invite.findFirst.mockResolvedValue(null);

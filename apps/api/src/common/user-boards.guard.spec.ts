@@ -6,8 +6,8 @@ import { BillingService } from '../billing/billing.service';
 import type { AuthedRequest } from './authed-request';
 
 describe('UserBoardsGuard', () => {
-  const findMany = jest.fn();
-  const subscriptions = jest.fn();
+  const findMany = vi.fn();
+  const subscriptions = vi.fn();
   const prisma = {
     membership: { findMany },
     board: { findMany: subscriptions },
@@ -28,7 +28,7 @@ describe('UserBoardsGuard', () => {
     }) as unknown as ExecutionContext;
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     enforced = 'false';
   });
 

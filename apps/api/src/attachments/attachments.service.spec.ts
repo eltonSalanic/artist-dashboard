@@ -11,27 +11,27 @@ import { StorageService } from '../storage/storage.service';
 describe('AttachmentsService', () => {
   const prisma = {
     attachment: {
-      findMany: jest.fn(),
-      findFirst: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
-      delete: jest.fn(),
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
     },
-    task: { findFirst: jest.fn() },
-    comment: { findFirst: jest.fn() },
-    event: { findFirst: jest.fn() },
-    activity: { create: jest.fn() },
-    $transaction: jest.fn(),
+    task: { findFirst: vi.fn() },
+    comment: { findFirst: vi.fn() },
+    event: { findFirst: vi.fn() },
+    activity: { create: vi.fn() },
+    $transaction: vi.fn(),
   };
   prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
     fn(prisma),
   );
   const storage = {
-    createUploadUrl: jest.fn(),
-    createDownloadUrl: jest.fn(),
-    createViewUrl: jest.fn(),
-    stat: jest.fn(),
-    remove: jest.fn(),
+    createUploadUrl: vi.fn(),
+    createDownloadUrl: vi.fn(),
+    createViewUrl: vi.fn(),
+    stat: vi.fn(),
+    remove: vi.fn(),
   };
   const service = new AttachmentsService(
     prisma as unknown as PrismaService,
@@ -59,7 +59,7 @@ describe('AttachmentsService', () => {
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     storage.stat.mockResolvedValue({ size: 1024, contentType: 'audio/wav' });
   });
 

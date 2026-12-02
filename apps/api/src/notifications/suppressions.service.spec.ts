@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { SuppressionsService } from './suppressions.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -7,13 +8,17 @@ const bounced = (bounce?: { type?: string }) => ({
 });
 
 function setup() {
-  const prisma = { emailSuppression: { upsert: jest.fn() } };
+  const prisma = { emailSuppression: { upsert: vi.fn() } };
   const service = new SuppressionsService(prisma as unknown as PrismaService);
   return { service, prisma };
 }
 
 const upsertedFor = (prisma: {
-  emailSuppression: { upsert: jest.Mock };
+  emailSuppression: {
+    upsert: Mock<
+      (args: { create: { email: string; reason: string } }) => unknown
+    >;
+  };
 }): { email: string; reason: string }[] =>
   prisma.emailSuppression.upsert.mock.calls.map(
     ([args]: [{ create: { email: string; reason: string } }]) => args.create,

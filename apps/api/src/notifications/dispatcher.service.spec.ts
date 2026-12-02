@@ -22,19 +22,19 @@ describe('DispatcherService', () => {
 
   const prisma = {
     notificationDelivery: {
-      findMany: jest.fn(),
-      updateMany: jest.fn(),
-      findUnique: jest.fn(),
-      update: jest.fn(),
+      findMany: vi.fn(),
+      updateMany: vi.fn(),
+      findUnique: vi.fn(),
+      update: vi.fn(),
     },
-    user: { findUnique: jest.fn() },
-    board: { findUniqueOrThrow: jest.fn() },
-    membership: { findUnique: jest.fn() },
-    notificationPreference: { findUnique: jest.fn() },
+    user: { findUnique: vi.fn() },
+    board: { findUniqueOrThrow: vi.fn() },
+    membership: { findUnique: vi.fn() },
+    notificationPreference: { findUnique: vi.fn() },
     deviceToken: {
-      findMany: jest.fn(),
-      count: jest.fn(),
-      deleteMany: jest.fn(),
+      findMany: vi.fn(),
+      count: vi.fn(),
+      deleteMany: vi.fn(),
     },
   };
 
@@ -56,7 +56,7 @@ describe('DispatcherService', () => {
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     pushTransport = new NoopPushTransport();
     service = new DispatcherService(
       prisma as unknown as PrismaService,
@@ -155,7 +155,7 @@ describe('DispatcherService', () => {
   });
 
   it('requeues with backoff when the transport fails', async () => {
-    jest.spyOn(pushTransport, 'send').mockRejectedValue(new Error('expo down'));
+    vi.spyOn(pushTransport, 'send').mockRejectedValue(new Error('expo down'));
 
     await service.drain();
 
@@ -169,7 +169,7 @@ describe('DispatcherService', () => {
       ...row,
       attempts: 5,
     });
-    jest.spyOn(pushTransport, 'send').mockRejectedValue(new Error('expo down'));
+    vi.spyOn(pushTransport, 'send').mockRejectedValue(new Error('expo down'));
 
     await service.drain();
 
@@ -229,9 +229,9 @@ describe('DispatcherService', () => {
   });
 
   it('deletes tokens Expo reports as gone', async () => {
-    jest
-      .spyOn(pushTransport, 'send')
-      .mockResolvedValue({ invalidTokens: ['tok-b'] });
+    vi.spyOn(pushTransport, 'send').mockResolvedValue({
+      invalidTokens: ['tok-b'],
+    });
 
     await service.drain();
 

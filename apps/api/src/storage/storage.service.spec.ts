@@ -7,15 +7,17 @@ import {
 
 describe('StorageService', () => {
   const objects = {
-    createUploadUrl: jest.fn(),
-    createDownloadUrl: jest.fn(),
-    createViewUrl: jest.fn(),
-    head: jest.fn(),
-    remove: jest.fn(),
+    createUploadUrl: vi.fn(),
+    createDownloadUrl: vi.fn(),
+    createViewUrl: vi.fn(),
+    head: vi.fn(),
+    remove: vi.fn(),
   };
   const service = new StorageService(objects);
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('mints the key under the board and passes type and size to the provider', async () => {
     objects.createUploadUrl.mockResolvedValue({

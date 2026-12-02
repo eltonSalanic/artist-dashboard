@@ -12,7 +12,7 @@ const BODY = {
 // `null` rather than `undefined`, as in the Resend spec: undefined would just
 // take the default and quietly test the configured case.
 function setup(secret: string | null = AUTH) {
-  const handleEvent = jest.fn().mockResolvedValue('applied');
+  const handleEvent = vi.fn().mockResolvedValue('applied');
   const controller = new RevenueCatWebhookController(
     { handleEvent } as unknown as BillingService,
     { get: () => secret ?? undefined } as unknown as ConfigService,

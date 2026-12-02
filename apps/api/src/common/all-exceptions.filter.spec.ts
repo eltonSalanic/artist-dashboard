@@ -80,9 +80,9 @@ describe('toErrorBody', () => {
 });
 
 describe('AllExceptionsFilter', () => {
-  const json = jest.fn();
-  const status = jest.fn(() => ({ json }));
-  const reporter = jest.fn();
+  const json = vi.fn();
+  const status = vi.fn(() => ({ json }));
+  const reporter = vi.fn();
   const filter = new AllExceptionsFilter();
 
   const hostFor = (): ArgumentsHost =>
@@ -99,10 +99,10 @@ describe('AllExceptionsFilter', () => {
     }) as unknown as ArgumentsHost;
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     setErrorReporter(reporter);
-    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
-    jest.spyOn(Logger.prototype, 'debug').mockImplementation(() => {});
+    vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+    vi.spyOn(Logger.prototype, 'debug').mockImplementation(() => {});
   });
 
   it('echoes the request id and reports 500s with context', () => {

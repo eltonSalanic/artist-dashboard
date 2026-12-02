@@ -12,7 +12,7 @@ import type { StorageService } from '../storage/storage.service';
 
 /** Billing not enforced, as in dev: every board summary reads as open. */
 const storageStub = {
-  remove: jest.fn(),
+  remove: vi.fn(),
 } as unknown as StorageService;
 const billingOff = {
   enforced: false,
@@ -22,15 +22,15 @@ const billingOff = {
 
 describe('BoardsService.removeMember', () => {
   const prisma = {
-    membership: { findFirst: jest.fn(), delete: jest.fn() },
-    userLayout: { deleteMany: jest.fn() },
-    taskAssignee: { deleteMany: jest.fn() },
-    mentionNotification: { deleteMany: jest.fn() },
-    notificationPreference: { deleteMany: jest.fn() },
-    financeEntry: { findMany: jest.fn(), updateMany: jest.fn() },
-    board: { findUnique: jest.fn() },
-    activity: { create: jest.fn() },
-    $transaction: jest.fn(),
+    membership: { findFirst: vi.fn(), delete: vi.fn() },
+    userLayout: { deleteMany: vi.fn() },
+    taskAssignee: { deleteMany: vi.fn() },
+    mentionNotification: { deleteMany: vi.fn() },
+    notificationPreference: { deleteMany: vi.fn() },
+    financeEntry: { findMany: vi.fn(), updateMany: vi.fn() },
+    board: { findUnique: vi.fn() },
+    activity: { create: vi.fn() },
+    $transaction: vi.fn(),
   };
   prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
     fn(prisma),
@@ -43,7 +43,7 @@ describe('BoardsService.removeMember', () => {
   );
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     prisma.board.findUnique.mockResolvedValue({ currency: 'USD' });
     prisma.financeEntry.findMany.mockResolvedValue([
       { id: 'f1', amountCents: 12_500 },
@@ -161,7 +161,7 @@ describe('BoardsService.removeMember', () => {
 
 describe('BoardsService.updateMemberRole', () => {
   const prisma = {
-    membership: { findFirst: jest.fn(), update: jest.fn() },
+    membership: { findFirst: vi.fn(), update: vi.fn() },
   };
   const service = new BoardsService(
     prisma as unknown as PrismaService,
@@ -171,7 +171,9 @@ describe('BoardsService.updateMemberRole', () => {
   );
   const sam = { id: 'm2', role: 'USER', board: { ownerId: 'owner' } };
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('makes a member an admin', async () => {
     prisma.membership.findFirst.mockResolvedValue(sam);
@@ -223,7 +225,7 @@ describe('BoardsService.updateMemberRole', () => {
 
 describe('BoardsService board theme', () => {
   const prisma = {
-    board: { findUnique: jest.fn(), update: jest.fn() },
+    board: { findUnique: vi.fn(), update: vi.fn() },
   };
   const service = new BoardsService(
     prisma as unknown as PrismaService,
@@ -232,7 +234,9 @@ describe('BoardsService board theme', () => {
     storageStub,
   );
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   const board = (theme: unknown) => ({
     id: 'b1',
@@ -297,7 +301,7 @@ describe('BoardsService board theme', () => {
 });
 
 describe('BoardsService.findAllForUser', () => {
-  const membership = { findMany: jest.fn() };
+  const membership = { findMany: vi.fn() };
   const prisma = { membership };
   const service = new BoardsService(
     prisma as unknown as PrismaService,
@@ -306,7 +310,9 @@ describe('BoardsService.findAllForUser', () => {
     storageStub,
   );
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   /**
    * This route has no `:boardId`, so BoardRolesGuard cannot run on it. The
@@ -428,7 +434,7 @@ describe('BoardsService.findAllForUser', () => {
 });
 
 describe('BoardsService.create', () => {
-  const prisma = { board: { create: jest.fn() } };
+  const prisma = { board: { create: vi.fn() } };
   const service = new BoardsService(
     prisma as unknown as PrismaService,
     new ActivityService(prisma as unknown as PrismaService),
@@ -489,25 +495,25 @@ describe('BoardsService ownership', () => {
   function setup(block: string | null = null) {
     const prisma = {
       board: {
-        findUnique: jest
+        findUnique: vi
           .fn()
           .mockResolvedValue({ name: 'Neon Harbor', ownerId: OWNER }),
-        update: jest.fn(),
-        delete: jest.fn(),
-        create: jest.fn(),
+        update: vi.fn(),
+        delete: vi.fn(),
+        create: vi.fn(),
       },
-      event: { deleteMany: jest.fn() },
-      attachment: { findMany: jest.fn().mockResolvedValue([]) },
+      event: { deleteMany: vi.fn() },
+      attachment: { findMany: vi.fn().mockResolvedValue([]) },
       membership: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'm1' }),
-        update: jest.fn(),
+        findUnique: vi.fn().mockResolvedValue({ id: 'm1' }),
+        update: vi.fn(),
       },
-      $transaction: jest.fn(),
+      $transaction: vi.fn(),
     };
     prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
       fn(prisma),
     );
-    const storage = { remove: jest.fn() };
+    const storage = { remove: vi.fn() };
     const service = new BoardsService(
       prisma as unknown as PrismaService,
       new ActivityService(prisma as unknown as PrismaService),

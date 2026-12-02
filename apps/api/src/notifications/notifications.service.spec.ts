@@ -2,7 +2,7 @@ import { NotificationsService } from './notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 describe('NotificationsService.queue', () => {
-  const prisma = { notificationDelivery: { createMany: jest.fn() } };
+  const prisma = { notificationDelivery: { createMany: vi.fn() } };
   const service = new NotificationsService(prisma as unknown as PrismaService);
 
   const input = {
@@ -13,7 +13,9 @@ describe('NotificationsService.queue', () => {
     dedupeKey: 'mention:m1',
   };
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   // Notifications are push only: one row per recipient.
   it('writes one push row per recipient', async () => {
@@ -57,12 +59,12 @@ describe('NotificationsService.queue', () => {
 
 describe('NotificationsService preferences', () => {
   const prisma = {
-    notificationPreference: { findMany: jest.fn(), upsert: jest.fn() },
+    notificationPreference: { findMany: vi.fn(), upsert: vi.fn() },
   };
   const service = new NotificationsService(prisma as unknown as PrismaService);
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     prisma.notificationPreference.findMany.mockResolvedValue([]);
   });
 

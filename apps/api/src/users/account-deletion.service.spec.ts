@@ -15,23 +15,23 @@ function board(id: string, ownerId: string | null, members: number, name = id) {
 
 describe('AccountDeletionService', () => {
   const tx = {
-    event: { deleteMany: jest.fn() },
-    board: { deleteMany: jest.fn() },
-    user: { upsert: jest.fn(), deleteMany: jest.fn() },
-    task: { updateMany: jest.fn() },
-    comment: { updateMany: jest.fn() },
-    attachment: { updateMany: jest.fn() },
-    itemLink: { updateMany: jest.fn() },
-    invite: { updateMany: jest.fn(), deleteMany: jest.fn() },
-    authUser: { deleteMany: jest.fn() },
+    event: { deleteMany: vi.fn() },
+    board: { deleteMany: vi.fn() },
+    user: { upsert: vi.fn(), deleteMany: vi.fn() },
+    task: { updateMany: vi.fn() },
+    comment: { updateMany: vi.fn() },
+    attachment: { updateMany: vi.fn() },
+    itemLink: { updateMany: vi.fn() },
+    invite: { updateMany: vi.fn(), deleteMany: vi.fn() },
+    authUser: { deleteMany: vi.fn() },
   };
   const prisma = {
-    membership: { findMany: jest.fn() },
-    board: { findMany: jest.fn() },
-    attachment: { findMany: jest.fn() },
-    $transaction: jest.fn((fn: (t: typeof tx) => Promise<void>) => fn(tx)),
+    membership: { findMany: vi.fn() },
+    board: { findMany: vi.fn() },
+    attachment: { findMany: vi.fn() },
+    $transaction: vi.fn((fn: (t: typeof tx) => Promise<void>) => fn(tx)),
   };
-  const storage = { remove: jest.fn() };
+  const storage = { remove: vi.fn() };
   const service = new AccountDeletionService(
     prisma as unknown as PrismaService,
     storage as unknown as StorageService,
@@ -44,7 +44,7 @@ describe('AccountDeletionService', () => {
   }
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     prisma.board.findMany.mockResolvedValue([]);
     prisma.attachment.findMany.mockResolvedValue([]);
     storage.remove.mockResolvedValue(undefined);

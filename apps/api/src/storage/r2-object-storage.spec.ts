@@ -51,12 +51,14 @@ describe('R2ObjectStorage', () => {
   });
 
   describe('with a stubbed client', () => {
-    const send = jest.fn<Promise<unknown>, [unknown]>();
+    const send = vi.fn<(...args: [unknown]) => Promise<unknown>>();
     const storage = new R2ObjectStorage(config, {
       send,
     } as unknown as S3Client);
 
-    beforeEach(() => send.mockReset());
+    beforeEach(() => {
+      send.mockReset();
+    });
 
     it('head returns the real size and type', async () => {
       send.mockResolvedValue({ ContentLength: 42, ContentType: 'image/webp' });
