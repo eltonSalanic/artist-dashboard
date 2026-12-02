@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import {
   BAND_ACCOUNT,
-  FINANCE_CATEGORIES,
   FINANCE_SORTS,
+  categoryKind,
+  categoryOptions,
   parseMoneyToCents,
   type FinanceMemberRef,
   type FinanceSort,
   type FinanceViewFilters,
+  type OwnCategory,
 } from '@artist/shared';
 import { ChoiceChips } from '@/components/choice-chips';
 import { PickOne } from '@/components/pick-one';
@@ -32,20 +34,24 @@ export function FinanceFilters({
   members,
   kinds = true,
   payback = true,
+  customCategories = [],
 }: {
   filters: FinanceViewFilters;
   onChange: (next: FinanceViewFilters) => void;
   members?: FinanceMemberRef[];
   kinds?: boolean;
   payback?: boolean;
+  /** The band's own categories, each offered after its kind's built-in ones. */
+  customCategories?: OwnCategory[];
 }) {
   // Typed amounts stay as typed; the filter only takes them once they parse.
   const [min, setMin] = useState(toText(filters.minCents));
   const [max, setMax] = useState(toText(filters.maxCents));
   const set = (patch: Partial<FinanceViewFilters>) => onChange({ ...filters, ...patch });
   const amount = (text: string) => (text.trim() === '' ? null : parseMoneyToCents(text));
-  const categories = FINANCE_CATEGORIES.filter(
-    (c) => filters.kind === 'all' || c.kind === filters.kind,
+  const categories = categoryOptions(
+    filters.kind === 'INCOME' || filters.kind === 'EXPENSE' ? filters.kind : 'all',
+    customCategories,
   );
 
   return (
@@ -58,11 +64,11 @@ export function FinanceFilters({
             set({
               kind,
               // A category from the other side would match nothing.
-              category: FINANCE_CATEGORIES.some(
-                (c) => c.key === filters.category && (kind === 'all' || c.kind === kind),
-              )
-                ? filters.category
-                : 'all',
+              category:
+                filters.category !== 'all' &&
+                (kind === 'all' || categoryKind(filters.category) === kind)
+                  ? filters.category
+                  : 'all',
             })
           }
           choices={[

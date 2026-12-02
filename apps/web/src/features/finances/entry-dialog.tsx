@@ -5,7 +5,11 @@ import { Ban, HandCoins, Undo2 } from "lucide-react";
 import {
   canEditEntry,
   categoriesFor,
+  categoryKind,
+  categoryLabel,
+  categoryOptions,
   formatMoney,
+  isCustomCategory,
   parseMoneyToCents,
   paybackStatus,
   type FinanceEntryDto,
@@ -15,6 +19,7 @@ import {
 import {
   useCreateFinanceEntry,
   useEvents,
+  useFinanceCategories,
   usePayBackFinanceEntry,
   usePermissions,
   useUndoPayBackFinanceEntry,
@@ -120,6 +125,9 @@ function EntryForm({
   const [amount, setAmount] = useState(
     entry ? (entry.amountCents / 100).toFixed(2) : "",
   );
+  // The band's own expense and income categories; they're added from the
+  // phone app.
+  const ownCategories = useFinanceCategories(boardId);
   const [category, setCategory] = useState<string>(
     entry?.category ?? categoriesFor(initialKind)[0].key,
   );
@@ -272,10 +280,15 @@ function EntryForm({
               id="entry-category"
               value={category}
               onChange={setCategory}
-              options={categoriesFor(kind).map((c) => ({
-                value: c.key,
-                label: c.label,
-              }))}
+              options={[
+                ...categoryOptions(kind, ownCategories.data ?? []),
+                // One taken off the list still shows on the entries that use it.
+                ...(categoryKind(category) === kind &&
+                isCustomCategory(category) &&
+                !(ownCategories.data ?? []).some((c) => c.key === category)
+                  ? [{ key: category, label: categoryLabel(category) }]
+                  : []),
+              ].map((c) => ({ value: c.key, label: c.label }))}
             />
           </Field>
 

@@ -84,6 +84,7 @@ model Board {
   notifications  NotificationDelivery[]
   notifyPrefs    NotificationPreference[]
   financeEntries FinanceEntry[]
+  financeCategories FinanceCustomCategory[]
   links          ItemLink[]
   /// Whose subscription keeps this band open. Separate from the ADMIN role:
   /// there can be several admins, but one owner. Null once that account is
@@ -686,7 +687,8 @@ model FinanceEntry {
   boardId      String         @db.Uuid
   kind         FinanceKind
   state        FinanceState   @default(SETTLED)
-  /// A `FINANCE_CATEGORIES` key from packages/shared.
+  /// A `FINANCE_CATEGORIES` key from packages/shared, or `custom:<name>` for
+  /// one of the band's own expense categories (see FinanceCustomCategory).
   category     String
   /// Always positive; `kind` gives the sign. Board currency, minor units.
   amountCents  Int
@@ -720,6 +722,22 @@ model FinanceEntry {
 
   @@index([boardId, occurredOn])
   @@index([eventId])
+}
+
+/// A band's own expense or income category, offered beside the built-in
+/// ones. Entries store `custom:<name>` (expense) or `custom-income:<name>`
+/// (income), not this row's id, so removing a category from the list never
+/// changes what past entries say. Names are unique per band and kind,
+/// ignoring case (enforced in the service).
+model FinanceCustomCategory {
+  id        String      @id @default(uuid()) @db.Uuid
+  boardId   String      @db.Uuid
+  kind      FinanceKind @default(EXPENSE)
+  name      String
+  createdAt DateTime    @default(now())
+  board     Board       @relation(fields: [boardId], references: [id], onDelete: Cascade)
+
+  @@unique([boardId, kind, name])
 }
 
 /// Named external web links; each belongs to exactly one item.

@@ -1,23 +1,30 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Alert, View } from 'react-native';
 import { router } from 'expo-router';
 import {
+  MAX_CUSTOM_CATEGORY_NAME,
+  builtInCategoryNamed,
   canEditEntry,
   categoriesFor,
+  categoryLabel,
+  categoryOptions,
   formatMoney,
   localDayISO,
   parseMoneyToCents,
+  isCustomCategory,
   paybackStatus,
-  type FinanceCategory,
   type FinanceEntryDto,
   type FinanceKind,
 } from '@artist/shared';
 import {
   uploadAttachment,
   useBoard,
+  useCreateFinanceCategory,
   useCreateFinanceEntry,
+  useDeleteFinanceCategory,
   useEvents,
+  useFinanceCategories,
   useFinanceEntry,
   useMe,
   usePayBackFinanceEntry,
@@ -128,8 +135,7 @@ function FinanceFields({
   const initial = {
     kind: entry?.kind ?? initialKind,
     amount: entry ? (entry.amountCents / 100).toFixed(2) : '',
-    category: (entry?.category ??
-      categoriesFor(entry?.kind ?? initialKind)[0].key) as FinanceCategory,
+    category: entry?.category ?? categoriesFor(entry?.kind ?? initialKind)[0].key,
     occurredOn: entry?.occurredOn ?? localDayISO(),
     description: entry?.description ?? '',
     note: entry?.note ?? '',
@@ -140,7 +146,7 @@ function FinanceFields({
   };
   const [kind, setKind] = useState<FinanceKind>(initial.kind);
   const [amount, setAmount] = useState(initial.amount);
-  const [category, setCategory] = useState<FinanceCategory>(initial.category);
+  const [category, setCategory] = useState<string>(initial.category);
   const [occurredOn, setOccurredOn] = useState(initial.occurredOn);
   const [description, setDescription] = useState(initial.description);
   const [note, setNote] = useState(initial.note);
@@ -413,16 +419,12 @@ function FinanceFields({
             )}
 
             <FormGroup>
-              <PickOne
-                label="Category"
-                noneLabel={categoriesFor(kind)[0].label}
-                options={categoriesFor(kind)
-                  .slice(1)
-                  .map((c) => ({ value: c.key, label: c.label }))}
-                value={category === categoriesFor(kind)[0].key ? null : category}
-                onChange={(value) =>
-                  setCategory((value ?? categoriesFor(kind)[0].key) as FinanceCategory)
-                }
+              <CategoryPick
+                boardId={boardId}
+                kind={kind}
+                value={category}
+                saved={entry?.category}
+                onChange={setCategory}
               />
               <DateField
                 label="Date"
@@ -490,6 +492,96 @@ function FinanceFields({
         )}
       </View>
     </FormScreen>
+  );
+}
+
+/**
+ * The category, from the built-in ones and the band's own. On an expense
+ * anyone who can log money can add a category of their own, and admins can
+ * take one off the list (entries already filed under it keep it).
+ */
+function CategoryPick({
+  boardId,
+  kind,
+  value,
+  saved,
+  onChange,
+}: {
+  boardId: string;
+  kind: FinanceKind;
+  value: string;
+  /** The category the entry was saved with, when editing one. */
+  saved?: string;
+  onChange: (key: string) => void;
+}) {
+  const { can } = usePermissions();
+  const own = useFinanceCategories(boardId);
+  const createCategory = useCreateFinanceCategory(boardId);
+  const deleteCategory = useDeleteFinanceCategory(boardId);
+  const manages = can('finance.manage');
+
+  const custom = (own.data ?? []).filter((c) => c.kind === kind);
+  const options = categoryOptions(kind, custom);
+  const offList = isCustomCategory(value) && !options.some((o) => o.key === value);
+  // An entry filed under a category since taken off the list still shows it.
+  if (offList && value === saved) {
+    options.push({ key: value, label: categoryLabel(value), custom: true });
+  }
+  const first = options[0];
+
+  // A new pick that has since come off the list (an admin removed it, here
+  // or elsewhere) can't be saved, so fall back to the first category.
+  const dropPick = offList && value !== saved && own.isSuccess && !own.isFetching;
+  useEffect(() => {
+    if (dropPick) onChange(first.key);
+  }, [dropPick, first.key, onChange]);
+
+  const remove = (key: string) => {
+    const row = custom.find((c) => c.key === key);
+    if (!row) return;
+    Alert.alert(
+      `Remove “${row.name}”?`,
+      'It comes off the list for everyone. Entries already filed under it keep it.',
+      [
+        { text: 'Keep', style: 'cancel' },
+        { text: 'Remove', style: 'destructive', onPress: () => deleteCategory.mutate(row.id) },
+      ],
+    );
+  };
+
+  return (
+    <PickOne
+      label="Category"
+      options={options.map((c) => ({
+        value: c.key,
+        label: c.label,
+        onRemove:
+          manages && c.custom && custom.some((o) => o.key === c.key)
+            ? () => remove(c.key)
+            : undefined,
+      }))}
+      value={value}
+      onChange={(picked) => onChange(picked ?? first.key)}
+      adder={
+        can('finance.create')
+          ? {
+              label: 'New category',
+              placeholder: kind === 'INCOME' ? 'Patreon' : 'Van repairs',
+              maxLength: MAX_CUSTOM_CATEGORY_NAME,
+              onAdd: async (name) => {
+                // Typing "gear" picks Gear rather than making a second one.
+                const builtIn = builtInCategoryNamed(kind, name);
+                if (builtIn) return builtIn;
+                try {
+                  return (await createCategory.mutateAsync({ kind, name })).key;
+                } catch {
+                  return null;
+                }
+              },
+            }
+          : undefined
+      }
+    />
   );
 }
 

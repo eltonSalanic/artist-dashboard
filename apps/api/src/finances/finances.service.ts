@@ -30,6 +30,7 @@ import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ActivityService } from '../activity/activity.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { FinanceCategoriesService } from './finance-categories.service';
 
 const entryInclude = {
   event: { select: { title: true } },
@@ -66,6 +67,7 @@ export class FinancesService {
     private readonly prisma: PrismaService,
     private readonly activity: ActivityService,
     private readonly notifications: NotificationsService,
+    private readonly categories: FinanceCategoriesService,
   ) {}
 
   // ---- Entries ----
@@ -113,6 +115,7 @@ export class FinancesService {
     const handledById =
       dto.kind === 'EXPENSE' ? (dto.handledById ?? null) : null;
     this.assertMemberMayShape(actor, { handledById });
+    await this.categories.assertUsable(boardId, dto.category);
     if (dto.eventId) await this.assertEventInBoard(boardId, dto.eventId);
     if (handledById) await this.assertMembers(boardId, [handledById]);
 
@@ -174,6 +177,10 @@ export class FinancesService {
     }
     if (state === 'EXPECTED' && kind !== 'INCOME') {
       throw new BadRequestException('Only income can be expected');
+    }
+    // An entry keeps a category taken off the list; only a new pick is checked.
+    if (category !== before.category) {
+      await this.categories.assertUsable(boardId, category);
     }
     if (dto.eventId) await this.assertEventInBoard(boardId, dto.eventId);
     if (handledById && handledById !== before.handledById) {

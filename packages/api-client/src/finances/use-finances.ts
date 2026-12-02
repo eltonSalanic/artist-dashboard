@@ -2,7 +2,9 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
+  CreateFinanceCategoryDto,
   CreateFinanceEntryDto,
+  FinanceCustomCategoryDto,
   FinanceEntryDto,
   FinanceEntryQueryDto,
   FinanceSummaryDto,
@@ -173,6 +175,49 @@ export function useVoidFinanceEntry(boardId: string) {
         method: "POST",
       }),
     onSuccess: invalidate,
+    onError: showError,
+  });
+}
+
+// ---- The band's own expense categories ----
+
+const categoriesKey = (boardId: string) => ["finance-categories", boardId];
+
+/** The band's own expense and income categories (each has its kind), A–Z within a kind. Built-in ones aren't in here. */
+export function useFinanceCategories(boardId: string, enabled = true) {
+  return useQuery({
+    queryKey: categoriesKey(boardId),
+    queryFn: () =>
+      apiFetch<FinanceCustomCategoryDto[]>(`${base(boardId)}/categories`),
+    enabled: enabled && !!boardId,
+  });
+}
+
+/** Adding a name the band already has hands back that one. */
+export function useCreateFinanceCategory(boardId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: CreateFinanceCategoryDto) =>
+      apiFetch<FinanceCustomCategoryDto>(`${base(boardId)}/categories`, {
+        method: "POST",
+        body: dto,
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: categoriesKey(boardId) }),
+    onError: showError,
+  });
+}
+
+/** Off the list; entries already filed under it keep it. Admins only. */
+export function useDeleteFinanceCategory(boardId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (categoryId: string) =>
+      apiFetch(`${base(boardId)}/categories/${categoryId}`, {
+        method: "DELETE",
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: categoriesKey(boardId) }),
     onError: showError,
   });
 }

@@ -6,6 +6,7 @@ import {
   activeFinanceFilterCount,
   type FinanceMemberRef,
   type FinanceViewFilters,
+  type OwnCategory,
 } from '@artist/shared';
 import { Button } from '@/components/button';
 import { PosterText } from '@/components/poster-text';
@@ -33,6 +34,7 @@ export function FilterSheet({
   members,
   kinds = true,
   search = false,
+  customCategories,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -47,6 +49,8 @@ export function FilterSheet({
   kinds?: boolean;
   /** Search in the sheet, for a screen without a search box of its own. */
   search?: boolean;
+  /** The band's own expense and income categories. */
+  customCategories?: OwnCategory[];
 }) {
   const tokens = useTokens();
   const shadows = useShadows();
@@ -140,6 +144,7 @@ export function FilterSheet({
               onChange={(next) => onChange(kinds ? next : { ...next, kind: filters.kind })}
               members={members}
               kinds={kinds}
+              customCategories={customCategories}
             />
           </ScrollView>
           <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.sm }}>

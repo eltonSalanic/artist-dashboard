@@ -16,8 +16,10 @@ import type { FinanceKind, FinanceState } from './enums';
  */
 
 /**
- * The categories a band files money under. A fixed list for now: it covers
- * what bands actually spend on, and keeps reports comparable across boards.
+ * The categories a band files money under. These built-in ones cover what
+ * bands usually spend on and keep reports comparable across boards; a band
+ * can add its own expense and income categories on top (see
+ * `customCategoryKey`).
  * The key is what's stored; the label is what people read.
  */
 export const FINANCE_CATEGORIES = [
@@ -48,15 +50,108 @@ export const FinanceCategoryKeys = FINANCE_CATEGORIES.map((c) => c.key) as [
   ...FinanceCategory[],
 ];
 
+/**
+ * A band's own category is stored on the entry as `custom:<name>` (expense)
+ * or `custom-income:<name>` (income), so the name and its kind travel with
+ * the entry: every list, report and CSV reads it without a lookup, and
+ * removing the category from the band's list never changes what past entries
+ * say. A band can have the same name once for each kind.
+ */
+export const CUSTOM_CATEGORY_PREFIX = 'custom:';
+export const CUSTOM_INCOME_CATEGORY_PREFIX = 'custom-income:';
+export const MAX_CUSTOM_CATEGORY_NAME = 40;
+
+const customPrefix = (kind: FinanceKind) =>
+  kind === 'INCOME' ? CUSTOM_INCOME_CATEGORY_PREFIX : CUSTOM_CATEGORY_PREFIX;
+
+/** Trims and collapses inner spaces, so "  Van   repairs " is "Van repairs". */
+export const normalizeCategoryName = (name: string) =>
+  name.trim().replace(/\s+/g, ' ');
+
+export const customCategoryKey = (kind: FinanceKind, name: string) =>
+  `${customPrefix(kind)}${normalizeCategoryName(name)}`;
+
+/** The kind and name a `custom:` / `custom-income:` key holds, or null. */
+export function parseCustomCategory(
+  key: string,
+): { kind: FinanceKind; name: string } | null {
+  for (const kind of ['EXPENSE', 'INCOME'] as const) {
+    const prefix = customPrefix(kind);
+    if (key.startsWith(prefix) && key.length > prefix.length) {
+      return { kind, name: key.slice(prefix.length) };
+    }
+  }
+  return null;
+}
+
+export const isCustomCategory = (key: string) => parseCustomCategory(key) !== null;
+
+/** A pickable category: built-in or one of the band's own. */
+export interface CategoryOption {
+  key: string;
+  label: string;
+  custom: boolean;
+}
+
+/** One of the band's own categories, as the list hands them out. */
+export interface OwnCategory {
+  kind: FinanceKind;
+  name: string;
+}
+
+/**
+ * The categories a form or filter offers: for each kind, the built-in ones
+ * then the band's own of that kind, A–Z. `'all'` gives expenses, then income.
+ */
+export function categoryOptions(
+  kind: FinanceKind | 'all',
+  own: readonly OwnCategory[] = [],
+): CategoryOption[] {
+  if (kind === 'all') {
+    return [...categoryOptions('EXPENSE', own), ...categoryOptions('INCOME', own)];
+  }
+  const builtIn = FINANCE_CATEGORIES.filter((c) => c.kind === kind).map((c) => ({
+    key: c.key as string,
+    label: c.label as string,
+    custom: false,
+  }));
+  const mine = own
+    .filter((c) => c.kind === kind)
+    .map((c) => c.name)
+    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+    .map((name) => ({ key: customCategoryKey(kind, name), label: name, custom: true }));
+  return [...builtIn, ...mine];
+}
+
+/**
+ * The built-in category a typed name already is, if any ("gear" → GEAR), so
+ * adding one never makes a second "Gear".
+ */
+export function builtInCategoryNamed(
+  kind: FinanceKind,
+  name: string,
+): FinanceCategory | null {
+  const wanted = normalizeCategoryName(name).toLowerCase();
+  return (
+    FINANCE_CATEGORIES.find(
+      (c) => c.kind === kind && c.label.toLowerCase() === wanted,
+    )?.key ?? null
+  );
+}
+
 export function categoriesFor(kind: FinanceKind) {
   return FINANCE_CATEGORIES.filter((c) => c.kind === kind);
 }
 
 export function categoryLabel(key: string): string {
+  const custom = parseCustomCategory(key);
+  if (custom) return custom.name;
   return FINANCE_CATEGORIES.find((c) => c.key === key)?.label ?? key;
 }
 
 export function categoryKind(key: string): FinanceKind | null {
+  const custom = parseCustomCategory(key);
+  if (custom) return custom.kind;
   return FINANCE_CATEGORIES.find((c) => c.key === key)?.kind ?? null;
 }
 
