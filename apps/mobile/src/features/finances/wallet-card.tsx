@@ -7,8 +7,9 @@ import { useWidgetInk } from '@/features/board/spoke-header';
 import { radius, spacing, useScheme, useShadows, useTokens } from '@/theme';
 import { Segmented, type Segment } from './wallet-ui';
 import { MONEY_COLORS } from '@/theme/money-colors';
+import type { Period } from './finance-period';
 
-export type Period = 'month' | 'year' | 'all';
+export type { Period };
 
 export const PERIODS: Segment<Period>[] = [
   { value: 'month', label: 'This month' },

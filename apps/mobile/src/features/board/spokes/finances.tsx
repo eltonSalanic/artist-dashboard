@@ -14,12 +14,11 @@ import {
   filterFinanceEntries,
   formatMoney,
   ledgerTotals,
-  monthToDate,
   type FinanceEntryDto,
   type FinanceMemberRef,
   type FinanceSummaryDto,
 } from '@artist/shared';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { PosterText } from '@/components/poster-text';
@@ -32,7 +31,12 @@ import { SearchField } from '@/components/search-field';
 import { QuickFilters } from '../../finances/quick-filters';
 import { FinanceTimeline } from '../../finances/timeline';
 import { timelineGroups } from '../../finances/timeline-groups';
-import { WalletCard, type Period } from '../../finances/wallet-card';
+import { WalletCard } from '../../finances/wallet-card';
+import {
+  periodLabel as labelFor,
+  useFinancePeriod,
+  usePeriodRange,
+} from '../../finances/finance-period';
 import { barShare, categoryIcon, monthLabel } from '../../finances/wallet-helpers';
 import {
   ActionButton,
@@ -59,18 +63,11 @@ type View_ = 'overview' | 'owed' | 'entries';
 export function FinancesSpoke({ boardId }: { boardId: string }) {
   const { can } = usePermissions();
   const me = useMe(true);
-  const [period, setPeriod] = useState<Period>('month');
+  // Remembered per band, so the hub's Finance card shows the same range.
+  const [period, setPeriod] = useFinancePeriod(boardId);
   const [view, setView] = useState<View_>('entries');
-  const range = useMemo(() => {
-    const range = monthToDate();
-    return period === 'all'
-      ? {}
-      : period === 'year'
-        ? { ...range, from: `${range.from.slice(0, 4)}-01-01` }
-        : range;
-  }, [period]);
-  const periodLabel =
-    period === 'month' ? 'this month' : period === 'year' ? 'this year' : 'all time';
+  const range = usePeriodRange(period);
+  const periodLabel = labelFor(period);
   const summary = useFinanceSummary(boardId, range);
   const entries = useFinanceEntries(boardId);
   const data = summary.data;

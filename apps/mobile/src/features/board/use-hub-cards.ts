@@ -17,7 +17,6 @@ import {
   activityText,
   categoryLabel,
   formatMoney,
-  monthToDate,
   resolveWidgetColor,
   type BoardTheme,
   type CardWidgetType,
@@ -30,6 +29,7 @@ import type { IconName } from '@/components/icon';
 import { count, dueDay, isThisWeek, isToday, shortAgo, shortDate } from './format';
 import { useVisibleWidgets } from './use-visible-widgets';
 import { WIDGET_ICONS } from './widget-icons';
+import { useFinancePeriod, usePeriodRange } from '../finances/finance-period';
 
 /**
  * One widget, summarised.
@@ -119,9 +119,11 @@ export function useHubCards(boardId: string, theme: BoardTheme): HubCards {
   const reminders = useReminders(boardId);
   const activity = useActivityFeed(boardId);
   const { can } = usePermissions();
-  // Same reasoning as `from`: a fresh range each render is a fresh query key.
-  const month = useMemo(() => monthToDate(), []);
-  const finances = useFinanceSummary(boardId, month, can('finance.view'));
+  // The range last picked on the Finances page (this month by default), so the
+  // card and the page agree. `usePeriodRange` keeps the query key stable.
+  const [financePeriod] = useFinancePeriod(boardId);
+  const financeRange = usePeriodRange(financePeriod);
+  const finances = useFinanceSummary(boardId, financeRange, can('finance.view'));
 
   const summaries: Record<WidgetType, Omit<HubCard, keyof CardChrome>> = {
     FOCUS: (() => {
@@ -275,22 +277,31 @@ export function useHubCards(boardId: string, theme: BoardTheme): HubCards {
       const myId = me.data?.user.id;
       const mine = data.balances.members.find((m) => m.userId === myId)?.owedCents ?? 0;
       const touched = data.totals.incomeCents > 0 || data.totals.expenseCents > 0;
+      // An empty range on a band with history (the 1st of the month, say) is
+      // still a real figure, $0, not "Nothing yet", which reads as no entries.
+      const hasHistory =
+        touched ||
+        data.balances.bandFundCents !== 0 ||
+        data.balances.owedCents !== 0 ||
+        data.owed.length > 0;
       // What needs a hand: for an admin, members to pay back; for a member,
       // what the band still owes them.
       const toPayBack = can('finance.manage') ? data.owed : [];
       const owedToMe = data.owed.filter((e) => e.handledById === myId);
+      // The same big number as the Finances page: the band fund, all time.
+      const fund = data.balances.bandFundCents;
+      // Band fund first: the owed note comes after it so a narrow card cuts
+      // the note, never the label.
+      const owedNote =
+        toPayBack.length > 0
+          ? `${money(data.balances.owedCents)} to pay back`
+          : mine > 0
+            ? `${money(mine)} owed to you`
+            : null;
       return {
-        primary: touched ? money(data.totals.netCents) : null,
-        primaryTone:
-          data.totals.netCents > 0 ? 'positive' : data.totals.netCents < 0 ? 'negative' : undefined,
-        qualifier:
-          toPayBack.length > 0
-            ? `${money(data.balances.owedCents)} to pay back`
-            : mine > 0
-              ? `${money(mine)} owed to you`
-              : touched
-                ? 'net this month'
-                : null,
+        primary: hasHistory ? (fund < 0 ? `−${money(-fund)}` : money(fund)) : null,
+        primaryTone: fund < 0 ? 'negative' : undefined,
+        qualifier: hasHistory ? ['band fund', owedNote].filter(Boolean).join(' · ') : null,
         urgent: toPayBack.length > 0,
         loading: false,
         lines: [

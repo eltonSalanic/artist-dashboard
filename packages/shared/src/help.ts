@@ -173,36 +173,36 @@ export const HELP_TOPICS: Record<HelpTopicId, HelpTopic> = {
     summary: 'The band fund, who paid, and paying people back.',
     sections: [
       {
-        heading: 'Band Wall keeps track. It doesn’t move money',
-        body: 'Nothing here sends or charges anything. You pay each other however you already do, then log it here so everyone sees the same numbers.',
+        heading: 'The big number is the band fund',
+        body: 'The money the band has now, across all time. Money owed to members isn’t taken off until they’re paid back. The period buttons only change In, Out and Net.',
       },
       {
-        heading: 'The band fund',
-        body: 'The big number on Finances is the band’s own money: income in hand, minus what the band account paid for, minus what’s been paid back to members. It can go below zero.',
+        heading: 'It tracks, it doesn’t pay',
+        body: 'Nothing here sends or charges money. Pay each other as usual, then log it.',
       },
       {
         heading: 'Who paid',
-        body: 'Every expense says who paid. “Band account” means the band’s money covered it. A person’s name means they paid out of their own pocket, so the band owes it back to them.',
+        body: '“Band account” means band money. A person’s name means they paid themselves, so the band owes them.',
       },
       {
         heading: 'Owed back, then Paid back',
-        body: 'An out-of-pocket expense is Owed back until an admin pays the person and taps Pay back. Then it’s Paid back and locks, so it can’t drift from what was paid. An admin can undo a payback to change it.',
+        body: 'An admin pays the person and taps Pay back. The entry then locks; an admin can undo it.',
       },
       {
-        heading: 'Money you’re still waiting on',
-        body: 'Log a promised fee as income marked Still owed. It doesn’t count in the band fund until you change it to In hand.',
+        heading: 'Still owed income',
+        body: 'A promised fee doesn’t count in the band fund until it’s marked In hand.',
       },
       {
         heading: 'Who can change what',
-        body: 'Anyone can log income, and expenses they paid or the band account paid. You can edit or remove your own out-of-pocket expenses and band-account entries you logged. Admins can change any entry and are the only ones who pay people back.',
+        body: 'Anyone can log entries and edit their own. Admins can change any entry and pay people back.',
       },
       {
         heading: 'No splitting',
-        body: 'Profit stays in the band fund. Members are only ever owed for what they paid out of pocket.',
+        body: 'Profit stays in the band fund. Members are only owed what they paid out of pocket.',
       },
       {
         heading: 'The Owed tab',
-        body: 'A red ring is someone the band owes. A tick means they’re square.',
+        body: 'A red ring means the band owes them. A tick means they’re square.',
       },
     ],
   },
