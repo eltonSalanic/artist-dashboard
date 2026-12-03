@@ -91,8 +91,7 @@ function useEditorCss(editor: EditorBridge) {
 
 /**
  * The box the editor sits in, styled as the form's other text fields. A tap
- * anywhere in it puts the caret at the end, so the empty space below a short
- * note still opens the keyboard.
+ * in the empty space below a short note puts the caret at the end.
  */
 export function NoteEditorBox({
   editor,
@@ -107,21 +106,27 @@ export function NoteEditorBox({
   useScrollToCaret(editor, scroller ?? fallback);
   useEditorCss(editor);
 
+  // Only the empty space under the text puts the caret at the end. Wrapping
+  // the editor itself in the pressable sent every tap there too, after the
+  // webview had placed the caret where the finger was, so it jumped back.
   return (
-    <Pressable
-      accessible={false}
-      onPress={() => editor.focus('end')}
+    <View
       style={{
         minHeight,
         backgroundColor: tokens.muted,
         borderRadius: posterRadius.block,
         borderCurve: 'continuous',
         paddingHorizontal: spacing.md,
-        paddingVertical: spacing.sm + 5,
+        paddingTop: spacing.sm + 5,
       }}
     >
       <RichText editor={editor} style={{ backgroundColor: 'transparent' }} />
-    </Pressable>
+      <Pressable
+        accessible={false}
+        onPress={() => editor.focus('end')}
+        style={{ flexGrow: 1, minHeight: spacing.sm + 5 }}
+      />
+    </View>
   );
 }
 
