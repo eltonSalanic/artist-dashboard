@@ -1,8 +1,8 @@
-import { Linking, Text, View, type TextStyle } from "react-native";
-import { parseNote, type NoteInline } from "@artist/shared";
-import { notify } from "@artist/api-client";
-import { face, spacing } from "@/theme";
-import { PosterText, type PosterVariant } from "./poster-text";
+import { Linking, Text, View, type TextStyle } from 'react-native';
+import { parseNote, type NoteInline } from '@artist/shared';
+import { notify } from '@artist/api-client';
+import { face, spacing } from '@/theme';
+import { PosterText, type PosterVariant } from './poster-text';
 
 /** The face for a run: Figtree has no synthetic bold or italic, so each mix is its own file. */
 function runFont(run: NoteInline): TextStyle | undefined {
@@ -32,10 +32,10 @@ function Runs({
         suppressHighlighting={false}
         onPress={() => {
           void Linking.openURL(run.url!).catch(() =>
-            notify.error("Could not open the link. Try again."),
+            notify.error('Could not open the link. Try again.'),
           );
         }}
-        style={[{ textDecorationLine: "underline" }, runFont(run)]}
+        style={[{ textDecorationLine: 'underline' }, runFont(run)]}
       >
         {run.text}
       </PosterText>
@@ -79,32 +79,21 @@ export function NoteText({
   return (
     <View>
       {shown.map((block, i) => {
-        const runs = (
-          <Runs runs={block.inlines} variant={variant} linkColor={linkColor} />
-        );
-        if (block.kind === "paragraph") {
+        const runs = <Runs runs={block.inlines} variant={variant} linkColor={linkColor} />;
+        if (block.kind === 'paragraph') {
           return (
-            <PosterText
-              key={i}
-              variant={variant}
-              color={color}
-              selectable={selectable}
-            >
-              {block.inlines.length > 0 ? runs : " "}
+            <PosterText key={i} variant={variant} color={color} selectable={selectable}>
+              {block.inlines.length > 0 ? runs : ' '}
             </PosterText>
           );
         }
         const marker =
-          block.list === "bullet"
-            ? block.depth % 2 === 0
-              ? "•"
-              : "◦"
-            : `${block.number}.`;
+          block.list === 'bullet' ? (block.depth % 2 === 0 ? '•' : '◦') : `${block.number}.`;
         return (
           <View
             key={i}
             style={{
-              flexDirection: "row",
+              flexDirection: 'row',
               paddingLeft: block.depth * spacing.md,
             }}
           >
@@ -112,19 +101,14 @@ export function NoteText({
               variant={variant}
               color={color}
               style={{
-                width: block.list === "bullet" ? spacing.md : spacing.lg,
+                width: block.list === 'bullet' ? spacing.md : spacing.lg,
               }}
               accessibilityElementsHidden
               importantForAccessibility="no"
             >
               {marker}
             </PosterText>
-            <PosterText
-              variant={variant}
-              color={color}
-              selectable={selectable}
-              style={{ flex: 1 }}
-            >
+            <PosterText variant={variant} color={color} selectable={selectable} style={{ flex: 1 }}>
               {runs}
             </PosterText>
           </View>
