@@ -1364,7 +1364,16 @@ two-column grid where a card can be **up to 2×2**. Asked, they chose:
   cells each way.
 - **A two-row card lists the first few things** behind its number (the next
   shows, the top tasks), like a large phone widget, over the same summary with
-  more room.
+  more room. The rows are set as a ledger (`components/hub-lines.tsx`, picked
+  2026-12-02 from four designs): hairline rules between rows, Finances amounts
+  in a right-hand column signed and coloured (+ green in, − red out, whole
+  dollars without ".00") with an owed-back expense marked under its name, and
+  shows, rehearsals and meetings with the weekday and day stacked on the left
+  and the venue under the title. An event list starts after the next one,
+  since that is already the card's big date. The list sits centred in the
+  space under the number. A card hands over up to 12 rows; only rows that fit
+  whole are drawn (`useFit` measures the space), and when some are left over a
+  "Tap to see all" line closes the list (tapping the card opens its page).
 
 Outside edit mode a one-column card with nothing beside it for its whole
 height is drawn across the row (`stretchLoneCards`), keeping the earlier

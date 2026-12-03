@@ -66,10 +66,24 @@ export interface HubLine {
   key: string;
   text: string;
   meta: string | null;
+  /** Money rows: which way it went, so a row can colour or chart it. */
+  tone?: 'positive' | 'negative';
+  /** Money rows: the amount alone, formatted, without a sign. */
+  amount?: string;
+  /** Money rows: an expense someone is still owed back for. */
+  owed?: boolean;
+  /** Event rows: when it starts, for the stacked date. */
+  startsAt?: string;
+  /** Event rows: where it is. */
+  place?: string | null;
 }
 
-/** A two-row card has room for about this many lines under its number. */
-const LINES = 4;
+/**
+ * How many rows a card hands its list. More than a tall card can show: the
+ * card draws the ones that fit and says "Tap to see all" when some are left
+ * over, so this only has to be enough to fill the tallest card.
+ */
+const LINES = 12;
 
 /** Only these two are prose. The other eight are countable. */
 const HERO_WIDGETS: readonly WidgetType[] = ['FOCUS', 'CUSTOM'];
@@ -307,13 +321,18 @@ export function useHubCards(boardId: string, theme: BoardTheme): HubCards {
         lines: [
           ...(toPayBack.length > 0 ? toPayBack : owedToMe).map((entry) => ({
             key: entry.id,
-            text: `${entry.description || categoryLabel(entry.category)} · ${money(entry.amountCents)}`,
+            text: entry.description || categoryLabel(entry.category),
             meta: 'owed back',
+            tone: 'negative' as const,
+            amount: money(entry.amountCents),
+            owed: true,
           })),
           ...data.totals.byCategory.map((c) => ({
             key: c.category,
             text: categoryLabel(c.category),
             meta: money(c.kind === 'INCOME' ? c.cents : -c.cents),
+            tone: c.kind === 'INCOME' ? ('positive' as const) : ('negative' as const),
+            amount: money(c.cents),
           })),
         ].slice(0, LINES),
       };
@@ -375,6 +394,8 @@ function nextEventCard(
       key: event.id,
       text: event.title,
       meta: shortDate(event.startsAt),
+      startsAt: event.startsAt,
+      place: event.location,
     })),
   };
 }

@@ -107,3 +107,20 @@ export function fileSize(bytes: number): string {
   if (kb < 1024) return `${Math.round(kb)} KB`;
   return `${(kb / 1024).toFixed(1)} MB`;
 }
+
+/** "$850.00" → "$850": a whole amount drops its cents to fit a narrow card. */
+export function compactMoney(amount: string): string {
+  return amount.replace(/\.00$/, '');
+}
+
+/**
+ * A `#rrggbb` token at an opacity, for rules and tints that follow the card's
+ * own colours. Anything else comes back as it was.
+ */
+export function withAlpha(hex: string, alpha: number): string {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return hex;
+  const a = Math.round(alpha * 255)
+    .toString(16)
+    .padStart(2, '0');
+  return `${hex}${a}`;
+}

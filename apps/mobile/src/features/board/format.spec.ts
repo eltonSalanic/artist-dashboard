@@ -1,4 +1,5 @@
 import {
+  compactMoney,
   count,
   daysAway,
   dueDay,
@@ -8,6 +9,7 @@ import {
   shortAgo,
   shortDate,
   timeOfDay,
+  withAlpha,
 } from './format';
 
 /** A fixed local noon, so nothing here depends on when the suite runs. */
@@ -127,5 +129,24 @@ describe('dueDay', () => {
     const day = new Date(dueDay('2026-11-01T00:00:00.000Z'));
     expect(day.getDate()).toBe(1);
     expect(day.getMonth()).toBe(10);
+  });
+});
+
+describe('compactMoney', () => {
+  it('drops whole cents only', () => {
+    expect(compactMoney('$850.00')).toBe('$850');
+    expect(compactMoney('$312.50')).toBe('$312.50');
+    expect(compactMoney('$1,000.00')).toBe('$1,000');
+  });
+});
+
+describe('withAlpha', () => {
+  it('appends an alpha byte to a six-digit hex', () => {
+    expect(withAlpha('#1a2b3c', 0.12)).toBe('#1a2b3c1f');
+    expect(withAlpha('#ffffff', 1)).toBe('#ffffffff');
+  });
+
+  it('leaves other colours alone', () => {
+    expect(withAlpha('rgb(0,0,0)', 0.5)).toBe('rgb(0,0,0)');
   });
 });
