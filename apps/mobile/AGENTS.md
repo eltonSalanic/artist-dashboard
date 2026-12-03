@@ -27,8 +27,11 @@ Start with `expo-overview`, then the skill for the area you are touching:
   and declined — do not introduce it. Tokens come from
   `@artist/shared` (`theme.ts`, `resolveBoardTheme`), the same source the web
   app uses, so board palettes match across platforms.
-- **No webviews.** `use-dom`/`expo-dom` are deliberately not installed; Expo
-  was chosen over a Capacitor wrapper precisely to avoid a webview.
+- **No webviews**, with one exception. `use-dom`/`expo-dom` are deliberately
+  not installed; Expo was chosen over a Capacitor wrapper precisely to avoid a
+  webview. The exception is the note editor (TenTap, `react-native-webview`,
+  added 2026-12-03 at the user's request): React Native has no rich text
+  field. Everything else, including showing a note, stays native.
 - **Data goes through `packages/api-client`** — never call the API directly and
   never duplicate a query hook that already lives there.
 - **Permissions come from the shared `can()` map** in

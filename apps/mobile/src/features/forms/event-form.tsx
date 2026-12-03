@@ -30,6 +30,7 @@ import { ChoiceTile, DateTile, VenueTile } from './form-tiles';
 import { FactGrid } from '@/features/board/detail-tiles';
 import { ItemActions } from './item-actions';
 import { NoteTile } from './note-tile';
+import { NoteToolbar, useNoteEditor, useNoteLinkSheet } from './note-editor';
 import { ShowStatusTile } from './show-status-tile';
 import { followUpFailureNotice, settleFollowUps, type FollowUp } from './create-follow-ups';
 
@@ -141,6 +142,8 @@ function EventFields({
   // event exists. Later notes are added from the event's own screen.
   const canAddNote = !event && can(NOTE_EDIT_ACTION.EVENT);
   const [noteBody, setNoteBody] = useState('');
+  const noteEditor = useNoteEditor('', setNoteBody, 'Setlist, gear, load-in…');
+  const noteLink = useNoteLinkSheet(noteEditor);
 
   const iso = (d: Date | null) => d?.toISOString() ?? null;
   const dirty =
@@ -238,6 +241,9 @@ function EventFields({
       onSave={save}
       postered
       required={required}
+      overlay={
+        canAddNote ? <NoteToolbar editor={noteEditor} onLink={noteLink.openLink} /> : undefined
+      }
     >
       <FormPoster
         boardId={boardId}
@@ -312,16 +318,10 @@ function EventFields({
       </FactGrid>
       {canAddNote && (
         <FactGrid>
-          <NoteTile
-            ink={ink}
-            label="Notes"
-            placeholder="Setlist, gear, load-in…"
-            value={noteBody}
-            onChangeText={setNoteBody}
-            maxLength={10_000}
-          />
+          <NoteTile ink={ink} label="Notes" editor={noteEditor} />
         </FactGrid>
       )}
+      {noteLink.sheet}
 
       {event && (
         <ItemActions

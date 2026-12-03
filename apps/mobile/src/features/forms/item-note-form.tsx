@@ -1,27 +1,18 @@
 import { useRef, useState } from 'react';
-import { Alert, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Alert } from 'react-native';
 import { router } from 'expo-router';
-import {
-  NOTE_EDIT_ACTION,
-  noteLinkAt,
-  noteLinkMarkup,
-  type NoteDto,
-  type NoteParentKind,
-} from '@artist/shared';
+import { NOTE_EDIT_ACTION, type NoteDto, type NoteParentKind } from '@artist/shared';
 import { useNotes, usePermissions } from '@artist/api-client';
 import { Button } from '@/components/button';
-import { PosterText } from '@/components/poster-text';
 import { TextField } from '@/components/text-field';
 import type { TextInput } from '@/components/text-input';
 import { FormGate } from './form-gate';
 import { FormScreen, useLeaveForm } from './form-screen';
-import { LinkSheet } from './link-sheet';
+import { NoteEditorField, NoteToolbar, useNoteEditor, useNoteLinkSheet } from './note-editor';
 import { useRequiredFields } from './required-fields';
-import { spacing, useTokens } from '@/theme';
 
 /**
- * One titled note: a title and plain text, on a task, event, goal or
+ * One titled note: a title and formatted text (bold, italic, lists, links), on a task, event, goal or
  * reminder, or one of the band's own in the Notes widget (kind `BAND`, no
  * `parentId`). New when `noteId` is absent.
  */
@@ -52,46 +43,23 @@ export function ItemNoteForm({
   );
 }
 
-function NoteFields({
-  notes,
-  note,
-}: {
-  notes: ReturnType<typeof useNotes>;
-  note: NoteDto | null;
-}) {
+function NoteFields({ notes, note }: { notes: ReturnType<typeof useNotes>; note: NoteDto | null }) {
   const leave = useLeaveForm();
-  const tokens = useTokens();
   const [title, setTitle] = useState(note?.title ?? '');
   const [body, setBody] = useState(note?.body ?? '');
   const dirty = title !== (note?.title ?? '') || body !== (note?.body ?? '');
   const titleInput = useRef<TextInput>(null);
   const required = useRequiredFields([
-    { name: 'title', ref: titleInput, missing: title.trim().length === 0, message: 'Add a title' },
+    {
+      name: 'title',
+      ref: titleInput,
+      missing: title.trim().length === 0,
+      message: 'Add a title',
+    },
   ]);
+  const editor = useNoteEditor(note?.body ?? '', setBody);
 
-  // The note field's selection, kept after it blurs so the link button,
-  // which takes focus from it, still knows what was selected.
-  const [selection, setSelection] = useState({ start: 0, end: 0 });
-  const [linking, setLinking] = useState<{
-    start: number;
-    end: number;
-    words: string;
-    url?: string;
-  } | null>(null);
-  const existing = noteLinkAt(body, selection.start, selection.end);
-  const selected = body.slice(selection.start, selection.end);
-  const canLink = existing !== null || selected.trim() !== '';
-  const openLink = () => {
-    if (existing) setLinking(existing);
-    else if (canLink) setLinking({ start: selection.start, end: selection.end, words: selected });
-  };
-  const putLink = (replacement: string) => {
-    if (!linking) return;
-    setBody(body.slice(0, linking.start) + replacement + body.slice(linking.end));
-    const at = linking.start + replacement.length;
-    setSelection({ start: at, end: at });
-    setLinking(null);
-  };
+  const link = useNoteLinkSheet(editor);
 
   const save = async () => {
     if (!note) {
@@ -118,7 +86,9 @@ function NoteFields({
             text: 'Delete',
             style: 'destructive',
             onPress: () =>
-              notes.remove.mutate(note.id, { onSuccess: () => leave(() => router.back()) }),
+              notes.remove.mutate(note.id, {
+                onSuccess: () => leave(() => router.back()),
+              }),
           },
         ])
     : undefined;
@@ -131,6 +101,7 @@ function NoteFields({
       required={required}
       saving={notes.add.isPending || notes.update.isPending}
       onSave={save}
+      overlay={<NoteToolbar editor={editor} onLink={link.openLink} />}
     >
       <TextField
         label="Title"
@@ -144,39 +115,8 @@ function NoteFields({
         maxLength={200}
         returnKeyType="next"
       />
-      <TextField
-        label="Note"
-        placeholder="Write something…"
-        value={body}
-        onChangeText={setBody}
-        multiline
-        maxLength={10_000}
-        style={{ minHeight: 200, textAlignVertical: 'top' }}
-        onSelectionChange={(e) => setSelection(e.nativeEvent.selection)}
-      />
-      <View style={{ gap: spacing.xs, alignItems: 'flex-start' }}>
-        <Button
-          title={existing ? 'Edit link' : 'Link selected text'}
-          variant="secondary"
-          size="sm"
-          icon={<Ionicons name="link-outline" size={16} color={tokens.foreground} />}
-          disabled={!canLink}
-          onPress={openLink}
-        />
-        <PosterText variant="cardMeta" color={tokens.mutedForeground}>
-          Select some words to put a link on them. Addresses you type or paste become links
-          on their own.
-        </PosterText>
-      </View>
-      {linking && (
-        <LinkSheet
-          words={linking.words}
-          url={linking.url}
-          onCancel={() => setLinking(null)}
-          onSave={(url) => putLink(noteLinkMarkup(linking.words, url))}
-          onRemove={linking.url ? () => putLink(linking.words) : undefined}
-        />
-      )}
+      <NoteEditorField editor={editor} label="Note" />
+      {link.sheet}
       {confirmDelete && (
         <Button
           title="Delete note"

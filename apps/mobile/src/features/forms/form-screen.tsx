@@ -26,6 +26,13 @@ const LeaveContext = createContext<LeaveForm>((navigate) => navigate());
 export const useLeaveForm = () => use(LeaveContext);
 
 /**
+ * The form's scroll view, for a field that has to scroll it itself: the note
+ * editor grows with its text and keeps the caret clear of the keyboard.
+ */
+const ScrollerContext = createContext<RefObject<ScrollView | null> | null>(null);
+export const useFormScroller = () => use(ScrollerContext);
+
+/**
  * The frame every create/edit form shares: a modal with Cancel and Save in the
  * header, a keyboard-aware scroll view, and protection for unsaved work.
  *
@@ -50,6 +57,7 @@ export function FormScreen({
   scrollable = true,
   postered = false,
   required,
+  overlay,
   children,
 }: {
   title: string;
@@ -70,6 +78,8 @@ export function FormScreen({
    */
   scrollable?: boolean;
   required?: RequiredFields;
+  /** Drawn over the form, outside its scroll view: a toolbar on the keyboard. */
+  overlay?: ReactNode;
   children: ReactNode;
 }) {
   const canvas = usePosterCanvas();
@@ -132,39 +142,42 @@ export function FormScreen({
 
   return (
     <LeaveContext value={leave}>
-      {/* Every field in a form is headed in the Finances section style. */}
-      <FieldHeadings>
-        <KeyboardAvoidingView
-          style={{ flex: 1, backgroundColor: canvas.background }}
-          behavior={process.env.EXPO_OS === 'android' ? 'padding' : undefined}
-        >
-          <Stack.Screen options={{ title, headerTitle: postered ? '' : undefined }} />
-          <ConfirmHeader
-            confirm="Save"
-            pending={saving}
-            confirmDisabled={!canSave}
-            onCancel={() => router.back()}
-            onConfirm={() => void save()}
-          />
-          {scrollable ? (
-            <ScrollView
-              ref={scroller}
-              // Typed as never-null, though React sets it to null on unmount.
-              innerViewRef={content as RefObject<View>}
-              style={{ flex: 1 }}
-              contentInsetAdjustmentBehavior="automatic"
-              automaticallyAdjustKeyboardInsets
-              keyboardShouldPersistTaps="handled"
-              keyboardDismissMode="interactive"
-              contentContainerStyle={{ padding: spacing.md, gap: spacing.xl }}
-            >
-              {children}
-            </ScrollView>
-          ) : (
-            children
-          )}
-        </KeyboardAvoidingView>
-      </FieldHeadings>
+      <ScrollerContext value={scroller}>
+        {/* Every field in a form is headed in the Finances section style. */}
+        <FieldHeadings>
+          <KeyboardAvoidingView
+            style={{ flex: 1, backgroundColor: canvas.background }}
+            behavior={process.env.EXPO_OS === 'android' ? 'padding' : undefined}
+          >
+            <Stack.Screen options={{ title, headerTitle: postered ? '' : undefined }} />
+            <ConfirmHeader
+              confirm="Save"
+              pending={saving}
+              confirmDisabled={!canSave}
+              onCancel={() => router.back()}
+              onConfirm={() => void save()}
+            />
+            {scrollable ? (
+              <ScrollView
+                ref={scroller}
+                // Typed as never-null, though React sets it to null on unmount.
+                innerViewRef={content as RefObject<View>}
+                style={{ flex: 1 }}
+                contentInsetAdjustmentBehavior="automatic"
+                automaticallyAdjustKeyboardInsets
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="interactive"
+                contentContainerStyle={{ padding: spacing.md, gap: spacing.xl }}
+              >
+                {children}
+              </ScrollView>
+            ) : (
+              children
+            )}
+            {overlay}
+          </KeyboardAvoidingView>
+        </FieldHeadings>
+      </ScrollerContext>
     </LeaveContext>
   );
 }

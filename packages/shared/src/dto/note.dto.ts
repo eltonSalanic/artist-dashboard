@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Action } from '../permissions';
+import { noteReadableText } from '../note-format';
 
 /**
  * Where a note lives. `BAND` is a standalone note in the band's Notes widget
@@ -57,11 +58,12 @@ export interface NoteDto {
 /**
  * Whether a note matches a search: every word of the query appears in its
  * title or text, ignoring case and accents. An empty query matches all.
+ * Formatting marks and link addresses don't count: only what the note reads as.
  */
 export function noteMatches(note: Pick<NoteDto, 'title' | 'body'>, query: string): boolean {
   const fold = (s: string) =>
     s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-  const haystack = fold(`${note.title}\n${note.body}`);
+  const haystack = fold(`${note.title}\n${noteReadableText(note.body)}`);
   return fold(query)
     .split(/\s+/)
     .filter(Boolean)

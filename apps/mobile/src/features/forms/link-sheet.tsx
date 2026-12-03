@@ -77,14 +77,16 @@ export function LinkSheet({
           <HeaderText title="Save" bold disabled={draft.trim() === ''} onPress={submit} />
         </View>
 
-        <View style={{ gap: spacing.xs }}>
-          <PosterText variant="label" color={tokens.mutedForeground}>
-            TEXT
-          </PosterText>
-          <PosterText variant="paragraph" color={tokens.foreground} numberOfLines={3}>
-            {words}
-          </PosterText>
-        </View>
+        {words.trim() !== '' && (
+          <View style={{ gap: spacing.xs }}>
+            <PosterText variant="label" color={tokens.mutedForeground}>
+              TEXT
+            </PosterText>
+            <PosterText variant="paragraph" color={tokens.foreground} numberOfLines={3}>
+              {words}
+            </PosterText>
+          </View>
+        )}
 
         <TextField
           label="Link"

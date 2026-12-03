@@ -1645,6 +1645,25 @@ tasks, shows, goals and reminders carry, with no parent set.
   in one (change or remove it). Previews (the Notes spoke's first line, the
   Band notes home widget) show the words, not the markup. Web renders the
   same links in the ledger and in item notes.
+- **Formatting** (2026-12-03, branch `feat/notes-rich-text`). Notes take
+  **bold**, *italic*, bullet and numbered lists (nested by indenting) and
+  links. The text is still stored in `Note.body` as a small Markdown subset
+  (`**bold**`, `*italic*`, `- item`, `1. item`, two spaces per level,
+  `[words](url)`, `\` to keep a mark literal), so notes written before need no
+  migration. `packages/shared/src/note-format.ts` reads it (`parseNote`) and
+  converts to and from TipTap JSON for the editor (`noteToDoc`, `docToNote`);
+  `noteReadableText` drops the marks for previews, home widgets and
+  `noteMatches` (search ignores marks and link addresses). On the phone the
+  note form edits in **TenTap** (`@10play/tentap-editor`, TipTap in a
+  `react-native-webview`, the one webview in the app; it needed a new dev
+  build), with a bar on the keyboard for bold, italic, the two lists,
+  indent/outdent, the link sheet and Done. The "Notes" tile on a new show
+  (its first note) uses the same editor and bar (`NoteEditorBox`,
+  `useNoteLinkSheet`). `NoteText` draws a note natively
+  (Figtree, with the 500 italic and 700 italic faces added). Web shows the
+  formatting in the ledger and item notes; its editor is still a plain text
+  box where the Markdown marks can be typed. The editor itself uses the
+  system font: a webview can't see the fonts the app loads.
 
 ### P16 — Notes-style editor
 
