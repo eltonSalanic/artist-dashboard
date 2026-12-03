@@ -1657,7 +1657,9 @@ tasks, shows, goals and reminders carry, with no parent set.
   note form edits in **TenTap** (`@10play/tentap-editor`, TipTap in a
   `react-native-webview`, the one webview in the app; it needed a new dev
   build), with a bar on the keyboard for bold, italic, the two lists,
-  indent/outdent, the link sheet and Done. `NoteText` draws a note natively
+  indent/outdent, the link sheet and Done. The "Notes" tile on a new show
+  (its first note) uses the same editor and bar (`NoteEditorBox`,
+  `useNoteLinkSheet`). `NoteText` draws a note natively
   (Figtree, with the 500 italic and 700 italic faces added). Web shows the
   formatting in the ledger and item notes; its editor is still a plain text
   box where the Markdown marks can be typed. The editor itself uses the
