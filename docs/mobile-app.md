@@ -1370,8 +1370,10 @@ two-column grid where a card can be **up to 2×2**. Asked, they chose:
   dollars without ".00") with an owed-back expense marked under its name, and
   shows, rehearsals and meetings with the weekday and day stacked on the left
   and the venue under the title. An event list starts after the next one,
-  since that is already the card's big date. Only rows that fit whole are
-  drawn (`useFit` measures the space), so nothing is cut at the card's edge.
+  since that is already the card's big date. The list sits centred in the
+  space under the number. A card hands over up to 12 rows; only rows that fit
+  whole are drawn (`useFit` measures the space), and when some are left over a
+  "Tap to see all" line closes the list (tapping the card opens its page).
 
 Outside edit mode a one-column card with nothing beside it for its whole
 height is drawn across the row (`stretchLoneCards`), keeping the earlier

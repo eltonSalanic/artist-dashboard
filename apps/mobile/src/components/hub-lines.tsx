@@ -9,8 +9,10 @@ import { PosterText } from './poster-text';
  * The rows under a tall card's number, set as a ledger: hairline rules between
  * rows, money in a right-hand column with its sign and colour, and an event
  * with its weekday and day number stacked on the left like a gig poster's
- * date column. Only the rows that fit whole are drawn (`useFit`), so a row is
- * never cut in half at the card's edge.
+ * date column. The list sits centred in the space under the number. Only the
+ * rows that fit whole are drawn (`useFit`), so a row is never cut in half at
+ * the card's edge; when some are left over a "Tap to see all" line says so
+ * (the whole card opens its page).
  */
 export function HubLines({
   card,
@@ -28,10 +30,10 @@ export function HubLines({
   const rows = lines[0]?.startsAt ? lines.slice(1) : lines;
   const rowHeight = (line: HubLine) =>
     line.startsAt ? 36 : line.owed ? 34 : isMoney ? 25 : 24;
-  const { onLayout, shown } = useFit(rows, rowHeight);
+  const { onLayout, shown, more } = useFit(rows, rowHeight, { footer: FOOTER });
 
   return (
-    <View onLayout={onLayout} style={{ flex: 1, marginTop: spacing.xs }}>
+    <View onLayout={onLayout} style={{ flex: 1, marginTop: spacing.xs, justifyContent: 'center' }}>
       {shown.map((line, index) => (
         <View
           key={line.key}
@@ -67,9 +69,31 @@ export function HubLines({
           )}
         </View>
       ))}
+      {more && (
+        <View
+          style={{
+            height: FOOTER,
+            justifyContent: 'flex-end',
+            borderTopWidth: shown.length > 0 ? 1 : 0,
+            borderColor: rule,
+          }}
+        >
+          <PosterText
+            variant="cardMeta"
+            color={tokens.mutedForeground}
+            numberOfLines={1}
+            style={{ fontSize: 11, lineHeight: 14 }}
+          >
+            Tap to see all
+          </PosterText>
+        </View>
+      )}
     </View>
   );
 }
+
+/** The "Tap to see all" line under a list that didn't fit. */
+const FOOTER = 20;
 
 function MoneyRow({ line, ink }: { line: HubLine; ink: string }) {
   const tokens = useTokens();

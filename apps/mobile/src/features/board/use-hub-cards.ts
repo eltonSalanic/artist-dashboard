@@ -78,8 +78,12 @@ export interface HubLine {
   place?: string | null;
 }
 
-/** A two-row card has room for about this many lines under its number. */
-const LINES = 4;
+/**
+ * How many rows a card hands its list. More than a tall card can show: the
+ * card draws the ones that fit and says "Tap to see all" when some are left
+ * over, so this only has to be enough to fill the tallest card.
+ */
+const LINES = 12;
 
 /** Only these two are prose. The other eight are countable. */
 const HERO_WIDGETS: readonly WidgetType[] = ['FOCUS', 'CUSTOM'];
