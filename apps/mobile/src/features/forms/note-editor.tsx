@@ -1,10 +1,6 @@
-import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  View,
-} from "react-native";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import {
   BoldBridge,
   BulletListBridge,
@@ -22,12 +18,13 @@ import {
   useKeyboardAccessory,
   useScrollToCaret,
   type EditorBridge,
-} from "@10play/tentap-editor";
-import { docToNote, noteToDoc, type NoteDocNode } from "@artist/shared";
-import { FieldLabel } from "@/components/field-label";
-import { PosterText } from "@/components/poster-text";
-import { posterRadius, spacing, useThemeColors, useTokens } from "@/theme";
-import { useFormScroller } from "./form-screen";
+} from '@10play/tentap-editor';
+import { docToNote, noteToDoc, type NoteDocNode } from '@artist/shared';
+import { FieldLabel } from '@/components/field-label';
+import { PosterText } from '@/components/poster-text';
+import { posterRadius, spacing, useThemeColors, useTokens } from '@/theme';
+import { useFormScroller } from './form-screen';
+import { LinkSheet } from './link-sheet';
 
 /**
  * The rich editor for a note's text: TenTap, which runs TipTap in a webview
@@ -39,6 +36,7 @@ import { useFormScroller } from "./form-screen";
 export function useNoteEditor(
   initialBody: string,
   onChangeBody: (body: string) => void,
+  placeholder = 'Write something…',
 ) {
   // Answers can come back out of order; only the newest change counts.
   const latest = useRef(0);
@@ -52,12 +50,12 @@ export function useNoteEditor(
       ListItemBridge,
       LinkBridge,
       HistoryBridge,
-      PlaceholderBridge.configureExtension({ placeholder: "Write something…" }),
+      PlaceholderBridge.configureExtension({ placeholder }),
     ],
     initialContent: noteToDoc(initialBody) as object,
     dynamicHeight: true,
     avoidIosKeyboard: true,
-    theme: { webview: { backgroundColor: "transparent" } },
+    theme: { webview: { backgroundColor: 'transparent' } },
     onChange: () => {
       const ask = ++latest.current;
       void editor.getJSON().then((doc) => {
@@ -87,17 +85,21 @@ function useEditorCss(editor: EditorBridge) {
     }
   `;
   useEffect(() => {
-    if (isReady) editor.injectCSS(css, "note-theme");
+    if (isReady) editor.injectCSS(css, 'note-theme');
   }, [editor, css, isReady]);
 }
 
-/** The labelled box the editor sits in, styled as the form's other text fields. */
-export function NoteEditorField({
+/**
+ * The box the editor sits in, styled as the form's other text fields. A tap
+ * anywhere in it puts the caret at the end, so the empty space below a short
+ * note still opens the keyboard.
+ */
+export function NoteEditorBox({
   editor,
-  label,
+  minHeight = 200,
 }: {
   editor: EditorBridge;
-  label: string;
+  minHeight?: number;
 }) {
   const tokens = useTokens();
   const scroller = useFormScroller();
@@ -106,27 +108,73 @@ export function NoteEditorField({
   useEditorCss(editor);
 
   return (
+    <Pressable
+      accessible={false}
+      onPress={() => editor.focus('end')}
+      style={{
+        minHeight,
+        backgroundColor: tokens.muted,
+        borderRadius: posterRadius.block,
+        borderCurve: 'continuous',
+        paddingHorizontal: spacing.md,
+        paddingVertical: spacing.sm + 5,
+      }}
+    >
+      <RichText editor={editor} style={{ backgroundColor: 'transparent' }} />
+    </Pressable>
+  );
+}
+
+/** The editor's box with a field label above it. */
+export function NoteEditorField({ editor, label }: { editor: EditorBridge; label: string }) {
+  return (
     <View style={{ gap: spacing.xs + 2 }}>
       <FieldLabel>{label}</FieldLabel>
-      <Pressable
-        accessible={false}
-        onPress={() => editor.focus("end")}
-        style={{
-          minHeight: 200,
-          backgroundColor: tokens.muted,
-          borderRadius: posterRadius.block,
-          borderCurve: "continuous",
-          paddingHorizontal: spacing.md,
-          paddingVertical: spacing.sm + 5,
-        }}
-      >
-        <RichText editor={editor} style={{ backgroundColor: "transparent" }} />
-      </Pressable>
+      <NoteEditorBox editor={editor} />
     </View>
   );
 }
 
-type IconName = ComponentProps<typeof MaterialCommunityIcons>["name"];
+/**
+ * The toolbar's link button and the sheet it opens: the link on the selected
+ * words, or the one under the caret, to add, change or take off. The
+ * selection is kept so the link lands on it even though the sheet took focus
+ * from the editor. Render `sheet` anywhere in the form.
+ */
+export function useNoteLinkSheet(editor: EditorBridge) {
+  const [linking, setLinking] = useState<{
+    words: string;
+    url?: string;
+    from: number;
+    to: number;
+  } | null>(null);
+  const openLink = async () => {
+    const state = editor.getEditorState();
+    const words = await editor.getSelectedText();
+    setLinking({ words, url: state.activeLink, ...state.selection });
+  };
+  const putLink = (url: string) => {
+    if (!linking) return;
+    editor.setSelection(linking.from, linking.to);
+    editor.setLink(url);
+    setLinking(null);
+  };
+  const sheet = linking ? (
+    <LinkSheet
+      words={linking.words}
+      url={linking.url}
+      onCancel={() => {
+        setLinking(null);
+        editor.focus();
+      }}
+      onSave={putLink}
+      onRemove={linking.url ? () => putLink('') : undefined}
+    />
+  ) : null;
+  return { openLink: () => void openLink(), sheet };
+}
+
+type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 function ToolButton({
   icon,
@@ -153,10 +201,10 @@ function ToolButton({
       style={({ pressed }) => ({
         width: 40,
         height: 36,
-        alignItems: "center",
-        justifyContent: "center",
+        alignItems: 'center',
+        justifyContent: 'center',
         borderRadius: 8,
-        backgroundColor: active ? colors.muted : "transparent",
+        backgroundColor: active ? colors.muted : 'transparent',
         opacity: disabled ? 0.35 : pressed ? 0.5 : 1,
       })}
     >
@@ -174,13 +222,7 @@ function ToolButton({
  * while the note is being typed in, laid out like the app's Done bar. The link
  * button asks the form for the address (`onLink`), which opens the link sheet.
  */
-export function NoteToolbar({
-  editor,
-  onLink,
-}: {
-  editor: EditorBridge;
-  onLink: () => void;
-}) {
+export function NoteToolbar({ editor, onLink }: { editor: EditorBridge; onLink: () => void }) {
   const colors = useThemeColors();
   const state = useBridgeState(editor);
   const { isKeyboardUp, keyboardHeight } = useKeyboard();
@@ -194,8 +236,8 @@ export function NoteToolbar({
     <View
       onLayout={accessory.onLayout}
       style={{
-        flexDirection: "row",
-        alignItems: "center",
+        flexDirection: 'row',
+        alignItems: 'center',
         backgroundColor: colors.card,
         borderTopWidth: StyleSheet.hairlineWidth,
         borderTopColor: colors.border,
@@ -246,7 +288,7 @@ export function NoteToolbar({
       )}
       <ToolButton
         icon="link-variant"
-        label={state.isLinkActive ? "Edit link" : "Link selected text"}
+        label={state.isLinkActive ? 'Edit link' : 'Link selected text'}
         active={state.isLinkActive}
         disabled={!state.isLinkActive && !state.canSetLink}
         onPress={onLink}
