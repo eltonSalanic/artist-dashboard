@@ -2,6 +2,7 @@ import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import type { NoteParentKind } from '@artist/shared';
 import { useNotes } from '@artist/api-client';
+import { LinkedText } from '@/components/linked-text';
 import { PosterText } from '@/components/poster-text';
 import { Section } from '@/components/section';
 import { posterRadius, spacing, useThemeColors, useTokens } from '@/theme';
@@ -82,9 +83,9 @@ export function ItemNotesSection({
               {note.title}
             </PosterText>
             {note.body.trim() !== '' && (
-              <PosterText variant="paragraph" color={tokens.foreground}>
+              <LinkedText variant="paragraph" color={tokens.foreground} linkColor={colors.primary}>
                 {note.body}
-              </PosterText>
+              </LinkedText>
             )}
           </Pressable>
         ))}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import { noteMatches } from '@artist/shared';
+import { noteMatches, noteReadableText } from '@artist/shared';
 import { useBandNotes, usePermissions } from '@artist/api-client';
 import { PosterText } from '@/components/poster-text';
 import { Row } from '@/components/row';
@@ -93,7 +93,7 @@ export function NoteSpoke({ boardId }: { boardId: string }) {
 
 /** The opening of a note's text, on one line, for its row. */
 function firstLine(body: string): string | null {
-  const line = body
+  const line = noteReadableText(body)
     .split('\n')
     .map((l) => l.trim())
     .find((l) => l !== '');

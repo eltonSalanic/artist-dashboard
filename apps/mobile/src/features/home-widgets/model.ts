@@ -19,6 +19,7 @@ import {
   activityText,
   daysFromToday,
   formatMoney,
+  noteReadableText,
   resolveWidgetColor,
   WIDGET_META,
   type BoardPalette,
@@ -615,7 +616,7 @@ export function buildWidgetModel(input: WidgetInput, now = new Date()): HomeWidg
     .map((n) => ({
       id: n.id,
       title: n.title.trim() || 'Untitled note',
-      excerpt: oneLine(n.body, 140),
+      excerpt: oneLine(noteReadableText(n.body), 140),
       edited: `Edited ${shortAgo(n.updatedAt, now)}`,
       url: `${base}/note/${n.id}`,
     }));

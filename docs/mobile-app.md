@@ -1633,6 +1633,18 @@ tasks, shows, goals and reminders carry, with no parent set.
 - **Search** is `noteMatches` in `packages/shared`: every word must appear in
   the title or text, ignoring case and accents. It covers the band's own notes
   only, not notes on items (the user's call).
+- **Links** (2026-12-02). A note stays plain text, and its links are found
+  when it is shown (`parseNoteText` in `packages/shared/src/note-links.ts`):
+  addresses typed or pasted with `https://`, `www.` or a bare domain on a
+  common ending (`example.com/x`; file names like `setlist.pdf` and email
+  addresses stay text), and words someone put a link on, stored as
+  `[words](url)` and shown as the words. Only http(s) links open. On the
+  phone, band notes and item notes render through `LinkedText` and a tap
+  opens the browser; the note form has **Link selected text** (select some
+  words, enter an address in the link sheet) and **Edit link** with the caret
+  in one (change or remove it). Previews (the Notes spoke's first line, the
+  Band notes home widget) show the words, not the markup. Web renders the
+  same links in the ledger and in item notes.
 
 ### P16 — Notes-style editor
 
