@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { LinkedText } from "@/components/linked-text";
 import { Plus, Trash2 } from "lucide-react";
 import { noteMatches, type NoteDto, type NoteParentKind } from "@artist/shared";
 import { useNotes } from "@artist/api-client";
@@ -55,7 +56,7 @@ export function ItemNotes({
               <p className="text-sm font-medium">{note.title}</p>
               {note.body && (
                 <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
-                  {note.body}
+                  <LinkedText>{note.body}</LinkedText>
                 </p>
               )}
             </div>

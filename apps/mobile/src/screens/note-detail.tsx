@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { router, Stack } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { useBandNotes, usePermissions } from '@artist/api-client';
+import { LinkedText } from '@/components/linked-text';
 import { PosterText } from '@/components/poster-text';
 import { DetailLoading, DetailMissing, HeaderEdit } from '@/features/board/detail-poster';
 import { DetailHeader } from '@/features/board/detail-tiles';
@@ -62,9 +63,14 @@ export function NoteDetailScreen({ boardId, noteId }: { boardId: string; noteId:
             Edited {shortAgo(note.updatedAt)}
           </PosterText>
           {note.body.trim() !== '' ? (
-            <PosterText variant="paragraph" color={tokens.foreground} selectable>
+            <LinkedText
+              variant="paragraph"
+              color={tokens.foreground}
+              linkColor={colors.primary}
+              selectable
+            >
               {note.body}
-            </PosterText>
+            </LinkedText>
           ) : (
             <PosterText variant="body" color={tokens.mutedForeground}>
               Just a title so far.

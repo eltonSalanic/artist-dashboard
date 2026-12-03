@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { LinkedText } from "@/components/linked-text";
 import { NotebookPen, Search } from "lucide-react";
 import { useBandNotes, usePermissions } from "@artist/api-client";
 import {
@@ -51,7 +52,7 @@ export function BandNotesWidget({ boardId }: { boardId: string }) {
           <p className="truncate text-sm font-medium">{note.title}</p>
           {note.body.trim() && (
             <p className="line-clamp-2 whitespace-pre-wrap text-sm text-muted-foreground">
-              {note.body}
+              <LinkedText>{note.body}</LinkedText>
             </p>
           )}
         </li>
