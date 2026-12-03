@@ -40,8 +40,12 @@ export function useNotes(boardId: string, kind: NoteParentKind, parentId?: strin
   const refetch = () => queryClient.invalidateQueries({ queryKey: key });
 
   const add = useMutation({
-    mutationFn: (dto: { title: string; body: string }) =>
-      addNote(boardId, isBand ? { kind, ...dto } : { kind, parentId, ...dto }),
+    mutationFn: (dto: { title: string; body: string }) => {
+      if (kind === "BAND") return addNote(boardId, { kind, ...dto });
+      // An item's note needs the item: the list query waits for it too.
+      if (!parentId) throw new Error("This note has nothing to attach to yet.");
+      return addNote(boardId, { kind, parentId, ...dto });
+    },
     onSuccess: refetch,
     onError: showError,
   });
@@ -78,7 +82,11 @@ export function useAddNote(boardId: string) {
     mutationFn: (dto: CreateNoteDto) => addNote(boardId, dto),
     onSuccess: (_note, dto) =>
       queryClient.invalidateQueries({
-        queryKey: notesKey(boardId, dto.kind, dto.parentId),
+        queryKey: notesKey(
+          boardId,
+          dto.kind,
+          "parentId" in dto ? dto.parentId : undefined,
+        ),
       }),
   });
 }
