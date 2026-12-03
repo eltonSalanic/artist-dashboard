@@ -1,6 +1,5 @@
 import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import {
-  KeyboardAvoidingView,
   Pressable,
   StyleSheet,
   View,
@@ -184,8 +183,9 @@ export function NoteToolbar({
 }) {
   const colors = useThemeColors();
   const state = useBridgeState(editor);
-  const { isKeyboardUp } = useKeyboard();
-  const shown = isKeyboardUp && state.isFocused;
+  const { isKeyboardUp, keyboardHeight } = useKeyboard();
+  // Shown while the note has focus, so a hardware keyboard gets it too.
+  const shown = state.isFocused;
   const accessory = useKeyboardAccessory(shown);
   if (!shown) return null;
 
@@ -270,16 +270,18 @@ export function NoteToolbar({
     </View>
   );
 
-  // On Android the form already pads itself above the keyboard.
-  return process.env.EXPO_OS === "ios" ? (
-    <KeyboardAvoidingView
-      behavior="padding"
-      style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}
+  // On iOS the form's sheet reaches the bottom of the screen and doesn't move
+  // for the keyboard, so the bar sits the keyboard's height up from it. On
+  // Android the form already pads itself above the keyboard.
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: process.env.EXPO_OS === 'ios' ? keyboardHeight : 0,
+      }}
     >
-      {bar}
-    </KeyboardAvoidingView>
-  ) : (
-    <View style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}>
       {bar}
     </View>
   );

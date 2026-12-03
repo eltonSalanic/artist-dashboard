@@ -52,7 +52,7 @@ Prisma skills are installed under `apps/api/.claude/skills/` and are **scoped to
 - Official Expo (14): `expo-overview`, `expo-project-structure`, `expo-router`, `expo-dev-client`, `expo-web-to-native`, `expo-data-fetching`, `expo-design-system`, `expo-native-ui`, `expo-animation`, `expo-upgrade`, `eas-app-stores`, `eas-update`, `eas-workflows`, `eas-simulator`.
 - Third-party (3): `animate-expo`, `vercel-react-native-skills`, `upgrading-react-native`.
 - ⚠️ **No skill covers Expo push notifications or `expo-secure-store`/auth sessions.** Those are the two highest-risk areas (plan phases P5 and P13) — work from Expo's docs and verify on a physical device.
-- ⚠️ **`expo-tailwind-setup`, `expo-ui`, `use-dom`/`expo-dom` are deliberately NOT installed.** Mobile styling is React Native `StyleSheet` (NativeWind declined), and webviews are out — Expo was chosen over a Capacitor wrapper to avoid one.
+- ⚠️ **`expo-tailwind-setup`, `expo-ui`, `use-dom`/`expo-dom` are deliberately NOT installed.** Mobile styling is React Native `StyleSheet` (NativeWind declined), and webviews are out (Expo was chosen over a Capacitor wrapper to avoid one), except the note editor, which is TenTap in `react-native-webview`.
 
 ---
 
