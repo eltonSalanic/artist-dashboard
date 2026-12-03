@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Modal, View } from 'react-native';
 import { noteLinkUrl } from '@artist/shared';
 import { Button } from '@/components/button';
 import { TextField } from '@/components/text-field';
+import type { TextInput } from '@/components/text-input';
 import { PosterText } from '@/components/poster-text';
 import { HeaderText } from '@/features/forms/form-screen';
 import { face, spacing, useTokens } from '@/theme';
@@ -31,6 +32,7 @@ export function LinkSheet({
 }) {
   const tokens = useTokens();
   const [draft, setDraft] = useState(initialUrl);
+  const field = useRef<TextInput>(null);
   const [tried, setTried] = useState(false);
   const url = noteLinkUrl(draft);
   const submit = () => {
@@ -39,7 +41,15 @@ export function LinkSheet({
   };
 
   return (
-    <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onCancel}>
+    // Focused once the sheet is up: `autoFocus` fires while the note field's
+    // keyboard is still going down, and the sheet then opens without one.
+    <Modal
+      visible
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={onCancel}
+      onShow={() => field.current?.focus()}
+    >
       <View
         style={{
           flex: 1,
@@ -78,7 +88,7 @@ export function LinkSheet({
 
         <TextField
           label="Link"
-          autoFocus
+          ref={field}
           doneBar={false}
           placeholder="Paste or type an address"
           value={draft}
