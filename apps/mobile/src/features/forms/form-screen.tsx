@@ -1,4 +1,10 @@
-import { createContext, use, useRef, type ReactNode, type RefObject } from 'react';
+import {
+  createContext,
+  use,
+  useRef,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -6,14 +12,17 @@ import {
   Pressable,
   ScrollView,
   View,
-} from 'react-native';
-import { router, Stack, useNavigation } from 'expo-router';
-import { useHeaderHeight, usePreventRemove } from 'expo-router/react-navigation';
-import { FieldHeadings } from '@/components/field-label';
-import { PosterText } from '@/components/poster-text';
-import { LIQUID_GLASS } from '@/lib/liquid-glass';
-import { face, spacing, usePosterCanvas, useThemeColors } from '@/theme';
-import type { Focusable, RequiredFields } from './required-fields';
+} from "react-native";
+import { router, Stack, useNavigation } from "expo-router";
+import {
+  useHeaderHeight,
+  usePreventRemove,
+} from "expo-router/react-navigation";
+import { FieldHeadings } from "@/components/field-label";
+import { PosterText } from "@/components/poster-text";
+import { LIQUID_GLASS } from "@/lib/liquid-glass";
+import { face, spacing, usePosterCanvas, useThemeColors } from "@/theme";
+import type { Focusable, RequiredFields } from "./required-fields";
 
 /**
  * Leaves the form on purpose — after a save, an archive or a delete — without
@@ -24,6 +33,15 @@ export type LeaveForm = (navigate: () => void) => void;
 
 const LeaveContext = createContext<LeaveForm>((navigate) => navigate());
 export const useLeaveForm = () => use(LeaveContext);
+
+/**
+ * The form's scroll view, for a field that has to scroll it itself: the note
+ * editor grows with its text and keeps the caret clear of the keyboard.
+ */
+const ScrollerContext = createContext<RefObject<ScrollView | null> | null>(
+  null,
+);
+export const useFormScroller = () => use(ScrollerContext);
 
 /**
  * The frame every create/edit form shares: a modal with Cancel and Save in the
@@ -50,6 +68,7 @@ export function FormScreen({
   scrollable = true,
   postered = false,
   required,
+  overlay,
   children,
 }: {
   title: string;
@@ -70,6 +89,8 @@ export function FormScreen({
    */
   scrollable?: boolean;
   required?: RequiredFields;
+  /** Drawn over the form, outside its scroll view: a toolbar on the keyboard. */
+  overlay?: ReactNode;
   children: ReactNode;
 }) {
   const canvas = usePosterCanvas();
@@ -83,11 +104,11 @@ export function FormScreen({
     if (leaving.current) return navigation.dispatch(data.action);
     // Finish saving (including any receipt upload) before allowing dismissal.
     if (saving) return;
-    Alert.alert('Discard changes?', undefined, [
-      { text: 'Keep editing', style: 'cancel' },
+    Alert.alert("Discard changes?", undefined, [
+      { text: "Keep editing", style: "cancel" },
       {
-        text: 'Discard',
-        style: 'destructive',
+        text: "Discard",
+        style: "destructive",
         onPress: () => navigation.dispatch(data.action),
       },
     ]);
@@ -132,39 +153,44 @@ export function FormScreen({
 
   return (
     <LeaveContext value={leave}>
-      {/* Every field in a form is headed in the Finances section style. */}
-      <FieldHeadings>
-        <KeyboardAvoidingView
-          style={{ flex: 1, backgroundColor: canvas.background }}
-          behavior={process.env.EXPO_OS === 'android' ? 'padding' : undefined}
-        >
-          <Stack.Screen options={{ title, headerTitle: postered ? '' : undefined }} />
-          <ConfirmHeader
-            confirm="Save"
-            pending={saving}
-            confirmDisabled={!canSave}
-            onCancel={() => router.back()}
-            onConfirm={() => void save()}
-          />
-          {scrollable ? (
-            <ScrollView
-              ref={scroller}
-              // Typed as never-null, though React sets it to null on unmount.
-              innerViewRef={content as RefObject<View>}
-              style={{ flex: 1 }}
-              contentInsetAdjustmentBehavior="automatic"
-              automaticallyAdjustKeyboardInsets
-              keyboardShouldPersistTaps="handled"
-              keyboardDismissMode="interactive"
-              contentContainerStyle={{ padding: spacing.md, gap: spacing.xl }}
-            >
-              {children}
-            </ScrollView>
-          ) : (
-            children
-          )}
-        </KeyboardAvoidingView>
-      </FieldHeadings>
+      <ScrollerContext value={scroller}>
+        {/* Every field in a form is headed in the Finances section style. */}
+        <FieldHeadings>
+          <KeyboardAvoidingView
+            style={{ flex: 1, backgroundColor: canvas.background }}
+            behavior={process.env.EXPO_OS === "android" ? "padding" : undefined}
+          >
+            <Stack.Screen
+              options={{ title, headerTitle: postered ? "" : undefined }}
+            />
+            <ConfirmHeader
+              confirm="Save"
+              pending={saving}
+              confirmDisabled={!canSave}
+              onCancel={() => router.back()}
+              onConfirm={() => void save()}
+            />
+            {scrollable ? (
+              <ScrollView
+                ref={scroller}
+                // Typed as never-null, though React sets it to null on unmount.
+                innerViewRef={content as RefObject<View>}
+                style={{ flex: 1 }}
+                contentInsetAdjustmentBehavior="automatic"
+                automaticallyAdjustKeyboardInsets
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="interactive"
+                contentContainerStyle={{ padding: spacing.md, gap: spacing.xl }}
+              >
+                {children}
+              </ScrollView>
+            ) : (
+              children
+            )}
+            {overlay}
+          </KeyboardAvoidingView>
+        </FieldHeadings>
+      </ScrollerContext>
     </LeaveContext>
   );
 }
@@ -206,7 +232,7 @@ export function ConfirmHeader({
         <Stack.Toolbar placement="right">
           {pending ? (
             <Stack.Toolbar.View>
-              <View style={{ width: 36, height: 36, justifyContent: 'center' }}>
+              <View style={{ width: 36, height: 36, justifyContent: "center" }}>
                 <ActivityIndicator />
               </View>
             </Stack.Toolbar.View>
@@ -228,12 +254,19 @@ export function ConfirmHeader({
   return (
     <Stack.Screen
       options={{
-        headerLeft: () => <HeaderText title="Cancel" disabled={pending} onPress={onCancel} />,
+        headerLeft: () => (
+          <HeaderText title="Cancel" disabled={pending} onPress={onCancel} />
+        ),
         headerRight: () =>
           pending ? (
             <ActivityIndicator />
           ) : (
-            <HeaderText title={confirm} bold disabled={confirmDisabled} onPress={onConfirm} />
+            <HeaderText
+              title={confirm}
+              bold
+              disabled={confirmDisabled}
+              onPress={onConfirm}
+            />
           ),
       }}
     />

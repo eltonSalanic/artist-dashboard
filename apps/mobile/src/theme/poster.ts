@@ -1,7 +1,9 @@
 import type { TextStyle } from 'react-native';
 import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
+import { Figtree_500Medium_Italic } from '@expo-google-fonts/figtree/500Medium_Italic';
 import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
 import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
+import { Figtree_700Bold_Italic } from '@expo-google-fonts/figtree/700Bold_Italic';
 import { Figtree_800ExtraBold } from '@expo-google-fonts/figtree/800ExtraBold';
 import { Figtree_900Black } from '@expo-google-fonts/figtree/900Black';
 import {
@@ -35,8 +37,10 @@ export * from './poster-colors';
  */
 export const POSTER_FONTS = {
   Figtree_500Medium,
+  Figtree_500Medium_Italic,
   Figtree_600SemiBold,
   Figtree_700Bold,
+  Figtree_700Bold_Italic,
   Figtree_800ExtraBold,
   Figtree_900Black,
 };
@@ -47,6 +51,9 @@ export const face = {
   bold: 'Figtree_700Bold',
   semi: 'Figtree_600SemiBold',
   medium: 'Figtree_500Medium',
+  /** Italic and bold italic, for formatting in a note's text. */
+  mediumItalic: 'Figtree_500Medium_Italic',
+  boldItalic: 'Figtree_700Bold_Italic',
 } as const;
 
 /**
