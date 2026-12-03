@@ -72,11 +72,13 @@ function trimTrailing(match: string): string {
   return out;
 }
 
-function bareLinks(text: string): NoteSegment[] {
-  const out: NoteSegment[] = [];
-  let at = 0;
+/**
+ * The addresses written on their own in some text (no `[words](url)` markup),
+ * each with where it sits and the address it opens.
+ */
+export function findNoteLinks(text: string): { start: number; end: number; text: string; url: string }[] {
+  const out: { start: number; end: number; text: string; url: string }[] = [];
   for (const m of text.matchAll(BARE)) {
-    const start = m.index;
     const found = trimTrailing(m[0]);
     const url = found.includes('.') ? noteLinkUrl(found) : null;
     if (!url) continue;
@@ -84,9 +86,18 @@ function bareLinks(text: string): NoteSegment[] {
       const tld = new URL(url).hostname.split('.').pop() ?? '';
       if (!BARE_TLDS.has(tld)) continue;
     }
-    if (start > at) out.push({ kind: 'text', text: text.slice(at, start) });
-    out.push({ kind: 'link', text: found, url });
-    at = start + found.length;
+    out.push({ start: m.index, end: m.index + found.length, text: found, url });
+  }
+  return out;
+}
+
+function bareLinks(text: string): NoteSegment[] {
+  const out: NoteSegment[] = [];
+  let at = 0;
+  for (const link of findNoteLinks(text)) {
+    if (link.start > at) out.push({ kind: 'text', text: text.slice(at, link.start) });
+    out.push({ kind: 'link', text: link.text, url: link.url });
+    at = link.end;
   }
   if (at < text.length) out.push({ kind: 'text', text: text.slice(at) });
   return out;
@@ -115,13 +126,6 @@ export function parseNoteText(text: string): NoteSegment[] {
     else acc.push({ ...seg });
     return acc;
   }, []);
-}
-
-/** What a note reads as, with each `[words](url)` shown as its words: for previews and search. */
-export function noteReadableText(text: string): string {
-  return parseNoteText(text)
-    .map((s) => s.text)
-    .join('');
 }
 
 /** The markup for a link on some words. Brackets in the words would end it early, so they go. */

@@ -2,9 +2,9 @@ import {
   noteLinkAt,
   noteLinkMarkup,
   noteLinkUrl,
-  noteReadableText,
   parseNoteText,
 } from './note-links';
+import { noteReadableText } from './note-format';
 
 const links = (text: string) =>
   parseNoteText(text)

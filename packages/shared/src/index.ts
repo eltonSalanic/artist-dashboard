@@ -18,6 +18,7 @@ export * from './billing';
 export * from './errors';
 export * from './maps';
 export * from './note-links';
+export * from './note-format';
 export * from './dto/invite.dto';
 export * from './dto/account.dto';
 export * from './dto/board.dto';
