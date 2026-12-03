@@ -66,6 +66,13 @@ export function useNoteEditor(
   return editor;
 }
 
+/**
+ * Room under the last line, inside the editor. A new line has to fit in the
+ * webview before the webview grows to it: without the room, iOS scrolled the
+ * webview's content up a line and back down on every return, which jittered.
+ */
+const LINE_ROOM = 32;
+
 /** The page's colours and Figtree's sizes, in the editor's own CSS. */
 function useEditorCss(editor: EditorBridge) {
   const tokens = useTokens();
@@ -74,7 +81,7 @@ function useEditorCss(editor: EditorBridge) {
   const css = `
     * { font-family: -apple-system, system-ui, sans-serif; -webkit-text-size-adjust: none; }
     html, body { background: transparent; margin: 0; padding: 0; }
-    .ProseMirror { color: ${tokens.foreground}; font-size: 16px; line-height: 21px; padding: 0; caret-color: ${colors.primary}; }
+    .ProseMirror { color: ${tokens.foreground}; font-size: 16px; line-height: 21px; padding: 0 0 ${LINE_ROOM}px; caret-color: ${colors.primary}; }
     .ProseMirror p { margin: 0; }
     .ProseMirror ul, .ProseMirror ol { margin: 0; padding-left: 22px; }
     .ProseMirror li > p { margin: 0; }
@@ -124,7 +131,7 @@ export function NoteEditorBox({
       <Pressable
         accessible={false}
         onPress={() => editor.focus('end')}
-        style={{ flexGrow: 1, minHeight: spacing.sm + 5 }}
+        style={{ flexGrow: 1 }}
       />
     </View>
   );
