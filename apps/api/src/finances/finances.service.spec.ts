@@ -1,9 +1,9 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
-import { FinancesService, type FinanceActor } from './finances.service';
-import { PrismaService } from '../prisma/prisma.service';
-import { ActivityService } from '../activity/activity.service';
-import { NotificationsService } from '../notifications/notifications.service';
-import { FinanceCategoriesService } from './finance-categories.service';
+import { FinancesService, type FinanceActor } from './finances.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { ActivityService } from '../activity/activity.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { FinanceCategoriesService } from './finance-categories.service.js';
 
 describe('FinancesService', () => {
   const admin: FinanceActor = { userId: 'u1', role: 'ADMIN' };
@@ -33,25 +33,25 @@ describe('FinancesService', () => {
 
   const prisma = {
     financeEntry: {
-      findMany: jest.fn(),
-      findFirst: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
-      updateMany: jest.fn(),
-      count: jest.fn(),
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      updateMany: vi.fn(),
+      count: vi.fn(),
     },
-    membership: { findMany: jest.fn() },
-    user: { findMany: jest.fn(), findUnique: jest.fn() },
+    membership: { findMany: vi.fn() },
+    user: { findMany: vi.fn(), findUnique: vi.fn() },
     mentionNotification: {
-      createMany: jest.fn(),
-      create: jest.fn(),
-      deleteMany: jest.fn(),
+      createMany: vi.fn(),
+      create: vi.fn(),
+      deleteMany: vi.fn(),
     },
-    event: { findFirst: jest.fn(), findMany: jest.fn() },
-    board: { findUnique: jest.fn(), update: jest.fn() },
-    activity: { create: jest.fn() },
-    financeCustomCategory: { findFirst: jest.fn() },
-    $transaction: jest.fn(),
+    event: { findFirst: vi.fn(), findMany: vi.fn() },
+    board: { findUnique: vi.fn(), update: vi.fn() },
+    activity: { create: vi.fn() },
+    financeCustomCategory: { findFirst: vi.fn() },
+    $transaction: vi.fn(),
   };
   prisma.$transaction.mockImplementation((arg: unknown) =>
     typeof arg === 'function'
@@ -62,7 +62,7 @@ describe('FinancesService', () => {
   const createCall = (n: number): unknown =>
     (prisma.financeEntry.create.mock.calls as unknown[][])[n][0];
 
-  const notifications = { queue: jest.fn() };
+  const notifications = { queue: vi.fn() };
   const service = new FinancesService(
     prisma as unknown as PrismaService,
     new ActivityService(prisma as unknown as PrismaService),
@@ -71,7 +71,7 @@ describe('FinancesService', () => {
   );
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     prisma.board.findUnique.mockResolvedValue({ currency: 'USD' });
     prisma.membership.findMany.mockImplementation(
       (args: { where: { userId?: { in: string[] } } }) =>
@@ -86,8 +86,11 @@ describe('FinancesService', () => {
       { id: 'u1', displayName: 'Ana' },
       { id: 'u2', displayName: 'Ben' },
     ]);
-    prisma.user.findUnique.mockImplementation((args: { where: { id: string } }) =>
-      Promise.resolve({ displayName: args.where.id === 'u1' ? 'Ana' : 'Ben' }),
+    prisma.user.findUnique.mockImplementation(
+      (args: { where: { id: string } }) =>
+        Promise.resolve({
+          displayName: args.where.id === 'u1' ? 'Ana' : 'Ben',
+        }),
     );
     prisma.financeEntry.create.mockResolvedValue(row());
   });
@@ -161,7 +164,10 @@ describe('FinancesService', () => {
           category: 'APPROVALS',
           template: 'expense-owed',
           dedupeKey: expect.stringMatching(/^owed:f1:\d+:u1$/),
-          payload: expect.objectContaining({ actorName: 'Ben', amount: '$400.00' }),
+          payload: expect.objectContaining({
+            actorName: 'Ben',
+            amount: '$400.00',
+          }),
         }),
       ]);
     });
@@ -186,8 +192,13 @@ describe('FinancesService', () => {
     });
 
     it('files an expense under one of the band’s own categories', async () => {
-      prisma.financeCustomCategory.findFirst.mockResolvedValueOnce({ id: 'c1' });
-      await service.create('b1', admin, { ...dto, category: 'custom:Van repairs' });
+      prisma.financeCustomCategory.findFirst.mockResolvedValueOnce({
+        id: 'c1',
+      });
+      await service.create('b1', admin, {
+        ...dto,
+        category: 'custom:Van repairs',
+      });
       expect(prisma.financeCustomCategory.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { boardId: 'b1', kind: 'EXPENSE', name: 'Van repairs' },
@@ -199,7 +210,9 @@ describe('FinancesService', () => {
     });
 
     it('files income under one of the band’s own income categories', async () => {
-      prisma.financeCustomCategory.findFirst.mockResolvedValueOnce({ id: 'c2' });
+      prisma.financeCustomCategory.findFirst.mockResolvedValueOnce({
+        id: 'c2',
+      });
       await service.create('b1', admin, {
         ...dto,
         kind: 'INCOME',
@@ -290,7 +303,9 @@ describe('FinancesService', () => {
 
     it('drops the reminders when it moves to the band account', async () => {
       prisma.financeEntry.findFirst.mockResolvedValue(owed);
-      prisma.financeEntry.update.mockResolvedValue(row({ ...owed, handledById: null }));
+      prisma.financeEntry.update.mockResolvedValue(
+        row({ ...owed, handledById: null }),
+      );
       await service.update('b1', member, 'f1', { handledById: null });
       expect(prisma.mentionNotification.deleteMany).toHaveBeenCalledWith({
         where: { entryId: { in: ['f1'] }, kind: 'PAYBACK' },
@@ -362,7 +377,10 @@ describe('FinancesService', () => {
       expect(prisma.activity.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           type: 'EXPENSE_PAID_BACK',
-          meta: expect.objectContaining({ memberName: 'Ben', amount: '$400.00' }),
+          meta: expect.objectContaining({
+            memberName: 'Ben',
+            amount: '$400.00',
+          }),
         }),
       });
       expect(result.paidBackAt).toBe('2026-10-03T00:00:00.000Z');
@@ -448,7 +466,12 @@ describe('FinancesService', () => {
       expect(summary.totals.expenseCents).toBe(41_000);
       expect(summary.totals.expectedCents).toBe(15_000);
       expect(summary.balances.members).toEqual([
-        { userId: 'u2', paidCents: 41_000, paidBackCents: 1_000, owedCents: 40_000 },
+        {
+          userId: 'u2',
+          paidCents: 41_000,
+          paidBackCents: 1_000,
+          owedCents: 40_000,
+        },
       ]);
       // Income, less the payback; the unpaid expense is still Ben's money.
       expect(summary.balances.bandFundCents).toBe(59_000);

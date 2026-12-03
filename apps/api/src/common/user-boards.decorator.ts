@@ -1,5 +1,5 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
-import type { AuthedRequest } from './authed-request';
+import type { AuthedRequest } from './authed-request.js';
 
 /**
  * Pulls the guard-resolved board ids off a request, or refuses.

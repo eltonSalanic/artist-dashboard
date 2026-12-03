@@ -16,16 +16,20 @@
  */
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
-import { Prisma, PrismaClient } from '../generated/prisma/client';
-import { createPgAdapter } from '../src/prisma/pg-adapter';
-import {
+import { Prisma, PrismaClient } from '../generated/prisma/client.js';
+import { createPgAdapter } from '../src/prisma/pg-adapter.js';
+// @artist/shared is TypeScript source in a CommonJS package, so Node can't
+// see its named exports from this ES module; take the whole module instead.
+import shared from '@artist/shared';
+
+const {
   BAND_WALL_PLAN,
   DEFAULT_BOARD_LAYOUT,
   DEFAULT_SHOW_STATUSES,
   DEFAULT_TASK_STATUSES,
   formatMoney,
   localDayISO,
-} from '@artist/shared';
+} = shared;
 
 const prisma = new PrismaClient({ adapter: createPgAdapter() });
 

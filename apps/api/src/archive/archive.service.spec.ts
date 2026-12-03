@@ -1,19 +1,19 @@
 import { NotFoundException } from '@nestjs/common';
-import { ArchiveService } from './archive.service';
-import { PrismaService } from '../prisma/prisma.service';
-import { TasksService } from '../tasks/tasks.service';
+import { ArchiveService } from './archive.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { TasksService } from '../tasks/tasks.service.js';
 
 describe('ArchiveService', () => {
   const prisma = {
-    task: { findMany: jest.fn(), findFirst: jest.fn(), updateMany: jest.fn() },
-    goal: { findMany: jest.fn(), findFirst: jest.fn(), updateMany: jest.fn() },
-    event: { findMany: jest.fn(), findFirst: jest.fn(), updateMany: jest.fn() },
+    task: { findMany: vi.fn(), findFirst: vi.fn(), updateMany: vi.fn() },
+    goal: { findMany: vi.fn(), findFirst: vi.fn(), updateMany: vi.fn() },
+    event: { findMany: vi.fn(), findFirst: vi.fn(), updateMany: vi.fn() },
     reminder: {
-      findMany: jest.fn(),
-      findFirst: jest.fn(),
-      updateMany: jest.fn(),
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      updateMany: vi.fn(),
     },
-    $transaction: jest.fn(),
+    $transaction: vi.fn(),
   };
   // Transactions run against the same mock, so assertions on `prisma.task`
   // still see writes made inside one.
@@ -21,8 +21,8 @@ describe('ArchiveService', () => {
     fn(prisma),
   );
 
-  const tasks = { collectTaskTree: jest.fn() };
-  const storage = { remove: jest.fn() };
+  const tasks = { collectTaskTree: vi.fn() };
+  const storage = { remove: vi.fn() };
   const service = new ArchiveService(
     prisma as unknown as PrismaService,
     tasks as unknown as TasksService,
@@ -46,7 +46,7 @@ describe('ArchiveService', () => {
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     prisma.task.findFirst.mockResolvedValue({ id: 't1' });
     prisma.goal.findFirst.mockResolvedValue({ id: 'g1' });
     prisma.event.findFirst.mockResolvedValue({ id: 'e1' });

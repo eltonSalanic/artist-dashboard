@@ -8,7 +8,7 @@ import type {
   ShowStatusCategory,
   UpdateShowStatusDto,
 } from '@artist/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 const NO_START_STATUS =
   'A board needs at least one show status that is not a cancellation';

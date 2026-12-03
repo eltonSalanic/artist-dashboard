@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { bearer, emailOTP } from 'better-auth/plugins';
-import type { PrismaClient } from '../../generated/prisma/client';
-import { AUTH_BASE_PATH } from './auth.tokens';
-import { verifyAnyPassword } from './password';
-import { socialProviders, type SocialOptions } from './social-providers';
+import type { PrismaClient } from '../../generated/prisma/client.js';
+import { AUTH_BASE_PATH } from './auth.tokens.js';
+import { verifyAnyPassword } from './password.js';
+import { socialProviders, type SocialOptions } from './social-providers.js';
 
 /** A session lasts this long and slides forward while it's used. */
 const SESSION_DAYS = 30;

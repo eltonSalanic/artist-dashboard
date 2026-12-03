@@ -5,7 +5,7 @@ import {
   THUMBNAIL_CONTENT_TYPE,
   type UploadUrlDto,
 } from '@artist/shared';
-import { OBJECT_STORAGE, type ObjectStorage } from './object-storage';
+import { OBJECT_STORAGE, type ObjectStorage } from './object-storage.js';
 
 /**
  * What the rest of the API uses for files. It owns the rules — object keys,

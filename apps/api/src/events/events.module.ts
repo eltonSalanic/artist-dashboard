@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { AttachmentsModule } from '../attachments/attachments.module';
-import { TasksModule } from '../tasks/tasks.module';
-import { EventsController } from './events.controller';
-import { EventsService } from './events.service';
+import { AttachmentsModule } from '../attachments/attachments.module.js';
+import { TasksModule } from '../tasks/tasks.module.js';
+import { EventsController } from './events.controller.js';
+import { EventsService } from './events.service.js';
 
 @Module({
   // For TasksService: deleting an event can take its linked tasks with it.

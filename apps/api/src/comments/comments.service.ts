@@ -9,14 +9,14 @@ import type {
   CreateCommentDto,
   UpdateCommentDto,
 } from '@artist/shared';
-import { Prisma } from '../../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
-import { ActivityService } from '../activity/activity.service';
+import { Prisma } from '../../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { ActivityService } from '../activity/activity.service.js';
 import {
   attachmentObjectPaths,
   StorageService,
-} from '../storage/storage.service';
-import { NotificationsService } from '../notifications/notifications.service';
+} from '../storage/storage.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 const commentInclude = {
   author: { select: { id: true, displayName: true, avatarUrl: true } },

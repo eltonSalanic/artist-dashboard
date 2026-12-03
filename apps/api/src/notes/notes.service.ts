@@ -13,7 +13,7 @@ import {
   type NoteParentKind,
   type UpdateNoteDto,
 } from '@artist/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 const SORT_GAP = 1000;
 

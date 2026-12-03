@@ -24,10 +24,10 @@ import {
   type UpdateBoardDto,
   type UpdateMemberRoleDto,
 } from '@artist/shared';
-import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
-import { BoardRoles } from '../common/board-roles.decorator';
-import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { BoardsService } from './boards.service';
+import { CurrentUser, type AuthUser } from '../auth/current-user.decorator.js';
+import { BoardRoles } from '../common/board-roles.decorator.js';
+import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import { BoardsService } from './boards.service.js';
 
 @Controller('boards')
 export class BoardsController {

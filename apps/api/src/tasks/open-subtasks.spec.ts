@@ -1,4 +1,4 @@
-import { countOpen } from './open-subtasks';
+import { countOpen } from './open-subtasks.js';
 
 describe('countOpen', () => {
   const open = { status: { isDone: false } };

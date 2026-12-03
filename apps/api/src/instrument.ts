@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/nestjs';
 import { parseAppEnv } from '@artist/shared';
-import { setErrorReporter } from './common/error-reporter';
+import { setErrorReporter } from './common/error-reporter.js';
 
 /**
  * Error reporting. Imported first in main.ts so Sentry can hook Node before

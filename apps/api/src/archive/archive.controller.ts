@@ -7,9 +7,9 @@ import {
   type ArchiveKind,
   type ArchiveQueryDto,
 } from '@artist/shared';
-import { BoardRoles } from '../common/board-roles.decorator';
-import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { ArchiveService } from './archive.service';
+import { BoardRoles } from '../common/board-roles.decorator.js';
+import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import { ArchiveService } from './archive.service.js';
 
 @Controller('boards/:boardId/archive')
 @BoardRoles('USER')

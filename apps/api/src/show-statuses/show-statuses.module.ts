@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { ShowStatusesController } from './show-statuses.controller';
-import { ShowStatusesService } from './show-statuses.service';
+import { ShowStatusesController } from './show-statuses.controller.js';
+import { ShowStatusesService } from './show-statuses.service.js';
 
 @Module({
   controllers: [ShowStatusesController],

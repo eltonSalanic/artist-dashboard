@@ -1,5 +1,5 @@
 import type { PoolClient } from 'pg';
-import { serializeQueries } from './pg-adapter';
+import { serializeQueries } from './pg-adapter.js';
 
 /** Let every already-scheduled microtask and promise callback run. */
 const flush = () => new Promise((resolve) => setImmediate(resolve));
@@ -110,7 +110,7 @@ describe('serializeQueries', () => {
 
   it('passes the callback form straight through', () => {
     // pg's own `pool.query` path, which holds the client exclusively.
-    const underlying = jest.fn();
+    const underlying = vi.fn();
     const client = { query: underlying } as unknown as PoolClient;
     serializeQueries(client);
 

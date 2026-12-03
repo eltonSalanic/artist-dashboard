@@ -1,13 +1,13 @@
 import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { UserBoardsGuard } from './user-boards.guard';
-import { PrismaService } from '../prisma/prisma.service';
-import { BillingService } from '../billing/billing.service';
-import type { AuthedRequest } from './authed-request';
+import { UserBoardsGuard } from './user-boards.guard.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { BillingService } from '../billing/billing.service.js';
+import type { AuthedRequest } from './authed-request.js';
 
 describe('UserBoardsGuard', () => {
-  const findMany = jest.fn();
-  const subscriptions = jest.fn();
+  const findMany = vi.fn();
+  const subscriptions = vi.fn();
   const prisma = {
     membership: { findMany },
     board: { findMany: subscriptions },
@@ -28,7 +28,7 @@ describe('UserBoardsGuard', () => {
     }) as unknown as ExecutionContext;
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     enforced = 'false';
   });
 

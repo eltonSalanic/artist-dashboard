@@ -1,10 +1,10 @@
 import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
 import { createInviteSchema, type CreateInviteDto } from '@artist/shared';
-import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
-import { BoardRoles } from '../common/board-roles.decorator';
-import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { SkipSubscription } from '../billing/skip-subscription.decorator';
-import { InvitesService } from './invites.service';
+import { CurrentUser, type AuthUser } from '../auth/current-user.decorator.js';
+import { BoardRoles } from '../common/board-roles.decorator.js';
+import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import { SkipSubscription } from '../billing/skip-subscription.decorator.js';
+import { InvitesService } from './invites.service.js';
 
 /**
  * Open on a locked band: joining never costs anything, and an admin can line

@@ -2,9 +2,9 @@ import { Module } from '@nestjs/common';
 import {
   CrossBoardMentionsController,
   MentionsController,
-} from './mentions.controller';
-import { MentionsService } from './mentions.service';
-import { UserBoardsGuard } from '../common/user-boards.guard';
+} from './mentions.controller.js';
+import { MentionsService } from './mentions.service.js';
+import { UserBoardsGuard } from '../common/user-boards.guard.js';
 
 @Module({
   controllers: [MentionsController, CrossBoardMentionsController],

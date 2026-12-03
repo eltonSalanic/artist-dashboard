@@ -16,7 +16,7 @@ import {
   type SignedUrl,
   type StoredObject,
   type UploadOptions,
-} from './object-storage';
+} from './object-storage.js';
 
 /** Attachments never change once uploaded, so devices may keep them. */
 const CACHE_CONTROL = 'private, max-age=31536000, immutable';

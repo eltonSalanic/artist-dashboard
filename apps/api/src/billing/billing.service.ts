@@ -10,9 +10,9 @@ import {
   type SubscriptionStatus,
   type SubscriptionStore,
 } from '@artist/shared';
-import { PrismaService } from '../prisma/prisma.service';
-import { activeEntitlement } from './revenuecat-customer';
-import type { RevenueCatEvent } from './revenuecat-event';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { activeEntitlement } from './revenuecat-customer.js';
+import type { RevenueCatEvent } from './revenuecat-event.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

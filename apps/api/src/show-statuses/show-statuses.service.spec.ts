@@ -1,25 +1,27 @@
-import { ShowStatusesService } from './show-statuses.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { ShowStatusesService } from './show-statuses.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('ShowStatusesService', () => {
   const prisma = {
     showStatus: {
-      findMany: jest.fn(),
-      findFirst: jest.fn(),
-      aggregate: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
-      delete: jest.fn(),
-      count: jest.fn(),
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      aggregate: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+      count: vi.fn(),
     },
-    event: { count: jest.fn() },
+    event: { count: vi.fn() },
   };
   const service = new ShowStatusesService(prisma as unknown as PrismaService);
 
   const hold = { id: 's1', boardId: 'b1', category: 'HOLD' };
   const cancelled = { id: 's4', boardId: 'b1', category: 'CANCELLED' };
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('adds a new status at the end', async () => {
     prisma.showStatus.aggregate.mockResolvedValue({ _max: { sortOrder: 3 } });

@@ -1,11 +1,11 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service.js';
 import {
   MAIL_TRANSPORT,
   type MailTransport,
   type OutgoingMail,
-} from '../notifications/mail/mail-transport';
-import { esc } from '../notifications/mail/escape';
+} from '../notifications/mail/mail-transport.js';
+import { esc } from '../notifications/mail/escape.js';
 
 /**
  * Sends the 6-digit code that confirms a new account's email, when Better

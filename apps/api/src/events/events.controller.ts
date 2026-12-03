@@ -25,10 +25,10 @@ import {
   type SetEventReminderDto,
   type UpdateEventDto,
 } from '@artist/shared';
-import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
-import { BoardRoles } from '../common/board-roles.decorator';
-import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { EventsService } from './events.service';
+import { CurrentUser, type AuthUser } from '../auth/current-user.decorator.js';
+import { BoardRoles } from '../common/board-roles.decorator.js';
+import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import { EventsService } from './events.service.js';
 
 interface RequestWithMembership {
   membership: { role: BoardRole };

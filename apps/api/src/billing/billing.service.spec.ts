@@ -1,7 +1,7 @@
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '../prisma/prisma.service';
-import { BillingService } from './billing.service';
-import type { RevenueCatEvent } from './revenuecat-event';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { BillingService } from './billing.service.js';
+import type { RevenueCatEvent } from './revenuecat-event.js';
 
 const USER = '00000000-0000-4000-8000-000000000001';
 const OTHER_USER = '00000000-0000-4000-8000-000000000002';
@@ -23,16 +23,16 @@ const event = (overrides: Partial<RevenueCatEvent> = {}): RevenueCatEvent => ({
 
 function setup(enforced = 'true') {
   const prisma = {
-    board: { findUnique: jest.fn(), findFirst: jest.fn(), findMany: jest.fn() },
-    user: { findMany: jest.fn() },
-    billingWebhookEvent: { findUnique: jest.fn(), create: jest.fn() },
+    board: { findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn() },
+    user: { findMany: vi.fn() },
+    billingWebhookEvent: { findUnique: vi.fn(), create: vi.fn() },
     userSubscription: {
-      findUnique: jest.fn(),
-      findMany: jest.fn(),
-      upsert: jest.fn(),
-      updateMany: jest.fn(),
+      findUnique: vi.fn(),
+      findMany: vi.fn(),
+      upsert: vi.fn(),
+      updateMany: vi.fn(),
     },
-    $transaction: jest.fn(),
+    $transaction: vi.fn(),
   };
   // The interactive transaction runs its callback against the same mocks.
   prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
@@ -353,7 +353,7 @@ describe('BillingService access', () => {
 
 describe('BillingService.syncFromRevenueCat', () => {
   const realFetch = global.fetch;
-  const fetchMock = jest.fn();
+  const fetchMock = vi.fn();
 
   const answers = (subscriber: object, ok = true) =>
     fetchMock.mockResolvedValue({

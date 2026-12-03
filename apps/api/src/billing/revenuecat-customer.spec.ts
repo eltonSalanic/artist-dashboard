@@ -1,4 +1,4 @@
-import { activeEntitlement } from './revenuecat-customer';
+import { activeEntitlement } from './revenuecat-customer.js';
 
 const NOW = new Date('2026-10-30T12:00:00Z');
 

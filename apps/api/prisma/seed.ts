@@ -17,8 +17,8 @@
  * bandmates are upserted, so reruns never duplicate them.
  */
 import 'dotenv/config';
-import { Prisma, PrismaClient } from '../generated/prisma/client';
-import { createPgAdapter } from '../src/prisma/pg-adapter';
+import { Prisma, PrismaClient } from '../generated/prisma/client.js';
+import { createPgAdapter } from '../src/prisma/pg-adapter.js';
 import {
   ActivityType,
   BoardRole,
@@ -26,13 +26,17 @@ import {
   GoalPeriod,
   FocusPeriod,
   Priority,
-} from '../generated/prisma/enums';
-import {
+} from '../generated/prisma/enums.js';
+// @artist/shared is TypeScript source in a CommonJS package, so Node can't
+// see its named exports from this ES module; take the whole module instead.
+import shared from '@artist/shared';
+
+const {
   DEFAULT_BOARD_LAYOUT,
   DEFAULT_SHOW_STATUSES,
   DEFAULT_TASK_STATUSES,
   localDayISO,
-} from '@artist/shared';
+} = shared;
 
 const prisma = new PrismaClient({ adapter: createPgAdapter() });
 

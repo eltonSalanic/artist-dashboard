@@ -4,11 +4,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { BoardRolesGuard } from './board-roles.guard';
-import { PrismaService } from '../prisma/prisma.service';
+import { BoardRolesGuard } from './board-roles.guard.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('BoardRolesGuard', () => {
-  const membershipFindUnique = jest.fn();
+  const membershipFindUnique = vi.fn();
   const prisma = {
     membership: { findUnique: membershipFindUnique },
   } as unknown as PrismaService;
@@ -27,11 +27,11 @@ describe('BoardRolesGuard', () => {
 
   beforeEach(() => {
     membershipFindUnique.mockReset();
-    jest.spyOn(reflector, 'getAllAndOverride').mockReset();
+    vi.spyOn(reflector, 'getAllAndOverride').mockReset();
   });
 
   const mockRole = (role: string | undefined) =>
-    jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(role);
+    vi.spyOn(reflector, 'getAllAndOverride').mockReturnValue(role);
 
   it('passes routes with no board-role requirement', async () => {
     mockRole(undefined);

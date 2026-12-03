@@ -15,10 +15,10 @@ import {
   type CreateItemLinkDto,
   type LinkParentDto,
 } from '@artist/shared';
-import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
-import { BoardRoles } from '../common/board-roles.decorator';
-import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { LinksService } from './links.service';
+import { CurrentUser, type AuthUser } from '../auth/current-user.decorator.js';
+import { BoardRoles } from '../common/board-roles.decorator.js';
+import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import { LinksService } from './links.service.js';
 
 interface RequestWithMembership {
   membership: { role: BoardRole };

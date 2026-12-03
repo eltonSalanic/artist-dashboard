@@ -10,7 +10,7 @@ import {
   type LinkParentDto,
   type LinkParentKind,
 } from '@artist/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 const PARENT_COLUMN = {
   TASK: 'taskId',

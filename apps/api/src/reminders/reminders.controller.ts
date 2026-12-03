@@ -13,9 +13,9 @@ import {
   type CreateReminderDto,
   type UpdateReminderDto,
 } from '@artist/shared';
-import { BoardRoles } from '../common/board-roles.decorator';
-import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { RemindersService } from './reminders.service';
+import { BoardRoles } from '../common/board-roles.decorator.js';
+import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import { RemindersService } from './reminders.service.js';
 
 @Controller('boards/:boardId/reminders')
 @BoardRoles('USER')

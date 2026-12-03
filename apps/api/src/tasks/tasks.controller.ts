@@ -28,10 +28,10 @@ import {
   type UpdateChecklistItemDto,
   type UpdateTaskDto,
 } from '@artist/shared';
-import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
-import { BoardRoles } from '../common/board-roles.decorator';
-import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { TasksService } from './tasks.service';
+import { CurrentUser, type AuthUser } from '../auth/current-user.decorator.js';
+import { BoardRoles } from '../common/board-roles.decorator.js';
+import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import { TasksService } from './tasks.service.js';
 
 interface RequestWithMembership {
   membership: { role: 'ADMIN' | 'USER' };

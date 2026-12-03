@@ -17,9 +17,13 @@
  * store PROMOTIONAL and does the same thing (docs/billing.md).
  */
 import 'dotenv/config';
-import { BAND_WALL_PLAN, isPro } from '@artist/shared';
-import { PrismaClient } from '../generated/prisma/client';
-import { createPgAdapter } from '../src/prisma/pg-adapter';
+// @artist/shared is TypeScript source in a CommonJS package, so Node can't
+// see its named exports from this ES module; take the whole module instead.
+import shared from '@artist/shared';
+import { PrismaClient } from '../generated/prisma/client.js';
+import { createPgAdapter } from '../src/prisma/pg-adapter.js';
+
+const { BAND_WALL_PLAN, isPro } = shared;
 
 const prisma = new PrismaClient({ adapter: createPgAdapter() });
 

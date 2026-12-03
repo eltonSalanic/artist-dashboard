@@ -1,50 +1,50 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
-import { TasksService } from './tasks.service';
-import { PrismaService } from '../prisma/prisma.service';
-import { ActivityService } from '../activity/activity.service';
-import { StorageService } from '../storage/storage.service';
-import { NotificationsService } from '../notifications/notifications.service';
+import { TasksService } from './tasks.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { ActivityService } from '../activity/activity.service.js';
+import { StorageService } from '../storage/storage.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 describe('TasksService', () => {
   const prisma = {
     task: {
-      findFirst: jest.fn(),
-      findMany: jest.fn().mockResolvedValue([]),
-      aggregate: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
-      delete: jest.fn(),
-      findUniqueOrThrow: jest.fn(),
-      updateMany: jest.fn(),
+      findFirst: vi.fn(),
+      findMany: vi.fn().mockResolvedValue([]),
+      aggregate: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+      findUniqueOrThrow: vi.fn(),
+      updateMany: vi.fn(),
     },
-    taskStatus: { findFirst: jest.fn() },
-    membership: { findMany: jest.fn() },
-    checklistItem: { aggregate: jest.fn(), create: jest.fn() },
-    attachment: { findMany: jest.fn().mockResolvedValue([]) },
+    taskStatus: { findFirst: vi.fn() },
+    membership: { findMany: vi.fn() },
+    checklistItem: { aggregate: vi.fn(), create: vi.fn() },
+    attachment: { findMany: vi.fn().mockResolvedValue([]) },
     user: {
-      findMany: jest.fn().mockResolvedValue([]),
-      findUnique: jest.fn().mockResolvedValue({ displayName: 'sam' }),
+      findMany: vi.fn().mockResolvedValue([]),
+      findUnique: vi.fn().mockResolvedValue({ displayName: 'sam' }),
     },
     taskAssignee: {
-      deleteMany: jest.fn(),
-      createMany: jest.fn(),
-      findMany: jest.fn(),
+      deleteMany: vi.fn(),
+      createMany: vi.fn(),
+      findMany: vi.fn(),
     },
     taskReminder: {
-      findMany: jest.fn().mockResolvedValue([]),
-      upsert: jest.fn(),
-      deleteMany: jest.fn(),
+      findMany: vi.fn().mockResolvedValue([]),
+      upsert: vi.fn(),
+      deleteMany: vi.fn(),
     },
-    notificationDelivery: { createMany: jest.fn() },
-    activity: { create: jest.fn() },
-    $transaction: jest.fn(),
+    notificationDelivery: { createMany: vi.fn() },
+    activity: { create: vi.fn() },
+    $transaction: vi.fn(),
   };
   // Transactions run against the same mock, so assertions on `prisma.<model>`
   // still see writes made inside one.
   prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
     fn(prisma),
   );
-  const storage = { remove: jest.fn() };
+  const storage = { remove: vi.fn() };
   const service = new TasksService(
     prisma as unknown as PrismaService,
     new ActivityService(prisma as unknown as PrismaService),
@@ -62,7 +62,9 @@ describe('TasksService', () => {
     status: { id: 's1', name: 'Not Started', color: '#888888', isDone: false },
   };
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   describe('"Remind me at"', () => {
     const at = '2026-12-01T17:00:00.000Z';

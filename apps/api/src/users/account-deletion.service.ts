@@ -5,12 +5,12 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { ApiErrorBody } from '@artist/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service.js';
 import {
   attachmentObjectPaths,
   StorageService,
-} from '../storage/storage.service';
-import type { AuthUser } from '../auth/current-user.decorator';
+} from '../storage/storage.service.js';
+import type { AuthUser } from '../auth/current-user.decorator.js';
 
 /**
  * Stands in for a deleted account on everything it made in a band that

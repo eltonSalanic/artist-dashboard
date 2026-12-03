@@ -15,10 +15,10 @@ import {
   type CreateCommentDto,
   type UpdateCommentDto,
 } from '@artist/shared';
-import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
-import { BoardRoles } from '../common/board-roles.decorator';
-import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { CommentsService } from './comments.service';
+import { CurrentUser, type AuthUser } from '../auth/current-user.decorator.js';
+import { BoardRoles } from '../common/board-roles.decorator.js';
+import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import { CommentsService } from './comments.service.js';
 
 interface RequestWithMembership {
   membership: { role: BoardRole };

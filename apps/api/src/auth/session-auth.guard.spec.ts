@@ -1,7 +1,7 @@
 import { UnauthorizedException, type ExecutionContext } from '@nestjs/common';
 import type { Reflector } from '@nestjs/core';
-import type { Auth } from './auth.tokens';
-import { SessionAuthGuard, toHeaders } from './session-auth.guard';
+import type { Auth } from './auth.tokens.js';
+import { SessionAuthGuard, toHeaders } from './session-auth.guard.js';
 
 function contextFor(request: Record<string, unknown>): ExecutionContext {
   return {
@@ -12,12 +12,15 @@ function contextFor(request: Record<string, unknown>): ExecutionContext {
 }
 
 describe('SessionAuthGuard', () => {
-  const getSession = jest.fn<Promise<unknown>, [{ headers: Headers }]>();
+  const getSession =
+    vi.fn<(...args: [{ headers: Headers }]) => Promise<unknown>>();
   const auth = { api: { getSession } } as unknown as Auth;
-  const reflector = { getAllAndOverride: jest.fn() };
+  const reflector = { getAllAndOverride: vi.fn() };
   const guard = new SessionAuthGuard(reflector as unknown as Reflector, auth);
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('lets @Public() routes through without a session lookup', async () => {
     reflector.getAllAndOverride.mockReturnValue(true);

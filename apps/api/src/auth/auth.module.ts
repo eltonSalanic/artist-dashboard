@@ -1,10 +1,10 @@
 import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '../prisma/prisma.service';
-import { InviteCodeMail } from '../invites/invite-code.mail';
-import { createAuth } from './better-auth';
-import { VerifyEmailMail } from './verify-email.mail';
-import { BETTER_AUTH } from './auth.tokens';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { InviteCodeMail } from '../invites/invite-code.mail.js';
+import { createAuth } from './better-auth.js';
+import { VerifyEmailMail } from './verify-email.mail.js';
+import { BETTER_AUTH } from './auth.tokens.js';
 
 /**
  * Global so the guard, the invite mailer and `main.ts` (which mounts the auth

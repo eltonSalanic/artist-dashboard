@@ -18,15 +18,15 @@ import type {
   UpdateTaskDto,
 } from '@artist/shared';
 import { can } from '@artist/shared';
-import { Prisma } from '../../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
-import { ActivityService } from '../activity/activity.service';
+import { Prisma } from '../../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { ActivityService } from '../activity/activity.service.js';
 import {
   attachmentObjectPaths,
   StorageService,
-} from '../storage/storage.service';
-import { NotificationsService } from '../notifications/notifications.service';
-import { countOpen } from './open-subtasks';
+} from '../storage/storage.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { countOpen } from './open-subtasks.js';
 
 const SORT_GAP = 1024;
 

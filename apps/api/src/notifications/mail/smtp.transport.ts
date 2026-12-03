@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createTransport, type Transporter } from 'nodemailer';
-import type { MailTransport, OutgoingMail } from './mail-transport';
+import type { MailTransport, OutgoingMail } from './mail-transport.js';
 
 /**
  * Development transport, pointed at the local stack's Mailpit. Mailpit accepts

@@ -26,11 +26,11 @@ import {
   type ShowSettlementDto,
   type UpdateFinanceEntryDto,
 } from '@artist/shared';
-import { Prisma } from '../../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
-import { ActivityService } from '../activity/activity.service';
-import { NotificationsService } from '../notifications/notifications.service';
-import { FinanceCategoriesService } from './finance-categories.service';
+import { Prisma } from '../../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { ActivityService } from '../activity/activity.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { FinanceCategoriesService } from './finance-categories.service.js';
 
 const entryInclude = {
   event: { select: { title: true } },

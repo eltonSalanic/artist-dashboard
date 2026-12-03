@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { ActivityQueryDto, ActivityType } from '@artist/shared';
-import { Prisma } from '../../generated/prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '../../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 /**
  * Either the root client or a `$transaction` client, so `log()` can be called

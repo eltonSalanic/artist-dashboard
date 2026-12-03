@@ -10,13 +10,13 @@ import {
   boardFilterQuerySchema,
   type BoardFilterQueryDto,
 } from '@artist/shared';
-import { CurrentUser, type AuthUser } from '../auth/current-user.decorator';
-import { BoardRoles } from '../common/board-roles.decorator';
-import { UserBoards } from '../common/user-boards.decorator';
-import { UserBoardsGuard } from '../common/user-boards.guard';
-import { ZodValidationPipe } from '../common/zod-validation.pipe';
-import { MentionsService } from './mentions.service';
-import { narrowToBoard } from '../common/narrow-to-board';
+import { CurrentUser, type AuthUser } from '../auth/current-user.decorator.js';
+import { BoardRoles } from '../common/board-roles.decorator.js';
+import { UserBoards } from '../common/user-boards.decorator.js';
+import { UserBoardsGuard } from '../common/user-boards.guard.js';
+import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import { MentionsService } from './mentions.service.js';
+import { narrowToBoard } from '../common/narrow-to-board.js';
 
 /**
  * One board's mentions. Every route is scoped to the current user, so a member

@@ -1,6 +1,6 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { PrismaClient } from '../../generated/prisma/client';
-import { createPgAdapter } from './pg-adapter';
+import { PrismaClient } from '../../generated/prisma/client.js';
+import { createPgAdapter } from './pg-adapter.js';
 
 @Injectable()
 export class PrismaService

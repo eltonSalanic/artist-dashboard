@@ -4,7 +4,7 @@ import {
   DEFAULT_TASK_STATUSES,
   type BoardPalette,
 } from '@artist/shared';
-import { Prisma } from '../../generated/prisma/client';
+import { Prisma } from '../../generated/prisma/client.js';
 
 /**
  * A new band: the default layout and statuses, with its creator as its owner

@@ -1,4 +1,4 @@
-import { narrowToBoard } from './narrow-to-board';
+import { narrowToBoard } from './narrow-to-board.js';
 
 describe('narrowToBoard', () => {
   const authorised = ['b1', 'b2'];

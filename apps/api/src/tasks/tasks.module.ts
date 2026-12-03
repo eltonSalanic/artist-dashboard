@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { AttachmentsModule } from '../attachments/attachments.module';
-import { TasksController } from './tasks.controller';
-import { TasksService } from './tasks.service';
+import { AttachmentsModule } from '../attachments/attachments.module.js';
+import { TasksController } from './tasks.controller.js';
+import { TasksService } from './tasks.service.js';
 
 @Module({
   // For StorageService: deleting a task purges its attachments' objects.

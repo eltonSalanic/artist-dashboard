@@ -1,28 +1,30 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
-import { NotesService } from './notes.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { NotesService } from './notes.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('NotesService', () => {
   const BOARD = '00000000-0000-4000-8000-000000000001';
   const TASK = '00000000-0000-4000-8000-000000000002';
   const EVENT = '00000000-0000-4000-8000-000000000003';
   const prisma = {
-    task: { findFirst: jest.fn() },
-    event: { findFirst: jest.fn() },
-    goal: { findFirst: jest.fn() },
-    reminder: { findFirst: jest.fn() },
+    task: { findFirst: vi.fn() },
+    event: { findFirst: vi.fn() },
+    goal: { findFirst: vi.fn() },
+    reminder: { findFirst: vi.fn() },
     note: {
-      findMany: jest.fn(),
-      findFirst: jest.fn(),
-      aggregate: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
-      delete: jest.fn(),
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      aggregate: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
     },
   };
   const service = new NotesService(prisma as unknown as PrismaService);
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('lists a task’s notes in order, scoped to the board', async () => {
     prisma.task.findFirst.mockResolvedValue({ id: TASK });

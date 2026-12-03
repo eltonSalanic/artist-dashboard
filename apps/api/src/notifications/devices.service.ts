@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { RegisterDeviceDto } from '@artist/shared';
-import { PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 /**
  * Expo push tokens, one row per install.

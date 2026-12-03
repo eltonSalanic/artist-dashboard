@@ -1,14 +1,16 @@
-import type { PrismaService } from '../prisma/prisma.service';
-import type { Auth } from '../auth/auth.tokens';
-import { InviteMailer } from './invite-mailer.service';
+import type { PrismaService } from '../prisma/prisma.service.js';
+import type { Auth } from '../auth/auth.tokens.js';
+import { InviteMailer } from './invite-mailer.service.js';
 
 describe('InviteMailer', () => {
-  const prisma = { authUser: { findUnique: jest.fn() } };
-  const sendVerificationOTP = jest.fn();
+  const prisma = { authUser: { findUnique: vi.fn() } };
+  const sendVerificationOTP = vi.fn();
   const auth = { api: { sendVerificationOTP } } as unknown as Auth;
   const mailer = new InviteMailer(prisma as unknown as PrismaService, auth);
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('mails a code to someone with no account', async () => {
     prisma.authUser.findUnique.mockResolvedValue(null);

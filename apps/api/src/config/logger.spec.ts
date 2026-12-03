@@ -1,4 +1,4 @@
-import { logFormatFrom } from './logger';
+import { logFormatFrom } from './logger.js';
 
 describe('logFormatFrom', () => {
   it('is readable locally, even pointed at staging', () => {

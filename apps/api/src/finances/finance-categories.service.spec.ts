@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
-import { FinanceCategoriesService } from './finance-categories.service';
-import type { FinanceActor } from './finances.service';
-import { PrismaService } from '../prisma/prisma.service';
+import { FinanceCategoriesService } from './finance-categories.service.js';
+import type { FinanceActor } from './finances.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 describe('FinanceCategoriesService', () => {
   const admin: FinanceActor = { userId: 'u1', role: 'ADMIN' };
@@ -9,17 +9,19 @@ describe('FinanceCategoriesService', () => {
 
   const prisma = {
     financeCustomCategory: {
-      findMany: jest.fn(),
-      findFirst: jest.fn(),
-      create: jest.fn(),
-      deleteMany: jest.fn(),
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      create: vi.fn(),
+      deleteMany: vi.fn(),
     },
   };
   const service = new FinanceCategoriesService(
     prisma as unknown as PrismaService,
   );
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('lists the band’s own categories of both kinds with the key entries store', async () => {
     prisma.financeCustomCategory.findMany.mockResolvedValue([

@@ -4,8 +4,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { CreateInviteDto } from '@artist/shared';
-import { PrismaService } from '../prisma/prisma.service';
-import { InviteMailer } from './invite-mailer.service';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { InviteMailer } from './invite-mailer.service.js';
 
 @Injectable()
 export class InvitesService {

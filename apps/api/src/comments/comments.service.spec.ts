@@ -3,33 +3,33 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import { CommentsService } from './comments.service';
-import { PrismaService } from '../prisma/prisma.service';
-import { ActivityService } from '../activity/activity.service';
-import { StorageService } from '../storage/storage.service';
-import { NotificationsService } from '../notifications/notifications.service';
+import { CommentsService } from './comments.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { ActivityService } from '../activity/activity.service.js';
+import { StorageService } from '../storage/storage.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 describe('CommentsService', () => {
   const prisma = {
     comment: {
-      findMany: jest.fn(),
-      findFirst: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
-      delete: jest.fn(),
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
     },
-    task: { findFirst: jest.fn() },
-    membership: { findMany: jest.fn() },
-    attachment: { findMany: jest.fn().mockResolvedValue([]) },
-    activity: { create: jest.fn() },
-    mentionNotification: { createMany: jest.fn() },
-    notificationDelivery: { createMany: jest.fn() },
-    $transaction: jest.fn(),
+    task: { findFirst: vi.fn() },
+    membership: { findMany: vi.fn() },
+    attachment: { findMany: vi.fn().mockResolvedValue([]) },
+    activity: { create: vi.fn() },
+    mentionNotification: { createMany: vi.fn() },
+    notificationDelivery: { createMany: vi.fn() },
+    $transaction: vi.fn(),
   };
   prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
     fn(prisma),
   );
-  const storage = { remove: jest.fn() };
+  const storage = { remove: vi.fn() };
   const service = new CommentsService(
     prisma as unknown as PrismaService,
     new ActivityService(prisma as unknown as PrismaService),
@@ -49,7 +49,7 @@ describe('CommentsService', () => {
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     prisma.attachment.findMany.mockResolvedValue([]);
   });
 
