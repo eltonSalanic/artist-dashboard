@@ -143,8 +143,8 @@ export class BoardsService {
       statuses: board.statuses,
       showStatuses: board.showStatuses,
       members: board.memberships.map((m) => {
-        // A gold ring on every supporter's avatar; monthly ones also get a
-        // gold heart badge.
+        // Every supporter's name in gold; monthly ones also get a gold heart
+        // badge on their avatar.
         const supporterKind = supporterKindOf({
           supporterUntil: m.user.supporter?.supporterUntil ?? null,
           monthly: m.user.subscription,

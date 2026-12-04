@@ -11,6 +11,8 @@ import {
 import { Button } from '@/components/button';
 import { Icon, type IconName } from '@/components/icon';
 import { PosterText } from '@/components/poster-text';
+import { ShineText } from '@/components/shine-text';
+import { useSupporterKind, useSupporterKinds } from '@/features/billing/supporters';
 import { radius, spacing, useScheme, useShadows, useTokens } from '@/theme';
 import { shortDate } from '../board/format';
 import {
@@ -127,7 +129,7 @@ export function SpotlightFace({
   userId,
 }: {
   name: string;
-  /** For the supporter's gold ring on the face. */
+  /** For a monthly supporter's gold heart on the face. */
   userId?: string;
   icon?: IconName;
   size: number;
@@ -336,6 +338,7 @@ function FaceTab({
   const tokens = useTokens();
   const shadows = useShadows();
   const behind = selected ? tokens.card : tokens.background;
+  const supporter = useSupporterKind(userId);
   return (
     <Pressable
       accessibilityRole="tab"
@@ -362,14 +365,16 @@ function FaceTab({
         amount={amount}
         cutout={behind}
       />
-      <PosterText
+      <ShineText
+        gold={supporter !== null}
         variant="chip"
         color={tokens.foreground}
         numberOfLines={1}
-        style={{ marginTop: spacing.md + 2, fontSize: 13 }}
+        style={{ fontSize: 13 }}
+        containerStyle={{ marginTop: spacing.md + 2 }}
       >
         {label}
-      </PosterText>
+      </ShineText>
       <PosterText
         variant="meta"
         color={tokens.mutedForeground}
@@ -410,6 +415,7 @@ function EveryoneSpotlight({
   const paidBack = people.filter((p) => p.standing === 'paidBack');
   const nothing = people.filter((p) => p.standing === 'nothing');
   const named = (p: OwedPerson) => (p.you ? `${p.name} (you)` : p.name);
+  const supporters = useSupporterKinds();
   const squareLines = [
     paidBack.length > 0
       ? `${joinNames(paidBack.map(named))} ${paidBack.length === 1 ? 'is' : 'are'} all paid back.`
@@ -480,14 +486,15 @@ function EveryoneSpotlight({
             })}
           >
             <Avatar name={p.name} size={28} owed userId={p.id} />
-            <PosterText
+            <ShineText
+              gold={supporters.has(p.id)}
               variant="caption"
               color={tokens.foreground}
               numberOfLines={1}
-              style={{ flex: 1 }}
+              containerStyle={{ flex: 1 }}
             >
               {named(p)}
-            </PosterText>
+            </ShineText>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
               <Money cents={p.owedCents} currency={currency} tone="owed" variant="caption" />
               <Icon

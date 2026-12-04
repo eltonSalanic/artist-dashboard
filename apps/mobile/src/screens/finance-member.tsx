@@ -17,6 +17,8 @@ import {
 } from '@artist/shared';
 import { Button } from '@/components/button';
 import { PosterText } from '@/components/poster-text';
+import { ShineText } from '@/components/shine-text';
+import { useSupporterKind } from '@/features/billing/supporters';
 import { SpokeList } from '@/components/spoke-list';
 import { FinanceEntryRow } from '@/features/finances/entry-row';
 import { FinanceFilters } from '@/features/finances/entry-filters';
@@ -61,6 +63,7 @@ export function FinanceMemberScreen({ boardId, userId }: { boardId: string; user
   const member = data?.members.find((m) => m.id === userId);
   const memberName = member?.displayName ?? 'Former member';
   const you = userId === me.data?.user.id;
+  const supporter = useSupporterKind(userId, boardId);
   const balance = data?.balances.members.find((b) => b.userId === userId) ?? {
     paidCents: 0,
     paidBackCents: 0,
@@ -131,14 +134,15 @@ export function FinanceMemberScreen({ boardId, userId }: { boardId: string; user
                   cutout={tokens.background}
                   squareRing
                 />
-                <PosterText
+                <ShineText
+                  gold={supporter !== null}
                   variant="title"
                   color={tokens.foreground}
                   numberOfLines={1}
-                  style={{ marginTop: spacing.xs }}
+                  containerStyle={{ marginTop: spacing.xs }}
                 >
                   {you ? `${memberName} (you)` : memberName}
-                </PosterText>
+                </ShineText>
                 <View style={{ alignItems: 'center', gap: 2 }}>
                   {owes ? (
                     <>

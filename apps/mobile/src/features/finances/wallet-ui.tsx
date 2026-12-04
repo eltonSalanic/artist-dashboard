@@ -6,7 +6,7 @@ import { PosterText, type PosterVariant } from '@/components/poster-text';
 import { radius, spacing, useScheme, useShadows, useTokens } from '@/theme';
 import { initials } from './wallet-helpers';
 import { MONEY_COLORS } from '@/theme/money-colors';
-import { SupporterHeart, supporterRing, useSupporterKind } from '@/features/billing/supporters';
+import { SupporterHeart, useSupporterKind } from '@/features/billing/supporters';
 
 /**
  * The small kit the Finances screens share, after a banking app: a segmented
@@ -219,8 +219,8 @@ export function Avatar({
   size?: number;
   owed?: boolean;
   /**
-   * Whose face it is: a supporter of Band Wall gets a gold ring, and a
-   * monthly one a gold heart badge too. You see your own.
+   * Whose face it is: a monthly supporter of Band Wall gets a gold heart
+   * badge. You see your own.
    */
   userId?: string;
   /** Says outright what kind of supporter, for a band other than the one on show. */
@@ -242,7 +242,6 @@ export function Avatar({
         backgroundColor: owed ? `${red}1f` : tokens.muted,
         alignItems: 'center',
         justifyContent: 'center',
-        ...(supporter && supporterRing(size)),
       }}
     >
       <PosterText

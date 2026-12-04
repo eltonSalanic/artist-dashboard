@@ -254,13 +254,14 @@ function MembersSection({ boardId }: { boardId: string }) {
           key={member.membershipId}
           first={index === 0}
           title={member.displayName}
+          // A supporter of Band Wall (you too): their name in gold, and a gold
+          // heart on a monthly one's face.
+          titleGold={member.supporterKind !== null}
           meta={member.email}
           lead={
             <Avatar
               name={member.displayName}
               size={34}
-              // A gold ring on a supporter of Band Wall (you too), and a gold
-              // heart on a monthly one.
               supporter={member.supporterKind}
             />
           }

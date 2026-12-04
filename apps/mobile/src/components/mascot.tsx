@@ -203,7 +203,7 @@ const CROWN_SPOTS: Record<MascotName, Partial<Record<string, { x: number; y: num
  *
  * `crown` puts the supporter's crown on it. Only the Support sheet and its
  * thank-you do: Elton chose (2026-12-04) to keep the crown there rather than
- * on every mascot of a supporter; the gold ring on avatars says it elsewhere.
+ * on every mascot of a supporter; a supporter's gold name says it elsewhere.
  */
 export function MyMascot({
   pose,

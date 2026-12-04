@@ -10,7 +10,8 @@ import { Section } from '@/components/section';
 import { Skeleton } from '@/components/skeleton';
 import { useSelectedBoard } from '@/features/board/selected-board';
 import { SupportRow, useSupportPulseRequest } from '@/features/billing/support-row';
-import { SupporterHeart, supporterLabel, supporterRing } from '@/features/billing/supporters';
+import { ShineText } from '@/components/shine-text';
+import { SupporterHeart, supporterLabel } from '@/features/billing/supporters';
 import { MascotSetting } from '@/features/mascot/mascot-setting';
 import { PushSetting } from '@/features/push/push-prompt';
 import { forgetThisDevice } from '@/features/push/push';
@@ -47,7 +48,7 @@ export function YouScreen() {
   const scheme = useScheme();
   const tokens = useTokens();
   const me = useMe(true);
-  // Your own gold ring (and heart, monthly), as everyone in your bands sees it.
+  // Your name in gold (and a heart, monthly), as everyone in your bands sees it.
   const supporterKind = useMySupport().data?.supporterKind ?? null;
   const { board, boards } = useSelectedBoard();
   const [signingOut, setSigningOut] = useState(false);
@@ -108,7 +109,6 @@ export function YouScreen() {
               boxShadow: shadows.raised,
               alignItems: 'center',
               justifyContent: 'center',
-              ...(supporterKind && supporterRing(88)),
             }}
           >
             <PosterText variant="display" color={accent?.fg ?? canvas.background}>
@@ -117,7 +117,8 @@ export function YouScreen() {
             {supporterKind === 'monthly' && <SupporterHeart size={88} backdrop={canvas.background} />}
           </View>
           <View style={{ gap: 2, alignSelf: 'stretch' }}>
-            <PosterText
+            <ShineText
+              gold={supporterKind !== null}
               variant="display"
               color={canvas.ink}
               style={centred}
@@ -126,7 +127,7 @@ export function YouScreen() {
               minimumFontScale={0.6}
             >
               {me.data.user.displayName}
-            </PosterText>
+            </ShineText>
             <PosterText variant="body" color={canvas.soft} numberOfLines={1} style={centred}>
               {me.data.user.email}
             </PosterText>

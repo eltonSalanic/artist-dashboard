@@ -125,7 +125,7 @@ export function isMonthlySupporter(
   return isPro(monthly, now);
 }
 
-/** Whether someone is a supporter right now: crown, gold ring. */
+/** Whether someone is a supporter right now: a gold name. */
 export function isSupporterActive(
   s: SupporterLike | null | undefined,
   now: Date = new Date(),
@@ -138,7 +138,7 @@ export function isSupporterActive(
 }
 
 /**
- * What kind of supporter someone is right now, for the gold ring (every
+ * What kind of supporter someone is right now, for the gold name (every
  * supporter) and the gold heart badge (monthly ones). Monthly wins when
  * someone has both.
  */
@@ -170,7 +170,7 @@ export interface MonthlySupportDto {
 export interface MySupportDto {
   /** A supporter right now, from a tip or monthly support. */
   isSupporter: boolean;
-  /** Which kind, for the ring and heart on your own avatar. */
+  /** Which kind, for the gold name and heart on your own You tab. */
   supporterKind: SupporterKind | null;
   /** When tip time runs out. Null with no tips. */
   supporterUntil: string | null;

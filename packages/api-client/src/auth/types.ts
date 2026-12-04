@@ -53,7 +53,7 @@ export interface BoardMemberDto {
   email: string;
   displayName: string;
   avatarUrl: string | null;
-  /** Supports Band Wall right now: a gold ring on their avatar. */
+  /** Supports Band Wall right now: their name in gold. */
   isSupporter: boolean;
   /** Which kind: monthly supporters also get a small gold heart badge. */
   supporterKind: SupporterKind | null;
