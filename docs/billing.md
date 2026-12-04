@@ -108,6 +108,7 @@ The RevenueCat side (products, entitlement, `support` offering) is being set up 
 1. **App Store Connect** (Band Wall, `com.bandwall.app`):
    - six **consumable** in-app purchases `bandwall.tip.3`, `.10`, `.20`, `.67`, `.69`, `.100` at the nearest price points;
    - one subscription group (e.g. "Support Band Wall") with four monthly auto-renewables `bandwall.supporter.5`, `.10`, `.20`, `.50`;
+   - promotional images (1024×1024) for the products are in [docs/store/](store/): `iap-one-time-tip-1024.png` for the tips, `iap-monthly-support-1024.png` for the monthly ones;
    - each with a localized name and review screenshot (the sheet screenshots work), "Ready to Submit".
    - The old `bandwall.monthly` / `bandwall.yearly` subscriptions: stop selling them, and cancel or refund the sandbox and promotional ones. The API ignores them.
 2. **RevenueCat:** import the products; entitlement **`supporter`** with the four monthly products; offering **`support`** with packages `tip_3` … `tip_100` and `supporter_5` … `supporter_50`. The Test Store needs the same product ids (`bandwall.tip.*` for the one-time ones, so the API recognises them as tips).
