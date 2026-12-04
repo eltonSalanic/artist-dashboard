@@ -4,6 +4,7 @@ import type {
   BoardTheme,
   LayoutItem,
   ShowStatusCategory,
+  SupporterKind,
 } from "@artist/shared";
 
 export interface TaskStatusDto {
@@ -52,8 +53,10 @@ export interface BoardMemberDto {
   email: string;
   displayName: string;
   avatarUrl: string | null;
-  /** Supports Band Wall right now: everyone else sees a gold ring on them. */
+  /** Supports Band Wall right now: a gold ring on their avatar. */
   isSupporter: boolean;
+  /** Which kind: monthly supporters also get a small gold heart badge. */
+  supporterKind: SupporterKind | null;
 }
 
 export interface BoardDetailDto {

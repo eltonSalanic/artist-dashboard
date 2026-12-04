@@ -6,6 +6,8 @@ import {
   isPro,
   isSupporterActive,
   isTipProduct,
+  supportAmountOf,
+  supporterKindOf,
   updateSupportSchema,
 } from './billing';
 
@@ -107,5 +109,39 @@ describe('updateSupportSchema', () => {
   it('trims names and refuses an empty one', () => {
     expect(updateSupportSchema.parse({ thanksName: '  Sam  ' })).toEqual({ thanksName: 'Sam' });
     expect(updateSupportSchema.safeParse({ thanksName: '   ' }).success).toBe(false);
+  });
+});
+
+describe('supportAmountOf', () => {
+  it('reads the dollar tier from a tip or monthly product id', () => {
+    expect(supportAmountOf('bandwall.tip.67')).toBe(67);
+    expect(supportAmountOf('bandwall.supporter.5')).toBe(5);
+  });
+
+  it('is null for a product that is not ours', () => {
+    expect(supportAmountOf('bandwall.pro.monthly')).toBeNull();
+    expect(supportAmountOf('bandwall.tip.')).toBeNull();
+  });
+});
+
+describe('supporterKindOf', () => {
+  const monthly = { entitlement: 'supporter', status: 'ACTIVE' as const, currentPeriodEnd: LATER };
+
+  it('is monthly while monthly support is active, even with tip time left', () => {
+    expect(supporterKindOf({ supporterUntil: LATER, monthly }, NOW)).toBe('monthly');
+  });
+
+  it('is tip with only tip time left', () => {
+    expect(supporterKindOf({ supporterUntil: LATER, monthly: null }, NOW)).toBe('tip');
+  });
+
+  it('is null once tip time and monthly support have both run out', () => {
+    expect(
+      supporterKindOf(
+        { supporterUntil: EARLIER, monthly: { ...monthly, status: 'EXPIRED' } },
+        NOW,
+      ),
+    ).toBeNull();
+    expect(supporterKindOf(null, NOW)).toBeNull();
   });
 });

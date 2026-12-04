@@ -30,6 +30,24 @@ describe('activeEntitlement', () => {
       isTrial: false,
       cancelled: false,
       billingIssue: false,
+      latestCharge: null,
+    });
+  });
+
+  it('names the latest charge when RevenueCat gives its transaction', () => {
+    expect(
+      activeEntitlement(
+        body(entitlement, {
+          period_type: 'normal',
+          store: 'app_store',
+          purchase_date: '2026-10-30T12:00:00Z',
+          store_transaction_id: 'txn_9',
+        }),
+        NOW,
+      )?.latestCharge,
+    ).toEqual({
+      storeTransactionId: 'txn_9',
+      chargedAt: new Date('2026-10-30T12:00:00Z'),
     });
   });
 

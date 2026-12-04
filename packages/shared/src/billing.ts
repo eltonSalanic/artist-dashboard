@@ -137,6 +137,25 @@ export function isSupporterActive(
   return isMonthlySupporter(s.monthly, now);
 }
 
+/**
+ * What kind of supporter someone is right now, for the gold ring (every
+ * supporter) and the gold heart badge (monthly ones). Monthly wins when
+ * someone has both.
+ */
+export type SupporterKind = 'monthly' | 'tip';
+
+export function supporterKindOf(
+  s: SupporterLike | null | undefined,
+  now: Date = new Date(),
+): SupporterKind | null {
+  if (!s) return null;
+  if (isMonthlySupporter(s.monthly, now)) return 'monthly';
+  if (s.supporterUntil && new Date(s.supporterUntil).getTime() > now.getTime()) {
+    return 'tip';
+  }
+  return null;
+}
+
 /** Your monthly support, as `GET /me/support` reports it. */
 export interface MonthlySupportDto {
   active: boolean;
@@ -151,6 +170,8 @@ export interface MonthlySupportDto {
 export interface MySupportDto {
   /** A supporter right now, from a tip or monthly support. */
   isSupporter: boolean;
+  /** Which kind, for the ring and heart on your own avatar. */
+  supporterKind: SupporterKind | null;
   /** When tip time runs out. Null with no tips. */
   supporterUntil: string | null;
   monthly: MonthlySupportDto | null;
@@ -181,4 +202,27 @@ export interface ThanksEntryDto {
   project: string | null;
   /** Supports monthly right now. */
   monthly: boolean;
+}
+
+export const MONTHLY_PRODUCT_PREFIX = 'bandwall.supporter.';
+
+/**
+ * The dollar tier a support product was sold at, from its id
+ * (`bandwall.tip.20` is 20). The store charges the local price for that
+ * tier, so outside the US this is the tier, not the exact charge. Null for a
+ * product id that isn't one of ours.
+ */
+export function supportAmountOf(productId: string): number | null {
+  const match = /^bandwall\.(?:tip|supporter)\.(\d+)$/.exec(productId);
+  return match ? Number(match[1]) : null;
+}
+
+/** One payment in "Your support": a tip, or one month of monthly support. */
+export interface SupportHistoryItemDto {
+  kind: SupportMode;
+  /** The dollar tier (`supportAmountOf`); null for a product we don't know. */
+  amount: number | null;
+  productId: string;
+  /** When it was paid. */
+  at: string;
 }

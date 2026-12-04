@@ -44,7 +44,8 @@ function setup(key?: string) {
       updateMany: vi.fn(),
     },
     supporter: { findUnique: vi.fn(), findMany: vi.fn(), upsert: vi.fn() },
-    supportTip: { findUnique: vi.fn(), create: vi.fn() },
+    supportTip: { findUnique: vi.fn(), create: vi.fn(), findMany: vi.fn() },
+    monthlySupportCharge: { upsert: vi.fn(), findMany: vi.fn() },
     $transaction: vi.fn(),
   };
   // The interactive transaction runs its callback against the same mocks.
@@ -223,6 +224,66 @@ describe('BillingService monthly support', () => {
   });
 });
 
+describe('BillingService monthly charge history', () => {
+  it.each(['INITIAL_PURCHASE', 'RENEWAL'])(
+    'keeps a %s as one month paid, once per store transaction',
+    async (type) => {
+      const { service, prisma } = setup();
+      await service.handleEvent(event({ type, transaction_id: 'txn_m1' }));
+      expect(prisma.monthlySupportCharge.upsert).toHaveBeenCalledWith({
+        where: { storeTransactionId: 'txn_m1' },
+        create: {
+          userId: USER,
+          productId: 'bandwall.supporter.10',
+          storeTransactionId: 'txn_m1',
+          store: 'APP_STORE',
+          chargedAt: new Date(BOUGHT),
+        },
+        update: {},
+      });
+    },
+  );
+
+  it.each(['CANCELLATION', 'UNCANCELLATION', 'BILLING_ISSUE', 'EXPIRATION'])(
+    'keeps no charge for %s',
+    async (type) => {
+      const { service, prisma } = setup();
+      await service.handleEvent(event({ type }));
+      expect(prisma.monthlySupportCharge.upsert).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps no charge for a free trial', async () => {
+    const { service, prisma } = setup();
+    await service.handleEvent(event({ period_type: 'TRIAL' }));
+    expect(prisma.monthlySupportCharge.upsert).not.toHaveBeenCalled();
+  });
+});
+
+describe('BillingService.history', () => {
+  it('merges tips and monthly charges, newest first, with their tiers', async () => {
+    const { service, prisma } = setup();
+    prisma.supportTip.findMany.mockResolvedValue([
+      { productId: 'bandwall.tip.20', purchasedAt: new Date('2026-11-15T00:00:00Z') },
+      { productId: 'bandwall.tip.3', purchasedAt: new Date('2026-09-01T00:00:00Z') },
+    ]);
+    prisma.monthlySupportCharge.findMany.mockResolvedValue([
+      { productId: 'bandwall.supporter.5', chargedAt: new Date('2026-12-01T00:00:00Z') },
+      { productId: 'bandwall.supporter.5', chargedAt: new Date('2026-11-01T00:00:00Z') },
+    ]);
+
+    await expect(service.history(USER)).resolves.toEqual([
+      { kind: 'monthly', amount: 5, productId: 'bandwall.supporter.5', at: '2026-12-01T00:00:00.000Z' },
+      { kind: 'oneTime', amount: 20, productId: 'bandwall.tip.20', at: '2026-11-15T00:00:00.000Z' },
+      { kind: 'monthly', amount: 5, productId: 'bandwall.supporter.5', at: '2026-11-01T00:00:00.000Z' },
+      { kind: 'oneTime', amount: 3, productId: 'bandwall.tip.3', at: '2026-09-01T00:00:00.000Z' },
+    ]);
+    expect(prisma.supportTip.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: USER } }),
+    );
+  });
+});
+
 describe('BillingService one-time tips', () => {
   it('gives 30 days of supporter for a tip', async () => {
     const { service, prisma } = setup();
@@ -320,6 +381,7 @@ describe('BillingService.getMine', () => {
 
     await expect(service.getMine(USER)).resolves.toMatchObject({
       isSupporter: true,
+      supporterKind: 'tip',
       monthly: null,
       showOnThanks: true,
       thanksName: 'Sam',
@@ -340,8 +402,30 @@ describe('BillingService.getMine', () => {
 
     await expect(service.getMine(USER)).resolves.toMatchObject({
       isSupporter: false,
+      supporterKind: null,
       monthly: null,
       introSeen: false,
+    });
+  });
+
+  it('calls someone with monthly support a monthly supporter, tips or not', async () => {
+    const { service, prisma } = setup();
+    prisma.user.findUnique.mockResolvedValue({ supportIntroSeenAt: null });
+    prisma.supporter.findUnique.mockResolvedValue({
+      supporterUntil: new Date(Date.now() + DAY),
+    });
+    prisma.userSubscription.findUnique.mockResolvedValue({
+      entitlement: 'supporter',
+      status: 'ACTIVE',
+      store: 'APP_STORE',
+      productId: 'bandwall.supporter.5',
+      currentPeriodEnd: new Date(Date.now() + DAY),
+      willRenew: true,
+    });
+
+    await expect(service.getMine(USER)).resolves.toMatchObject({
+      isSupporter: true,
+      supporterKind: 'monthly',
     });
   });
 });
@@ -438,6 +522,40 @@ describe('BillingService.syncFromRevenueCat', () => {
       willRenew: true,
       revenueCatAppUserId: USER,
     });
+  });
+
+  it('keeps the latest monthly charge when RevenueCat names its transaction', async () => {
+    answers({
+      ...active,
+      subscriptions: {
+        'bandwall.supporter.5': {
+          period_type: 'normal',
+          store: 'app_store',
+          purchase_date: '2026-12-01T10:00:00Z',
+          store_transaction_id: 'txn_renewal',
+        },
+      },
+    });
+    const { service, prisma } = subject();
+    await service.syncFromRevenueCat(USER);
+    expect(prisma.monthlySupportCharge.upsert).toHaveBeenCalledWith({
+      where: { storeTransactionId: 'txn_renewal' },
+      create: {
+        userId: USER,
+        productId: 'bandwall.supporter.5',
+        storeTransactionId: 'txn_renewal',
+        store: 'APP_STORE',
+        chargedAt: new Date('2026-12-01T10:00:00Z'),
+      },
+      update: {},
+    });
+  });
+
+  it('keeps no charge when RevenueCat names no transaction', async () => {
+    answers(active);
+    const { service, prisma } = subject();
+    await service.syncFromRevenueCat(USER);
+    expect(prisma.monthlySupportCharge.upsert).not.toHaveBeenCalled();
   });
 
   it('counts tips it has not seen yet', async () => {

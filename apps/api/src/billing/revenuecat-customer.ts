@@ -31,6 +31,9 @@ const subscriberSchema = z
               store: z.string().nullish(),
               unsubscribe_detected_at: date,
               billing_issues_detected_at: date,
+              // The latest charge: the first month or the last renewal.
+              purchase_date: date,
+              store_transaction_id: z.string().nullish(),
             })
             .loose(),
         ),
@@ -62,6 +65,8 @@ export interface ActiveEntitlement {
   isTrial: boolean;
   cancelled: boolean;
   billingIssue: boolean;
+  /** The latest charge, when RevenueCat names its store transaction. */
+  latestCharge: { storeTransactionId: string; chargedAt: Date } | null;
 }
 
 export interface TipPurchase {
@@ -100,6 +105,13 @@ export function activeEntitlement(
     isTrial: subscription?.period_type === 'trial',
     cancelled: !!subscription?.unsubscribe_detected_at,
     billingIssue: !!subscription?.billing_issues_detected_at,
+    latestCharge:
+      subscription?.store_transaction_id && subscription.purchase_date
+        ? {
+            storeTransactionId: subscription.store_transaction_id,
+            chargedAt: new Date(subscription.purchase_date),
+          }
+        : null,
   };
 }
 

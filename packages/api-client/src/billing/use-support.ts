@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   MySupportDto,
+  SupportHistoryItemDto,
   ThanksEntryDto,
   UpdateSupportDto,
 } from "@artist/shared";
@@ -12,6 +13,7 @@ import { toUserMessage } from "../messages";
 
 export const MY_SUPPORT_KEY = ["my-support"] as const;
 export const THANKS_KEY = ["supporters", "thanks"] as const;
+export const SUPPORT_HISTORY_KEY = ["my-support", "history"] as const;
 
 /** How often to look again while a purchase waits on RevenueCat. */
 const AWAITING_PURCHASE_POLL_MS = 3_000;
@@ -63,6 +65,7 @@ export function useConfirmSupport() {
         void Promise.all([
           queryClient.invalidateQueries({ queryKey: ["board"] }),
           queryClient.invalidateQueries({ queryKey: THANKS_KEY }),
+          queryClient.invalidateQueries({ queryKey: SUPPORT_HISTORY_KEY }),
         ]);
         return;
       }
@@ -79,6 +82,18 @@ export function useConfirmSupport() {
     confirming: since !== null,
     confirm: useCallback(() => setSince(Date.now()), []),
   };
+}
+
+/**
+ * "Your support": every tip and month of monthly support you've paid,
+ * newest first. Only ever your own.
+ */
+export function useSupportHistory({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: SUPPORT_HISTORY_KEY,
+    queryFn: () => apiFetch<SupportHistoryItemDto[]>("/me/support/history"),
+    enabled,
+  });
 }
 
 /** Saves your Thanks list details from the thank-you screen. */

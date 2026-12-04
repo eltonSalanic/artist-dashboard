@@ -14,6 +14,12 @@ export class MySupportController {
     return this.billing.getMine(user.userId);
   }
 
+  /** "Your support": every tip and month paid, newest first. */
+  @Get('history')
+  history(@CurrentUser() user: AuthUser) {
+    return this.billing.history(user.userId);
+  }
+
   /** Right after buying: check with RevenueCat rather than wait for its webhook. */
   @Post('sync')
   sync(@CurrentUser() user: AuthUser) {

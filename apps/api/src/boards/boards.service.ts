@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import {
   formatMoney,
-  isSupporterActive,
+  supporterKindOf,
   resolveBoardTheme,
   withShippedWidgets,
   type BoardSummaryDto,
@@ -142,19 +142,24 @@ export class BoardsService {
       ownerId: board.ownerId,
       statuses: board.statuses,
       showStatuses: board.showStatuses,
-      members: board.memberships.map((m) => ({
-        membershipId: m.id,
-        role: m.role,
-        userId: m.user.id,
-        email: m.user.email,
-        displayName: m.user.displayName,
-        avatarUrl: m.user.avatarUrl,
-        // Everyone else sees a gold ring on a supporter's avatar.
-        isSupporter: isSupporterActive({
+      members: board.memberships.map((m) => {
+        // A gold ring on every supporter's avatar; monthly ones also get a
+        // gold heart badge.
+        const supporterKind = supporterKindOf({
           supporterUntil: m.user.supporter?.supporterUntil ?? null,
           monthly: m.user.subscription,
-        }),
-      })),
+        });
+        return {
+          membershipId: m.id,
+          role: m.role,
+          userId: m.user.id,
+          email: m.user.email,
+          displayName: m.user.displayName,
+          avatarUrl: m.user.avatarUrl,
+          isSupporter: supporterKind !== null,
+          supporterKind,
+        };
+      }),
     };
   }
 

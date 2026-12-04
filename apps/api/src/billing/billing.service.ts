@@ -5,8 +5,11 @@ import {
   extendSupporterUntil,
   isMonthlySupporter,
   isSupporterActive,
+  supporterKindOf,
   isTipProduct,
+  supportAmountOf,
   type MySupportDto,
+  type SupportHistoryItemDto,
   type SubscriptionStatus,
   type SubscriptionStore,
   type ThanksEntryDto,
@@ -48,6 +51,10 @@ const STATUS_FOR: Record<string, SubscriptionStatus> = {
 };
 /** Events that mean money changed hands: they stamp the supported dates. */
 const PAID = new Set(['INITIAL_PURCHASE', 'RENEWAL', 'NON_RENEWING_PURCHASE']);
+/** Events that are one month of monthly support paid: kept for the history. */
+const MONTHLY_CHARGE = new Set(['INITIAL_PURCHASE', 'RENEWAL']);
+/** How far back "Your support" goes. */
+const HISTORY_LIMIT = 100;
 
 const REVENUECAT_API = 'https://api.revenuecat.com/v1';
 const REVENUECAT_TIMEOUT_MS = 5_000;
@@ -84,11 +91,13 @@ export class BillingService {
     ]);
     // The retired band_wall subscription isn't support.
     const ours = monthly?.entitlement === SUPPORT.entitlement ? monthly : null;
+    const standing = {
+      supporterUntil: supporter?.supporterUntil ?? null,
+      monthly: ours,
+    };
     return {
-      isSupporter: isSupporterActive({
-        supporterUntil: supporter?.supporterUntil ?? null,
-        monthly: ours,
-      }),
+      isSupporter: isSupporterActive(standing),
+      supporterKind: supporterKindOf(standing),
       supporterUntil: supporter?.supporterUntil?.toISOString() ?? null,
       monthly: ours
         ? {
@@ -226,6 +235,13 @@ export class BillingService {
       create: { userId, ...fields },
       update: fields,
     });
+    if (active.latestCharge && !active.isTrial) {
+      await this.recordMonthlyCharge(this.prisma, userId, {
+        productId: active.productId,
+        store: fields.store,
+        ...active.latestCharge,
+      });
+    }
     await this.stampSupported(this.prisma, userId, new Date());
   }
 
@@ -301,6 +317,16 @@ export class BillingService {
         create: { userId, ...fields },
         update: fields,
       });
+      if (MONTHLY_CHARGE.has(event.type) && !fields.isTrial) {
+        await this.recordMonthlyCharge(tx, userId, {
+          productId: fields.productId,
+          storeTransactionId: event.transaction_id ?? event.id,
+          store: fields.store,
+          chargedAt: new Date(
+            event.purchased_at_ms ?? event.event_timestamp_ms ?? Date.now(),
+          ),
+        });
+      }
       if (PAID.has(event.type)) {
         await this.stampSupported(
           tx,
@@ -350,6 +376,69 @@ export class BillingService {
     });
     await this.stampSupported(tx, userId, tip.purchasedAt);
     return true;
+  }
+
+  /**
+   * Keeps one month of monthly support for the history. Seen twice (webhook
+   * and confirm call), it's kept once: the store transaction id is unique.
+   */
+  private async recordMonthlyCharge(
+    db: Db,
+    userId: string,
+    charge: {
+      productId: string;
+      storeTransactionId: string;
+      store: SubscriptionStore;
+      chargedAt: Date;
+    },
+  ) {
+    await db.monthlySupportCharge.upsert({
+      where: { storeTransactionId: charge.storeTransactionId },
+      create: { userId, ...charge },
+      update: {},
+    });
+  }
+
+  /**
+   * "Your support": every tip and every month of monthly support you've
+   * paid, newest first.
+   */
+  async history(userId: string): Promise<SupportHistoryItemDto[]> {
+    const [tips, charges] = await Promise.all([
+      this.prisma.supportTip.findMany({
+        where: { userId },
+        orderBy: { purchasedAt: 'desc' },
+        take: HISTORY_LIMIT,
+        select: { productId: true, purchasedAt: true },
+      }),
+      this.prisma.monthlySupportCharge.findMany({
+        where: { userId },
+        orderBy: { chargedAt: 'desc' },
+        take: HISTORY_LIMIT,
+        select: { productId: true, chargedAt: true },
+      }),
+    ]);
+    const items = [
+      ...tips.map((t) => ({
+        kind: 'oneTime' as const,
+        productId: t.productId,
+        at: t.purchasedAt,
+      })),
+      ...charges.map((c) => ({
+        kind: 'monthly' as const,
+        productId: c.productId,
+        at: c.chargedAt,
+      })),
+    ];
+    return items
+      .sort((a, b) => b.at.getTime() - a.at.getTime())
+      .slice(0, HISTORY_LIMIT)
+      .map((i) => ({
+        kind: i.kind,
+        amount: supportAmountOf(i.productId),
+        productId: i.productId,
+        at: i.at.toISOString(),
+      }));
   }
 
   /** First and last time this person paid anything. */
