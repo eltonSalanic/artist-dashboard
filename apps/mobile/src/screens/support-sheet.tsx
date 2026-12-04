@@ -49,6 +49,9 @@ export function SupportSheet() {
   const preview = __DEV__ ? params : {};
   const [thanked, setThanked] = useState(preview.preview === 'thanks');
   const scroll = useRef<ScrollView>(null);
+  // Held here, not in Choose: a purchase swaps Choose for the thank-you,
+  // and the check with RevenueCat has to outlive that swap.
+  const { confirm } = useConfirmSupport();
 
   // A scroll view, so a long history still fits and the thank-you's fields
   // can move clear of the keyboard: its insets grow by what the keyboard
@@ -68,6 +71,7 @@ export function SupportSheet() {
         <Choose
           startMode={preview.mode === 'monthly' ? 'monthly' : 'oneTime'}
           startAmount={preview.amount ? Number(preview.amount) : undefined}
+          onConfirm={confirm}
           onThanked={() => setThanked(true)}
         />
       )}
@@ -78,10 +82,13 @@ export function SupportSheet() {
 function Choose({
   startMode,
   startAmount,
+  onConfirm: confirm,
   onThanked,
 }: {
   startMode: SupportMode;
   startAmount?: number;
+  /** Starts the check with RevenueCat after a purchase or restore. */
+  onConfirm: () => void;
   onThanked: () => void;
 }) {
   const canvas = usePosterCanvas();
@@ -89,7 +96,6 @@ function Choose({
   const me = useMe(true);
   const userId = me.data?.user.id ?? '';
   const support = useMySupport();
-  const { confirm } = useConfirmSupport();
   const [options, setOptions] = useState(fallbackOptions);
   const [mode, setMode] = useState<SupportMode>(startMode);
   const [index, setIndex] = useState<Record<SupportMode, number>>(() => {
