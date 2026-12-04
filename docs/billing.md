@@ -1,6 +1,6 @@
 # Billing — pay what you want
 
-**Status:** built on branch `feat/pay-what-you-want` (2026-12-03), not merged or deployed. Band Wall is **free**: no subscription, no paywall, no locked bands, no limit on how many bands you start. People who find it useful can **support Band Wall** with a one-time tip or a monthly amount, from the You tab. Tested with unit tests and the iOS simulator; a real purchase waits on the App Store products and the RevenueCat `support` offering ([Account setup](#account-setup-elton)).
+**Status:** built on `feat/pay-what-you-want` (2026-12-03), merged into `main` 2026-12-04, not deployed. Band Wall is **free**: no subscription, no paywall, no locked bands, no limit on how many bands you start. People who find it useful can **support Band Wall** with a one-time tip or a monthly amount, from the You tab. Tested with unit tests and the iOS simulator; a real purchase waits on the App Store products and the RevenueCat `support` offering ([Account setup](#account-setup-elton)).
 
 The subscription that came before it (from 2026-10-29: $5.99 a month to own a band, enforced on staging from 2026-11-16) is retired. Its history is in git: this file before `feat/pay-what-you-want`.
 
