@@ -124,8 +124,11 @@ export function SpotlightFace({
   amount,
   cutout,
   squareRing = false,
+  userId,
 }: {
   name: string;
+  /** For the supporter's gold ring on the face. */
+  userId?: string;
   icon?: IconName;
   size: number;
   standing: OwedStanding;
@@ -174,7 +177,7 @@ export function SpotlightFace({
             <Icon name={icon} size={Math.round(inner * 0.46)} color={tokens.background} />
           </View>
         ) : (
-          <Avatar name={name} size={inner} owed={owed} />
+          <Avatar name={name} size={inner} owed={owed} userId={userId} />
         )}
       </View>
       {owed && amount ? (
@@ -288,6 +291,7 @@ function FaceGrid({
           label={p.you ? `${firstName(p.name)} (you)` : firstName(p.name)}
           sub={p.standing === 'owed' ? expenseCount(p.owedEntries.length) : 'Square'}
           name={p.name}
+          userId={p.id}
           standing={p.standing}
           amount={formatMoney(p.owedCents, currency)}
           accessibilityLabel={`${p.name}${p.you ? ' (you)' : ''}: ${
@@ -310,6 +314,7 @@ function FaceTab({
   label,
   sub,
   name,
+  userId,
   icon,
   standing,
   amount,
@@ -320,6 +325,7 @@ function FaceTab({
   label: string;
   sub: string;
   name: string;
+  userId?: string;
   icon?: IconName;
   standing: OwedStanding;
   amount: string;
@@ -349,6 +355,7 @@ function FaceTab({
     >
       <SpotlightFace
         name={name}
+        userId={userId}
         icon={icon}
         size={64}
         standing={standing}
@@ -472,7 +479,7 @@ function EveryoneSpotlight({
               backgroundColor: pressed ? tokens.accent : 'transparent',
             })}
           >
-            <Avatar name={p.name} size={28} owed />
+            <Avatar name={p.name} size={28} owed userId={p.id} />
             <PosterText
               variant="caption"
               color={tokens.foreground}

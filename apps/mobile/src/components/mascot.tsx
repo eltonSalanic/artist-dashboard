@@ -4,6 +4,8 @@ import LottieView, { type AnimationObject } from 'lottie-react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { MASCOT_LOTTIE, type MascotName, type MascotPose } from '../../assets/mascots/lottie';
 import { MONTH_LETTERING, PHRASE_LETTERING } from '../../assets/mascots/lottie/lettering';
+import { PROP_LOTTIE } from '../../assets/mascots/lottie/props';
+import { useCrowned } from '@/features/billing/supporters';
 import { useMascot } from '@/features/mascot/mascot-preference';
 import { contrast, spacing, useScheme } from '@/theme';
 import { PosterText } from './poster-text';
@@ -173,15 +175,84 @@ function Boil({
 }
 
 /**
+ * Where the crown sits on each pose: the middle of its bottom edge and its
+ * width, in the pose's own canvas units (measured off the drawings). A pose
+ * with no entry (lettering over the head, a tiny icon) goes without.
+ */
+const CROWN_SPOTS: Record<MascotName, Partial<Record<string, { x: number; y: number; w: number }>>> = {
+  dez: {
+    hero: { x: 200, y: 140, w: 96 },
+    sad: { x: 207, y: 150, w: 88 },
+    celebrate: { x: 200, y: 118, w: 66 },
+    celebrateBare: { x: 200, y: 118, w: 66 },
+    emptyBare: { x: 177, y: 54, w: 58 },
+    nudgeBare: { x: 155, y: 95, w: 58 },
+  },
+  bunz: {
+    hero: { x: 200, y: 96, w: 84 },
+    sad: { x: 200, y: 106, w: 80 },
+    celebrate: { x: 202, y: 92, w: 60 },
+    celebrateBare: { x: 202, y: 92, w: 60 },
+    emptyBare: { x: 190, y: 54, w: 56 },
+    nudgeBare: { x: 172, y: 70, w: 56 },
+  },
+};
+
+/**
  * The mascot this phone picked on the You tab (dez until it picks). Screens
  * render this rather than `Mascot`, so a change of mind shows everywhere.
+ *
+ * A supporter sees it wearing a crown (only on their own phone: nobody else
+ * sees your mascot). `crown` forces it on or off, for the Support sheet.
  */
 export function MyMascot({
   pose,
+  crown,
   ...rest
-}: { pose: SharedPose } & Omit<Parameters<typeof Mascot>[0], 'name' | 'pose'>) {
+}: { pose: SharedPose; crown?: boolean } & Omit<Parameters<typeof Mascot>[0], 'name' | 'pose'>) {
   const { mascot } = useMascot();
-  return <Mascot name={mascot} pose={pose} {...rest} />;
+  const crowned = useCrowned();
+  const spot = CROWN_SPOTS[mascot][pose as string];
+  const figure = <Mascot name={mascot} pose={pose} {...rest} />;
+  if (!(crown ?? crowned) || !spot) return figure;
+
+  const width = rest.width ?? 160;
+  const canvas = (MASCOT_LOTTIE[mascot] as Record<string, AnimationObject>)[pose as string];
+  return (
+    <View style={rest.style}>
+      <Mascot name={mascot} pose={pose} {...rest} style={undefined} />
+      <Crown spot={spot} scale={width / canvas.w} on={rest.on} />
+    </View>
+  );
+}
+
+/** The supporter's crown, perched on the head at `spot`, a little askew. */
+export function Crown({
+  spot,
+  scale,
+  on,
+}: {
+  spot: { x: number; y: number; w: number };
+  scale: number;
+  on?: string;
+}) {
+  const source = (useWhiteInk(on) ? PROP_LOTTIE.crownDark : PROP_LOTTIE.crown) as AnimationObject;
+  const width = spot.w * scale;
+  const height = (width * source.h) / source.w;
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: spot.x * scale - width / 2,
+        // Sits a little into the head, the way a crown does.
+        top: spot.y * scale - height * 0.88,
+        transform: [{ rotate: '-8deg' }],
+      }}
+    >
+      <Boil source={source} width={width} accessibilityLabel="Crown" />
+    </View>
+  );
 }
 
 /**

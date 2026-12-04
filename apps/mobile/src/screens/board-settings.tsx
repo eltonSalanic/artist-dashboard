@@ -55,6 +55,7 @@ import { Icon } from '@/components/icon';
 import { InfoButton } from '@/components/info-button';
 import { PosterText } from '@/components/poster-text';
 import { Dot, Row } from '@/components/row';
+import { Avatar } from '@/features/finances/wallet-ui';
 import { SectionCard } from '@/components/section-card';
 import { Skeleton } from '@/components/skeleton';
 import { TextField } from '@/components/text-field';
@@ -250,6 +251,14 @@ function MembersSection({ boardId }: { boardId: string }) {
           first={index === 0}
           title={member.displayName}
           meta={member.email}
+          lead={
+            <Avatar
+              name={member.displayName}
+              size={34}
+              // Gold for a supporter of Band Wall; yours shows as your crown.
+              supporter={member.isSupporter && member.userId !== me.data?.user.id}
+            />
+          }
           trailing={
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
               {member.userId === board.data?.ownerId ? (

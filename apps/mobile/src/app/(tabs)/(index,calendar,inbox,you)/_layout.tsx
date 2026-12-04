@@ -166,6 +166,19 @@ export default function TabStackLayout({ segment }: { segment: string }) {
         }}
       />
       <Stack.Screen
+        name="support"
+        options={{
+          // Pay what you want (screens/support-sheet.tsx). It draws its own
+          // mascot header, so no bar.
+          presentation: 'formSheet',
+          sheetGrabberVisible: true,
+          sheetAllowedDetents: 'fitToContents',
+          ...glassSheet,
+          title: 'Support Band Wall',
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
         name="board-menu"
         options={{
           presentation: 'formSheet',

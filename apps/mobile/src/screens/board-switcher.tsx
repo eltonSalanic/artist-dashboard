@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useCreateBoard } from '@artist/api-client';
 import { ROLE_LABELS } from '@artist/shared';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

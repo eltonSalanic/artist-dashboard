@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Stack, router } from 'expo-router';
-import { Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import Animated, {
   Easing,
@@ -46,6 +46,7 @@ import { useHubCards } from '@/features/board/use-hub-cards';
 import { ConfirmHeader } from '@/features/forms/form-screen';
 import { useRefetchOnFocus } from '@/lib/refetch-on-focus';
 import { SetupChecklist } from '@/features/board/setup-checklist';
+import { ThanksList } from '@/features/billing/thanks-list';
 import { RoleCard } from '@/features/help/role-card';
 import { useRoleIntro } from '@/features/help/role-intro';
 import { takeOnboardingIntent } from '@/features/onboarding/onboarding-state';
@@ -65,7 +66,6 @@ import { radius, spacing, usePosterCanvas, useThemeColors } from '@/theme';
  * colours are the band's, so Done saves those for everyone, web included.
  */
 export function BoardHubScreen() {
-  const colors = useThemeColors();
   const { board, boards, loading } = useSelectedBoard();
 
   // Keyed by board, so an edit in progress never carries over to another band.
@@ -433,6 +433,12 @@ function BoardHub({
                 loading={reset.isPending}
                 onPress={followWeb}
               />
+            </Animated.View>
+          )}
+
+          {!editing && !hub.loading && (
+            <Animated.View layout={SLIDE}>
+              <ThanksList />
             </Animated.View>
           )}
         </Animated.ScrollView>

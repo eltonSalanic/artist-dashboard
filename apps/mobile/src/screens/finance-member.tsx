@@ -125,6 +125,7 @@ export function FinanceMemberScreen({ boardId, userId }: { boardId: string; user
               <View style={{ alignItems: 'center', gap: spacing.sm, paddingTop: spacing.sm }}>
                 <SpotlightFace
                   name={memberName}
+                  userId={userId}
                   size={96}
                   standing={owes ? 'owed' : balance.paidCents > 0 ? 'paidBack' : 'nothing'}
                   cutout={tokens.background}

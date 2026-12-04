@@ -6,6 +6,7 @@ import { PosterText, type PosterVariant } from '@/components/poster-text';
 import { radius, spacing, useScheme, useShadows, useTokens } from '@/theme';
 import { initials } from './wallet-helpers';
 import { MONEY_COLORS } from '@/theme/money-colors';
+import { supporterRing, useIsSupporter } from '@/features/billing/supporters';
 
 /**
  * The small kit the Finances screens share, after a banking app: a segmented
@@ -210,13 +211,21 @@ export function Avatar({
   name,
   size = 40,
   owed = false,
+  userId,
+  supporter: known,
 }: {
   name: string;
   size?: number;
   owed?: boolean;
+  /** Whose face it is: a supporter of Band Wall gets a gold ring (not on you). */
+  userId?: string;
+  /** Says outright whether to ring it, for a band other than the one on show. */
+  supporter?: boolean;
 }) {
   const tokens = useTokens();
   const red = MONEY_COLORS[useScheme()].negative;
+  const ringed = useIsSupporter(userId);
+  const supporter = known ?? ringed;
   return (
     <View
       accessible={false}
@@ -227,6 +236,7 @@ export function Avatar({
         backgroundColor: owed ? `${red}1f` : tokens.muted,
         alignItems: 'center',
         justifyContent: 'center',
+        ...(supporter && supporterRing(size)),
       }}
     >
       <PosterText
