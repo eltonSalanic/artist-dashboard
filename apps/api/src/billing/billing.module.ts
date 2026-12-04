@@ -1,20 +1,16 @@
-import { Global, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import {
-  BillingController,
-  MySubscriptionController,
+  MySupportController,
+  SupportersController,
 } from './billing.controller.js';
 import { BillingService } from './billing.service.js';
 import { RevenueCatWebhookController } from './revenuecat-webhook.controller.js';
 
-/**
- * Global: the subscription guard runs on every request, and the board list
- * and cross-board guards ask which boards are paid for.
- */
-@Global()
+/** Pay what you want: your support, the Thanks list, RevenueCat's webhook. */
 @Module({
   controllers: [
-    BillingController,
-    MySubscriptionController,
+    MySupportController,
+    SupportersController,
     RevenueCatWebhookController,
   ],
   providers: [BillingService],

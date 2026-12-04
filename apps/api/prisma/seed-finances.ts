@@ -23,7 +23,6 @@ import { createPgAdapter } from '../src/prisma/pg-adapter.js';
 import shared from '@artist/shared';
 
 const {
-  BAND_WALL_PLAN,
   DEFAULT_BOARD_LAYOUT,
   DEFAULT_SHOW_STATUSES,
   DEFAULT_TASK_STATUSES,
@@ -121,24 +120,6 @@ async function main() {
   // bcrypt hashes are accepted by verifyAnyPassword (src/auth/password.ts).
   const hash = bcrypt.hashSync(TEST_PASSWORD, 10);
   for (const p of Object.values(PEOPLE)) await upsertAccount(p, hash);
-
-  // The owner needs a subscription so the board stays open when billing is
-  // enforced. A promotional grant, like `npm run billing:grant`.
-  const sub = {
-    entitlement: BAND_WALL_PLAN.entitlement,
-    status: 'ACTIVE' as const,
-    store: 'PROMOTIONAL' as const,
-    productId: 'promotional',
-    currentPeriodEnd: null,
-    willRenew: false,
-    isTrial: false,
-    revenueCatAppUserId: PEOPLE.riley.id,
-  };
-  await prisma.userSubscription.upsert({
-    where: { userId: PEOPLE.riley.id },
-    update: sub,
-    create: { userId: PEOPLE.riley.id, ...sub },
-  });
 
   // Rebuild the board from scratch. Deleting it cascades everything on it.
   await prisma.board.deleteMany({ where: { id: BOARD_ID } });

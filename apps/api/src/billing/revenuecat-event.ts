@@ -21,6 +21,9 @@ const eventSchema = z
     period_type: z.string().nullish(),
     environment: z.string().nullish(),
     expiration_at_ms: z.number().nullish(),
+    purchased_at_ms: z.number().nullish(),
+    // The store's id for this purchase; a one-time tip is counted once per id.
+    transaction_id: z.string().nullish(),
     event_timestamp_ms: z.number().nullish(),
     // TRANSFER only: the app user ids the purchase moved between.
     transferred_from: z.array(z.string()).nullish(),

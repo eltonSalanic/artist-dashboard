@@ -1,14 +1,6 @@
 import { UsersService } from './users.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
-import type { BillingService } from '../billing/billing.service.js';
-
-/** Billing not enforced, as in dev: every board summary reads as open. */
-const billingOff = {
-  enforced: false,
-  ownershipBlock: () => Promise.resolve(null),
-  subscriptionOf: () => Promise.resolve(null),
-} as unknown as BillingService;
 
 describe('UsersService.bootstrap', () => {
   const tx = {
@@ -31,7 +23,6 @@ describe('UsersService.bootstrap', () => {
   const service = new UsersService(
     prisma as unknown as PrismaService,
     new ActivityService(prisma as unknown as PrismaService),
-    billingOff,
   );
   const auth = { userId: 'u1', email: 'sam@band.com' };
 
@@ -179,7 +170,6 @@ describe('UsersService.me — multi-board', () => {
   const service = new UsersService(
     prisma as unknown as PrismaService,
     new ActivityService(prisma as unknown as PrismaService),
-    billingOff,
   );
 
   const auth = { userId: 'u1', email: 'drums@band.test' };
@@ -216,9 +206,7 @@ describe('UsersService.me — multi-board', () => {
         membershipId: 'm1',
         role: 'ADMIN',
         palette: 'playful',
-        isPro: false,
         isOwner: false,
-        subscriptionRequired: false,
       },
       {
         id: 'b2',
@@ -226,9 +214,7 @@ describe('UsersService.me — multi-board', () => {
         membershipId: 'm2',
         role: 'USER',
         palette: 'playful',
-        isPro: false,
         isOwner: false,
-        subscriptionRequired: false,
       },
     ]);
   });
@@ -316,7 +302,6 @@ describe('UsersService.updateProfile', () => {
   const service = new UsersService(
     prisma as unknown as PrismaService,
     new ActivityService(prisma as unknown as PrismaService),
-    billingOff,
   );
 
   it('saves the name on the sign-in account and the user row', async () => {

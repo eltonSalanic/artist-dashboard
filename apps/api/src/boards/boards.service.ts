@@ -1,54 +1,32 @@
 import {
   BadRequestException,
-  ConflictException,
   ForbiddenException,
-  HttpException,
-  HttpStatus,
   Injectable,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
 import {
   formatMoney,
+  isSupporterActive,
   resolveBoardTheme,
   withShippedWidgets,
-  type ApiErrorBody,
   type BoardSummaryDto,
   type BoardThemeDto,
   type CreateBoardDto,
   type LayoutItem,
-  type OwnershipBlock,
   type RemoveMemberDto,
   type UpdateBoardDto,
   type BoardRole,
 } from '@artist/shared';
 import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { SUMMARY_OWNER_SELECT, toBoardSummary } from './board-summary.js';
-import { BillingService } from '../billing/billing.service.js';
+import { toBoardSummary } from './board-summary.js';
 import {
   attachmentObjectPaths,
   StorageService,
 } from '../storage/storage.service.js';
 import { newBoardData } from './new-board.js';
 import { ActivityService } from '../activity/activity.service.js';
-
-/** A person can't own a band: 402 to subscribe, or 409 for the one-band limit. */
-function ownershipError(block: OwnershipBlock): HttpException {
-  if (block === 'NO_SUBSCRIPTION') {
-    const body: ApiErrorBody = {
-      statusCode: HttpStatus.PAYMENT_REQUIRED,
-      code: 'SUBSCRIPTION_REQUIRED',
-      message: 'You need a Band Wall subscription to own a band.',
-    };
-    return new HttpException(body, HttpStatus.PAYMENT_REQUIRED);
-  }
-  return new ConflictException({
-    statusCode: HttpStatus.CONFLICT,
-    code: 'BAND_LIMIT_REACHED',
-    message: 'A subscription covers one band, and that one’s already taken.',
-  } satisfies ApiErrorBody);
-}
 
 @Injectable()
 export class BoardsService {
@@ -57,7 +35,6 @@ export class BoardsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly activity: ActivityService,
-    private readonly billing: BillingService,
     private readonly storage: StorageService,
   ) {}
 
@@ -88,24 +65,19 @@ export class BoardsService {
             name: true,
             theme: true,
             ownerId: true,
-            owner: SUMMARY_OWNER_SELECT,
           },
         },
       },
     });
 
-    const enforced = this.billing.enforced;
-    return memberships.map((m) => toBoardSummary(m, userId, enforced));
+    return memberships.map((m) => toBoardSummary(m, userId));
   }
 
   /**
-   * A new band with the caller as its owner and only admin. With billing
-   * enforced that takes a subscription and no band already owned.
+   * A new band with the caller as its owner and only admin. Free, and
+   * there's no limit on how many one person owns.
    */
   async create(userId: string, dto: CreateBoardDto): Promise<BoardSummaryDto> {
-    const block = await this.billing.ownershipBlock(userId);
-    if (block) throw ownershipError(block);
-
     const board = await this.prisma.board.create({
       data: newBoardData(dto.name, userId, dto.palette),
       select: {
@@ -125,11 +97,9 @@ export class BoardsService {
           name: board.name,
           theme: board.theme,
           ownerId: userId,
-          owner: { subscription: await this.billing.subscriptionOf(userId) },
         },
       },
       userId,
-      this.billing.enforced,
     );
   }
 
@@ -142,7 +112,20 @@ export class BoardsService {
         // `id` breaks ties between people who joined at the same moment,
         // which otherwise swapped places when one of them changed role.
         memberships: {
-          include: { user: true },
+          include: {
+            user: {
+              include: {
+                supporter: { select: { supporterUntil: true } },
+                subscription: {
+                  select: {
+                    entitlement: true,
+                    status: true,
+                    currentPeriodEnd: true,
+                  },
+                },
+              },
+            },
+          },
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         },
       },
@@ -166,6 +149,11 @@ export class BoardsService {
         email: m.user.email,
         displayName: m.user.displayName,
         avatarUrl: m.user.avatarUrl,
+        // Everyone else sees a gold ring on a supporter's avatar.
+        isSupporter: isSupporterActive({
+          supporterUntil: m.user.supporter?.supporterUntil ?? null,
+          monthly: m.user.subscription,
+        }),
       })),
     };
   }
@@ -224,9 +212,8 @@ export class BoardsService {
   }
 
   /**
-   * Hands the band to another member, who has to be able to own a band. Their
-   * subscription keeps it open from here on. The new owner becomes an admin,
-   * and the old owner stays on as one.
+   * Hands the band to another member. The new owner becomes an admin, and
+   * the old owner stays on as one.
    */
   async transfer(boardId: string, userId: string, newOwnerId: string) {
     await this.requireOwned(boardId, userId);
@@ -237,20 +224,6 @@ export class BoardsService {
       where: { boardId_userId: { boardId, userId: newOwnerId } },
     });
     if (!membership) throw new NotFoundException('Member not found');
-
-    const block = await this.billing.ownershipBlock(newOwnerId);
-    if (block === 'NO_SUBSCRIPTION') {
-      throw new BadRequestException(
-        'They need their own Band Wall subscription to take over.',
-      );
-    }
-    if (block === 'ALREADY_OWNS_BAND') {
-      throw new ConflictException({
-        statusCode: HttpStatus.CONFLICT,
-        code: 'BAND_LIMIT_REACHED',
-        message: 'They already own a band.',
-      } satisfies ApiErrorBody);
-    }
 
     await this.prisma.$transaction(async (tx) => {
       await tx.board.update({
@@ -280,8 +253,8 @@ export class BoardsService {
   /**
    * Makes a member an admin, or an admin a member. Any admin can; nobody
    * changes their own role (the last admin can't lock the band out of its
-   * settings that way), and the owner stays an admin, since the band runs on
-   * their subscription.
+   * settings that way), and the owner stays an admin, since the band is
+   * theirs.
    */
   async updateMemberRole(
     boardId: string,
@@ -316,8 +289,7 @@ export class BoardsService {
    * their board-scoped data (personal layout, task assignments). The user
    * account itself is global and stays. Admins can't remove themselves — that
    * avoids orphaning the board and locking out its last admin — and nobody can
-   * remove the owner: the band runs on their subscription, so it's theirs to
-   * hand over or delete.
+   * remove the owner: the band is theirs to hand over or delete.
    */
   async removeMember(
     boardId: string,

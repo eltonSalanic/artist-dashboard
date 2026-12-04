@@ -1,30 +1,33 @@
-import { activeEntitlement } from './revenuecat-customer.js';
+import { activeEntitlement, tipPurchases } from './revenuecat-customer.js';
 
 const NOW = new Date('2026-10-30T12:00:00Z');
 
-const body = (entitlement?: object, subscription?: object) => ({
+const body = (entitlement?: object, subscription?: object, extra = {}) => ({
   subscriber: {
-    entitlements: entitlement ? { band_wall: entitlement } : {},
-    subscriptions: subscription ? { band_wall_yearly: subscription } : {},
+    entitlements: entitlement ? { supporter: entitlement } : {},
+    subscriptions: subscription
+      ? { 'bandwall.supporter.10': subscription }
+      : {},
+    ...extra,
   },
 });
 const entitlement = {
   expires_date: '2026-11-30T12:00:00Z',
-  product_identifier: 'band_wall_yearly',
+  product_identifier: 'bandwall.supporter.10',
 };
 
 describe('activeEntitlement', () => {
-  it('reads an active trial', () => {
+  it('reads active monthly support', () => {
     expect(
       activeEntitlement(
-        body(entitlement, { period_type: 'trial', store: 'app_store' }),
+        body(entitlement, { period_type: 'normal', store: 'app_store' }),
         NOW,
       ),
     ).toEqual({
-      productId: 'band_wall_yearly',
+      productId: 'bandwall.supporter.10',
       store: 'APP_STORE',
       expiresAt: new Date('2026-11-30T12:00:00Z'),
-      isTrial: true,
+      isTrial: false,
       cancelled: false,
       billingIssue: false,
     });
@@ -32,6 +35,20 @@ describe('activeEntitlement', () => {
 
   it('is null for someone RevenueCat has never sold to', () => {
     expect(activeEntitlement(body(), NOW)).toBeNull();
+  });
+
+  it('ignores the retired band_wall entitlement', () => {
+    expect(
+      activeEntitlement(
+        {
+          subscriber: {
+            entitlements: { band_wall: entitlement },
+            subscriptions: {},
+          },
+        },
+        NOW,
+      ),
+    ).toBeNull();
   });
 
   it('is null once the entitlement has run out', () => {
@@ -43,24 +60,61 @@ describe('activeEntitlement', () => {
     ).toBeNull();
   });
 
-  it('counts the billing grace period as active', () => {
+  it('reads cancellation and billing issues', () => {
     const active = activeEntitlement(
-      body(
-        {
-          ...entitlement,
-          expires_date: '2026-10-29T00:00:00Z',
-          grace_period_expires_date: '2026-11-05T00:00:00Z',
-        },
-        { billing_issues_detected_at: '2026-10-29T00:00:00Z' },
-      ),
+      body(entitlement, {
+        unsubscribe_detected_at: '2026-10-20T00:00:00Z',
+        billing_issues_detected_at: '2026-10-21T00:00:00Z',
+      }),
       NOW,
     );
-    expect(active?.billingIssue).toBe(true);
+    expect(active).toMatchObject({ cancelled: true, billingIssue: true });
+  });
+});
+
+describe('tipPurchases', () => {
+  it('lists tips oldest first, keyed by the store transaction', () => {
+    const tips = tipPurchases(
+      body(undefined, undefined, {
+        non_subscriptions: {
+          'bandwall.tip.10': [
+            {
+              id: 'rc2',
+              purchase_date: '2026-10-20T00:00:00Z',
+              store: 'app_store',
+              store_transaction_id: 't2',
+            },
+          ],
+          'bandwall.tip.3': [
+            {
+              id: 'rc1',
+              purchase_date: '2026-10-01T00:00:00Z',
+              store: 'app_store',
+            },
+          ],
+          'something.else': [
+            { id: 'x', purchase_date: '2026-10-05T00:00:00Z' },
+          ],
+        },
+      }),
+    );
+    expect(tips).toEqual([
+      {
+        productId: 'bandwall.tip.3',
+        storeTransactionId: 'rc1',
+        store: 'APP_STORE',
+        purchasedAt: new Date('2026-10-01T00:00:00Z'),
+      },
+      {
+        productId: 'bandwall.tip.10',
+        storeTransactionId: 't2',
+        store: 'APP_STORE',
+        purchasedAt: new Date('2026-10-20T00:00:00Z'),
+      },
+    ]);
   });
 
-  it('copes with a grant that has no subscription or end date', () => {
-    expect(
-      activeEntitlement(body({ ...entitlement, expires_date: null }), NOW),
-    ).toMatchObject({ expiresAt: null, store: null, isTrial: false });
+  it('is empty with no one-time purchases', () => {
+    expect(tipPurchases(body())).toEqual([]);
   });
 });

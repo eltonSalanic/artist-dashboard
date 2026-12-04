@@ -48,8 +48,13 @@ model User {
   financeEntriesHandled  FinanceEntry[]           @relation("FinanceEntryHandledBy")
   financeEntriesPaidBack FinanceEntry[]           @relation("FinanceEntryPaidBackBy")
   subscription           UserSubscription?
+  supporter              Supporter?
+  supportTips            SupportTip[]
   ownedBoards            Board[]                  @relation("BoardOwner")
   links                  ItemLink[]
+  /// When the "Just kidding" welcome (Band Wall is free, pay what you want)
+  /// was shown. Null until then, so it shows once per person.
+  supportIntroSeenAt     DateTime?
 }
 
 model Board {
@@ -856,11 +861,14 @@ enum SubscriptionStore {
   PROMOTIONAL
 }
 
+/// A person's monthly support (the `supporter` entitlement, `SUPPORT` in
+/// packages/shared). Rows from the retired Band Wall subscription keep
+/// entitlement `band_wall` and no longer count for anything.
 model UserSubscription {
   id                  String             @id @default(uuid()) @db.Uuid
   userId              String             @unique @db.Uuid
-  /// RevenueCat entitlement identifier (`BAND_WALL_PLAN.entitlement` in packages/shared).
-  entitlement         String             @default("band_wall")
+  /// RevenueCat entitlement identifier: `supporter`, or the retired `band_wall`.
+  entitlement         String             @default("supporter")
   status              SubscriptionStatus
   store               SubscriptionStore
   productId           String
@@ -887,4 +895,41 @@ model BillingWebhookEvent {
   type       String
   userId     String?  @db.Uuid
   receivedAt DateTime @default(now())
+}
+
+/// Pay what you want (docs/billing.md). One row per person who has supported
+/// or saved their Thanks list details. Monthly support lives in
+/// UserSubscription; this keeps the time one-time tips bought and the
+/// Thanks list opt-in.
+model Supporter {
+  userId           String    @id @db.Uuid
+  /// A tip makes you a supporter for 30 days, stacking onto time left.
+  supporterUntil   DateTime?
+  showOnThanks     Boolean   @default(false)
+  /// The name on the Thanks list; null uses the display name.
+  thanksName       String?
+  /// A band, studio or label shown after the name.
+  projectName      String?
+  firstSupportedAt DateTime?
+  lastSupportedAt  DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([showOnThanks])
+}
+
+/// One one-time tip. The store transaction id is unique, so the webhook and
+/// the app's confirm call can both see a tip and it still counts once.
+model SupportTip {
+  id                 String            @id @default(uuid()) @db.Uuid
+  userId             String            @db.Uuid
+  productId          String
+  storeTransactionId String            @unique
+  store              SubscriptionStore
+  purchasedAt        DateTime
+  createdAt          DateTime          @default(now())
+  user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

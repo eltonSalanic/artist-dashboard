@@ -1,26 +1,12 @@
 import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { UserBoardsGuard } from './user-boards.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { BillingService } from '../billing/billing.service.js';
 import type { AuthedRequest } from './authed-request.js';
 
 describe('UserBoardsGuard', () => {
   const findMany = vi.fn();
-  const subscriptions = vi.fn();
-  const prisma = {
-    membership: { findMany },
-    board: { findMany: subscriptions },
-  };
-  let enforced = 'false';
-  const billing = new BillingService(
-    prisma as unknown as PrismaService,
-    { get: () => enforced } as unknown as ConfigService,
-  );
-  const guard = new UserBoardsGuard(
-    prisma as unknown as PrismaService,
-    billing,
-  );
+  const prisma = { membership: { findMany } };
+  const guard = new UserBoardsGuard(prisma as unknown as PrismaService);
 
   const contextFor = (request: Partial<AuthedRequest>): ExecutionContext =>
     ({
@@ -29,7 +15,6 @@ describe('UserBoardsGuard', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    enforced = 'false';
   });
 
   it('attaches every board the caller belongs to', async () => {
@@ -80,32 +65,5 @@ describe('UserBoardsGuard', () => {
       UnauthorizedException,
     );
     expect(findMany).not.toHaveBeenCalled();
-  });
-
-  it('drops boards without a subscription when billing is enforced', async () => {
-    enforced = 'true';
-    findMany.mockResolvedValue([{ boardId: 'b1' }, { boardId: 'b2' }]);
-    subscriptions.mockResolvedValue([
-      { id: 'b1', owner: { subscription: null } },
-      {
-        id: 'b2',
-        owner: { subscription: { status: 'ACTIVE', currentPeriodEnd: null } },
-      },
-    ]);
-    const request: Partial<AuthedRequest> = { user: { userId: 'u1' } as never };
-
-    await guard.canActivate(contextFor(request));
-
-    expect(request.userBoardIds).toEqual(['b2']);
-  });
-
-  it('keeps every board when billing is not enforced', async () => {
-    findMany.mockResolvedValue([{ boardId: 'b1' }]);
-    const request: Partial<AuthedRequest> = { user: { userId: 'u1' } as never };
-
-    await guard.canActivate(contextFor(request));
-
-    expect(request.userBoardIds).toEqual(['b1']);
-    expect(subscriptions).not.toHaveBeenCalled();
   });
 });
