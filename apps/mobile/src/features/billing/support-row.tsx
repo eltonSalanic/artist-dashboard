@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import Animated, {
@@ -17,6 +17,47 @@ import { radius, spacing, usePosterCanvas } from '@/theme';
 import { SUPPORTER_GOLD, useCrowned } from './supporters';
 
 const openSupport = () => router.push('/support');
+
+/*
+ * The "Just kidding" welcome asks the You tab to show where support lives.
+ * It is a tiny in-memory request rather than a route param: the You tab is
+ * usually mounted already, and a param on a mounted tab is easy to lose.
+ */
+let requested = 0;
+let handled = 0;
+const listeners = new Set<() => void>();
+
+/** Ask the You tab to scroll to the Support row, pulse it and open the sheet. */
+export function requestSupportPulse() {
+  requested += 1;
+  listeners.forEach((l) => l());
+}
+
+/**
+ * For the You tab: calls `onRequest` once per request, after a short beat for
+ * the tab switch and layout to settle.
+ */
+export function useSupportPulseRequest(onRequest: () => void) {
+  const request = useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => requested,
+  );
+  useEffect(() => {
+    if (request <= handled) return;
+    // Marked handled inside the timer, so an effect re-run (Strict Mode)
+    // can't cancel the timer and swallow the request.
+    const timer = setTimeout(() => {
+      handled = request;
+      onRequest();
+    }, 300);
+    return () => clearTimeout(timer);
+    // onRequest is read when the timer fires; only a new request re-runs this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request]);
+}
 
 /**
  * "Support Band Wall", in the You tab's Help section: opens the Support sheet.

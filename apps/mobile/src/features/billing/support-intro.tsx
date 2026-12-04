@@ -11,6 +11,7 @@ import Animated, {
 import { useMarkSupportIntroSeen, useMe, useMySupport } from '@artist/api-client';
 import { Button } from '@/components/button';
 import { MyMascot } from '@/components/mascot';
+import { requestSupportPulse } from './support-row';
 import { PosterText } from '@/components/poster-text';
 import { face, posterRadius, spacing, usePosterCanvas, useShadows } from '@/theme';
 
@@ -58,7 +59,8 @@ export function SupportIntroHost() {
       onClose={() => setOpen(false)}
       onSupport={() => {
         setOpen(false);
-        router.navigate('/(you)/you?support=1');
+        requestSupportPulse();
+        router.navigate('/(you)/you');
       }}
     />
   );

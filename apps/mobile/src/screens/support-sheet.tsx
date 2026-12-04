@@ -324,7 +324,7 @@ function ThankYou() {
   const support = useMySupport();
   const save = useUpdateSupport();
   const saved = support.data;
-  const [show, setShow] = useState(saved?.showOnThanks ?? true);
+  const [show, setShow] = useState(saved?.showOnThanks ?? false);
   const [name, setName] = useState(saved?.thanksName ?? me.data?.user.displayName ?? '');
   const [project, setProject] = useState(saved?.projectName ?? '');
 

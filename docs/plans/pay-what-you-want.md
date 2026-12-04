@@ -44,7 +44,7 @@ amount, with a little thanks in return. The rules and setup are in
 ## Verification
 
 - [x] Shared, API, api-client, web and phone unit tests and typechecks pass
-- [x] Simulator: the welcome's two beats, the Support sheet (one time, monthly, $67, $69), the thank-you
+- [x] Simulator: the welcome's two beats, the You row pulse, the Support sheet (one time, monthly, $67, $69), the thank-you ([screenshots](../screenshots/pay-what-you-want/))
 - [ ] A sandbox tip makes you a supporter: crown on, gold ring for bandmates, Thanks list entry once opted in
 - [ ] Monthly support through the store, then Manage monthly support (Customer Center)
 - [ ] Restore purchases on a fresh install
@@ -53,3 +53,8 @@ amount, with a little thanks in return. The rules and setup are in
 
 - 2026-12-03: tip time extends from the purchase date, not "now", so a replayed
   event or late restore doesn't add a fresh month.
+- 2026-12-03: the welcome's "Support Band Wall" hands the You tab an
+  in-memory request (`requestSupportPulse`) instead of a `?support=1` param:
+  the tab is usually mounted already, and clearing the param cancelled the
+  scroll-and-pulse before it ran (found on the simulator).
+- 2026-12-03: the Thanks list switch starts off; you opt in.

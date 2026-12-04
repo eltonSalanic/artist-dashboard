@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { toUserMessage, useMe } from '@artist/api-client';
 import { ROLE_LABELS } from '@artist/shared';
 import { Button } from '@/components/button';
@@ -9,7 +9,7 @@ import { PosterText } from '@/components/poster-text';
 import { Section } from '@/components/section';
 import { Skeleton } from '@/components/skeleton';
 import { useSelectedBoard } from '@/features/board/selected-board';
-import { SupportRow } from '@/features/billing/support-row';
+import { SupportRow, useSupportPulseRequest } from '@/features/billing/support-row';
 import { MascotSetting } from '@/features/mascot/mascot-setting';
 import { PushSetting } from '@/features/push/push-prompt';
 import { forgetThisDevice } from '@/features/push/push';
@@ -48,22 +48,15 @@ export function YouScreen() {
   const me = useMe(true);
   const { board, boards } = useSelectedBoard();
   const [signingOut, setSigningOut] = useState(false);
-  // `?support=1` from the "Just kidding" welcome: scroll down to Help, pulse
-  // the Support row, and the row opens the sheet.
-  const { support } = useLocalSearchParams<{ support?: string }>();
+  // From the "Just kidding" welcome: scroll down to Help and pulse the
+  // Support row; the row then opens the sheet.
   const scroll = useRef<ScrollView>(null);
   const helpY = useRef(0);
   const [pulse, setPulse] = useState(0);
-  useEffect(() => {
-    if (support !== '1') return;
-    router.setParams({ support: undefined });
-    // A beat for the tab switch and the layout to settle.
-    const timer = setTimeout(() => {
-      scroll.current?.scrollTo({ y: Math.max(0, helpY.current - spacing.xl), animated: true });
-      setPulse((n) => n + 1);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [support]);
+  useSupportPulseRequest(() => {
+    scroll.current?.scrollTo({ y: Math.max(0, helpY.current - spacing.xl), animated: true });
+    setPulse((n) => n + 1);
+  });
   // The avatar wears the band you are looking at, so it changes with it.
   const accent = board ? boardAccent(board.palette, scheme) : null;
 
