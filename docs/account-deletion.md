@@ -33,7 +33,7 @@ make accounts. On the phone it's **You → Delete account**, under Sign out.
 | Invites you sent | Kept, also under Former member, so a pending one still works. |
 | Invites waiting for your email | Deleted, so signing up again with the same address doesn't pull you back into those bands. |
 | Finance entries you created, handled or paid back; activity lines you were the actor of | Kept with no name on them (the columns were already `SET NULL`). |
-| Memberships, layouts, notification settings and history, push devices, @-mention alerts, your support records (monthly support, tips, Thanks list entry) | Deleted with the user row (cascade). |
+| Memberships, layouts, notification settings and history, push devices, @-mention alerts, your support records (monthly support and the months paid, tips, Thanks list entry) | Deleted with the user row (cascade). |
 | The sign-in account, its sessions and linked Apple / Google accounts | Deleted. Every session ends at once. |
 
 It runs in one transaction. Stored files of the deleted bands are removed

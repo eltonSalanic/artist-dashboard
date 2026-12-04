@@ -12,7 +12,7 @@ Elton made these on 2026-12-03. Change them here and in `SUPPORT` ([packages/sha
 - **Pay what you want, two ways:**
   - **One time:** $3, $10, $20, $67, $69 or $100 (consumables).
   - **Monthly:** $5, $10, $20 or $50 a month (auto-renewing).
-- **Supporters get thanks, not features:** a crown on their own mascot, a gold ring on their face for everyone else, and (if they want) their name on the Thanks list on everyone's home page. Nothing in the app is unlocked by paying.
+- **Supporters get thanks, not features:** a gold ring on their avatar wherever avatars show (their own included), a small gold heart badge too for monthly supporters, and (if they want) their name on the Thanks list on everyone's home page. The crowned mascot appears only on the Support sheet and its thank-you. Nothing in the app is unlocked by paying.
 - **One welcome, once:** the "Just kidding" modal shows each person once, ever, tracked on the server.
 
 ## Products
@@ -31,11 +31,11 @@ All in the RevenueCat offering **`support`**, which the phone reads by its ident
 
 ## Who counts as a supporter
 
-`Supporter` (one row per person) and `SupportTip` (one row per tip) hold it; monthly support reuses `UserSubscription` with entitlement `supporter`.
+`Supporter` (one row per person) and `SupportTip` (one row per tip) hold it; monthly support reuses `UserSubscription` with entitlement `supporter`, and `MonthlySupportCharge` keeps one row per month paid (the first month and each renewal) for the history.
 
 - **A tip** makes you a supporter for **30 days**, and tips stack: `supporterUntil = max(supporterUntil, purchasedAt) + 30 days` (`extendSupporterUntil`). It counts from when the tip was bought, not when the API heard about it, so a late restore or a replayed event doesn't hand out a fresh month.
 - **Monthly support** counts while its `UserSubscription` row is active (`isMonthlySupporter`, the same rule the old subscription used: active, grace, or cancelled until the period ends).
-- `isSupporterActive` is either of those. It's what the crown, the gold ring and `isSupporter` on each `BoardMemberDto` use.
+- `isSupporterActive` is either of those. `supporterKindOf` says which: `'monthly'` while monthly support is active (even with tip time left too), else `'tip'` with tip time left, else `null`. `MySupportDto` and each `BoardMemberDto` carry it as `supporterKind` (beside `isSupporter`); the ring and the heart badge read it.
 - A legacy `band_wall` subscription row is **ignored** everywhere: it doesn't make anyone a supporter.
 - `firstSupportedAt` and `lastSupportedAt` are stamped on every paid event (tip, initial purchase, renewal).
 
@@ -43,8 +43,9 @@ All in the RevenueCat offering **`support`**, which the phone reads by its ident
 
 | Route | What it does |
 |---|---|
-| `GET /me/support` | `MySupportDto`: `isSupporter`, `supporterUntil`, `monthly` (status, renews, period end), the Thanks fields, the supported dates, `introSeen` |
-| `POST /me/support/sync` | Asks RevenueCat's REST API (`GET /v1/subscribers/:id`) and applies what it finds: each tip in `non_subscriptions` (deduped by store transaction id) and active monthly support. Needs `REVENUECAT_SECRET_API_KEY`; the phone calls it after a purchase and a restore, so support shows without waiting for the webhook |
+| `GET /me/support` | `MySupportDto`: `isSupporter`, `supporterKind`, `supporterUntil`, `monthly` (status, renews, period end), the Thanks fields, the supported dates, `introSeen` |
+| `GET /me/support/history` | "Your support": `SupportHistoryItemDto[]` `{ kind: 'oneTime' \| 'monthly', amount, productId, at }`, every tip and every month of monthly support you've paid, newest first, at most 100. `amount` is the dollar tier read from the product id (`supportAmountOf`), not the exact local charge. Only ever your own |
+| `POST /me/support/sync` | Asks RevenueCat's REST API (`GET /v1/subscribers/:id`) and applies what it finds: each tip in `non_subscriptions` (deduped by store transaction id), active monthly support, and that subscription's latest charge for the history when RevenueCat names its `store_transaction_id`. Needs `REVENUECAT_SECRET_API_KEY`; the phone calls it after a purchase and a restore, so support shows without waiting for the webhook |
 | `PATCH /me/support` | `{ showOnThanks?, thanksName?, projectName? }` (Zod `updateSupportSchema`: name 1–60, project up to 80, `null` clears) |
 | `POST /me/support/intro-seen` | Stamps `User.supportIntroSeenAt` (only if unset) |
 | `GET /supporters/thanks` | The Thanks list: everyone who opted in and has supported, `{ name, project, monthly }`, A to Z. `name` is `thanksName`, else their display name |
@@ -56,14 +57,14 @@ None of these is behind a band role. `SubscriptionGuard`, `@SkipSubscription`, `
 `POST /billing/revenuecat/webhook`, public (RevenueCat can't sign in).
 
 - **Auth:** RevenueCat sends the Authorization value set on the webhook in its dashboard. The API compares it in constant time with `REVENUECAT_WEBHOOK_AUTH`. Wrong or missing → `401`; the variable unset → every request refused (`400`).
-- **Idempotency:** each processed event id is stored in `BillingWebhookEvent`, in the same transaction as the change; a repeat answers `200 { outcome: "duplicate" }`. A tip is also unique by `SupportTip.storeTransactionId`, so the webhook and the sync path can both see the same tip and it counts once.
+- **Idempotency:** each processed event id is stored in `BillingWebhookEvent`, in the same transaction as the change; a repeat answers `200 { outcome: "duplicate" }`. A tip is also unique by `SupportTip.storeTransactionId`, and a month paid by `MonthlySupportCharge.storeTransactionId`, so the webhook and the sync path can both see the same payment and it's kept once.
 - **Finding the person:** the first of `app_user_id`, `original_app_user_id` and `aliases` that is an existing user's id; none → recorded as `unknown_user`, answered `200`.
 - **Mapping:**
 
 | RevenueCat event | Effect |
 |---|---|
 | `NON_RENEWING_PURCHASE` of a `bandwall.tip.*` product | A `SupportTip` row; `supporterUntil` extended 30 days from `purchased_at_ms`; supported dates stamped |
-| `INITIAL_PURCHASE`, `RENEWAL`, `UNCANCELLATION`, `PRODUCT_CHANGE` (monthly support) | `UserSubscription` `ACTIVE`, entitlement `supporter`; paid ones stamp the dates |
+| `INITIAL_PURCHASE`, `RENEWAL`, `UNCANCELLATION`, `PRODUCT_CHANGE` (monthly support) | `UserSubscription` `ACTIVE`, entitlement `supporter`; paid ones stamp the dates. `INITIAL_PURCHASE` and `RENEWAL` (not a free trial) also add a `MonthlySupportCharge` row, keyed on `transaction_id` |
 | `BILLING_ISSUE` | `GRACE` (still counts) |
 | `CANCELLATION` | `CANCELLED`, counts until the period ends |
 | `EXPIRATION` | `EXPIRED` |
@@ -72,16 +73,16 @@ None of these is behind a band role. `SubscriptionGuard`, `@SkipSubscription`, `
 
 An event counts as monthly support when its `entitlement_ids` include `supporter`, or, with no list, its product is a `bandwall.supporter.*` product.
 
-**Not handled yet:** out-of-order delivery (an older event arriving after a newer one overwrites it) and refunds of tips (a refunded tip still counts for its 30 days).
+**Not handled yet:** out-of-order delivery (an older event arriving after a newer one overwrites it) and refunds (a refunded tip still counts for its 30 days, and a refunded tip or month stays in the history). Monthly charges from before `MonthlySupportCharge` existed (2026-12-04) aren't in the history; nothing had shipped by then.
 
 ## The phone
 
-- **Support sheet** (`/support`, a form sheet over any tab, [support-sheet.tsx](../apps/mobile/src/screens/support-sheet.tsx)): your mascot wearing the crown, one line of thanks, a One time | Monthly toggle, and a slider per mode that snaps to the amounts with a light haptic per stop. The price above it follows the thumb. Landing on **$67** brings in two hands doing the 6-7 bounce; **$69** pops a small "nice". Both fade, and Reduce Motion makes them appear and fade without moving. The button reads "Support with $10" or "Support with $10/month". Under it: Restore purchases, Manage monthly support (while it's active; RevenueCat's Customer Center), Terms and Privacy, and for monthly, Apple's auto-renewal terms.
-- **Thank-you:** after a purchase the sheet turns into "Thank you!" with the crowned mascot, a "Show my name on the Thanks list?" switch, your name (defaults to your display name) and an optional band / project name. Done saves them.
+- **Support sheet** (`/support`, a form sheet over any tab, [support-sheet.tsx](../apps/mobile/src/screens/support-sheet.tsx), in a scroll view so a long history fits): your mascot wearing the crown, one line of thanks, a One time | Monthly toggle, and a slider per mode that snaps to the amounts with a light haptic per stop. The price above it follows the thumb. Landing on **$67** brings in two hands doing the 6-7 bounce; **$69** pops a small "nice". Both fade, and Reduce Motion makes them appear and fade without moving. The button reads "Support with $10" or "Support with $10/month". Under it: Restore purchases, Manage monthly support (while it's active; RevenueCat's Customer Center), Terms and Privacy, and for monthly, Apple's auto-renewal terms. At the bottom, once you've paid anything, **Your support** ([support-history.tsx](../apps/mobile/src/features/billing/support-history.tsx)): one row per payment, newest first, each "One time" or "Monthly" with its date and amount ("$20", "$5/mo"); five rows, then "Show all".
+- **Thank-you:** after a purchase the sheet turns into "Thank you!" with the crowned mascot, a "Show my name on the Thanks list?" switch, your name (defaults to your display name) and an optional band / project name. Done saves them. When the keyboard comes up, the sheet's scroll view grows its inset by what the keyboard covers and scrolls to the end, so both fields and Done stay above it.
 - **"Just kidding"** ([support-intro.tsx](../apps/mobile/src/features/billing/support-intro.tsx)): once per person, when the server says you haven't seen it and you're in a band — right after starting your first band (once you're past the onboarding screens), or on the next launch for people already in one. Beat one is the sad mascot and "You need a subscription to use this app…"; about two seconds later the happy mascot and "Just kidding!" take over, with the NOTAFLAF note. "No, thanks" closes it; "Support Band Wall" goes to the You tab, scrolls to Help, pulses the "Support Band Wall" row gold, and opens the sheet. It's marked seen as soon as it shows.
 - **You tab:** "Support Band Wall" is the first row under Help.
-- **Crown:** only you see it, on your own mascot, while you're a supporter. It's a separate Lottie prop (`assets/mascots/src/props/crown.svg`, built by `scripts/svg-to-lottie.mjs`) placed per pose (`CROWN_SPOTS` in [mascot.tsx](../apps/mobile/src/components/mascot.tsx)).
-- **Gold ring:** everyone else sees it on a supporter's face: the finance faces, the owed list and the members list in band Settings. Not on your own face; your crown says it.
+- **Crown:** only on the Support sheet and its thank-you (Elton's call, 2026-12-04): `MyMascot` wears it only when a screen passes `crown`, never because you're a supporter. It's a separate Lottie prop (`assets/mascots/src/props/crown.svg`, built by `scripts/svg-to-lottie.mjs`) placed per pose (`CROWN_SPOTS` in [mascot.tsx](../apps/mobile/src/components/mascot.tsx)).
+- **Gold ring and heart:** every supporter (tip time left, or monthly active) gets a gold ring on their avatar; a monthly supporter also gets a small gold heart badge at its bottom right, the heart from the Thanks list (`SupporterHeart` in [supporters.tsx](../apps/mobile/src/features/billing/supporters.tsx)). They show wherever a person's avatar does: the finance faces, the owed list, the members list in band Settings, and your own big initial on the You tab. You see yours too. The web app shows neither yet.
 - **Thanks list:** at the foot of the home page, under the cards, once anyone is on it. "Name · Project", A to Z, a small gold heart for monthly supporters.
 - **Dev-only previews** for screenshots: `/support?preview=thanks`, `/support?mode=monthly`, `/support?amount=67`.
 
