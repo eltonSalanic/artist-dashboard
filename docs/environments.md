@@ -117,7 +117,6 @@ staging or production deploy has to set each one:
 |---|---|
 | Error reporting on or off | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_SENTRY_DSN`: unset means off ([error-handling.md](error-handling.md)) |
 | Where files are stored | `STORAGE_PROVIDER` (`supabase` or `r2`) ([storage.md](storage.md)) |
-| Whether subscriptions are enforced | `BILLING_ENFORCED` ([billing.md](billing.md)) |
 | RevenueCat's real store or Test Store | The key itself: a `test_` key uses the Test Store |
 | Verifying Resend's webhooks | `RESEND_WEBHOOK_SECRET` ([notifications.md](notifications.md)) |
 

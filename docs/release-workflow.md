@@ -131,21 +131,17 @@ Nothing to install: share the prod URL.
 4. **Prod.** Deploy the API and web to prod and run `prisma migrate deploy`
    against the prod database. Deploy the API **before** the app update, so
    the app never calls an endpoint that isn't there yet.
-   - **The first time billing goes out**, follow [billing.md → Deploying it](billing.md#deploying-it),
-     the way staging did on 2026-11-16:
+   - **The first time pay what you want goes out**, follow [billing.md → Deploying it](billing.md#deploying-it):
      1. In App Store Connect, the Paid Apps agreement must be **Active** (bank
-        account and tax form in), or StoreKit returns no products.
-     2. In RevenueCat: the store products in the `default` offering, and a
-        webhook for that API's host.
+        account and tax form in), and the tip and monthly products ready, or
+        StoreKit returns no products.
+     2. In RevenueCat: the products in the `support` offering, and a webhook
+        for that API's host.
      3. On the API host: `REVENUECAT_WEBHOOK_AUTH` (the same value goes in the
         webhook's Authorization field in RevenueCat) and
         `REVENUECAT_SECRET_API_KEY` (a V1 secret key). Add secrets in the
-        dashboards, not in chat.
-     4. Grant existing band owners with `billing:grant --all` **before**
-        `BILLING_ENFORCED=true` takes effect, or every band locks. On Railway
-        this can run from the pre-deploy command for one deploy; set it back
-        afterwards (billing.md has the steps).
-     5. The phone keys in that EAS environment, then a new build.
+        dashboards, not in chat. Remove `BILLING_ENFORCED`; nothing reads it.
+     4. The phone keys in that EAS environment, then a new build.
    - **The first time file storage moves to R2**, follow [storage.md → Setting up R2](storage.md#setting-up-r2)
      on staging first, then prod:
      - Each bucket needs a **CORS policy** listing that environment's web
@@ -204,7 +200,7 @@ Checked against the repo and the hosted services on 2026-11-16.
 - **The staging API is live** at `https://staging-api.bandwall.app` (a CNAME to
   Railway). Railway project "bandwall" has one service, "API Staging".
   Its Railway environment is named "production" but it is staging:
-  `APP_ENV=staging`, `NODE_ENV=production`, `BILLING_ENFORCED=true`, with the
+  `APP_ENV=staging`, `NODE_ENV=production`, `BILLING_ENFORCED=true` (left over from the subscription; ignored since pay what you want), with the
   RevenueCat webhook value and secret key set
   ([billing.md → Staging today](billing.md#staging-today)). `API_URL` must match the custom
   domain, because Better Auth builds its links from it.
@@ -215,8 +211,7 @@ Checked against the repo and the hosted services on 2026-11-16.
     dashboard). Auto-deploy from GitHub is off. A variable added in the
     dashboard is staged until you press **Deploy** on the banner.
   - The Railway connector shows variable names but not values, and can't run
-    one-off commands. For a script against the staging database
-    (`billing:grant`), use `railway login` then `railway run` on the Mac, or
+    one-off commands. For a script against the staging database, use `railway login` then `railway run` on the Mac, or
     the pre-deploy route in billing.md.
 - **Domains.** Planned: `api.bandwall.app` and `bandwall.app` for prod,
   `staging-api.bandwall.app` and `staging.bandwall.app` for staging. Each

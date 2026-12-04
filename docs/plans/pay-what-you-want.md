@@ -1,0 +1,55 @@
+# Pay what you want
+
+> **State:** Testing
+> **Updated:** 2026-12-03
+> **Task ID prefix:** `PWYW`
+> **Source:** Brief from the Band Wall project conversation, 2026-12-03
+
+## Goal
+
+Make Band Wall free for every band, in the NOTAFLAF spirit of DIY shows, and let
+people who find it useful pay what they want: a one-time tip or a monthly
+amount, with a little thanks in return. The rules and setup are in
+[billing.md](../billing.md).
+
+## Scope and decisions
+
+- In scope: removing the paywall, gate and one-band limit (API, web, phone);
+  the `support` offering's tips and monthly products; the Support sheet and its
+  thank-you; the "Just kidding" welcome; the You tab row; supporters (crown,
+  gold ring, Thanks list); webhook and sync for tips and monthly support.
+- Out of scope: supporting from the web (no checkout there now); Android
+  products; the App Store Connect and RevenueCat dashboard setup (done
+  separately).
+- Decisions:
+  - A tip counts for 30 days from when it was bought, stacking; monthly support
+    counts while active.
+  - The owner stays (delete, hand-over); owning costs nothing.
+  - The welcome shows once per person, tracked on the server
+    (`User.supportIntroSeenAt`).
+  - Legacy `band_wall` subscription rows are ignored.
+
+## Tasks
+
+| ID | Task | State | Trello card |
+|---|---|---|---|
+| PWYW-001 | Shared: support products, supporter rules, DTOs; retire `BAND_WALL_PLAN` | Testing | — |
+| PWYW-002 | API: drop the gate; `Supporter`/`SupportTip`, webhook, sync, support endpoints | Testing | — |
+| PWYW-003 | Web: remove the paywall, plans and RevenueCat checkout | Testing | — |
+| PWYW-004 | Phone: remove the paywall; Support sheet, welcome, You row | Testing | — |
+| PWYW-005 | Phone: crown, gold ring, Thanks list | Testing | — |
+| PWYW-006 | App Store products and RevenueCat `support` offering | Planned (Elton) | — |
+| PWYW-007 | A real sandbox tip and monthly purchase on the `preview` build | Planned | — |
+
+## Verification
+
+- [x] Shared, API, api-client, web and phone unit tests and typechecks pass
+- [x] Simulator: the welcome's two beats, the Support sheet (one time, monthly, $67, $69), the thank-you
+- [ ] A sandbox tip makes you a supporter: crown on, gold ring for bandmates, Thanks list entry once opted in
+- [ ] Monthly support through the store, then Manage monthly support (Customer Center)
+- [ ] Restore purchases on a fresh install
+
+## Notes and decisions
+
+- 2026-12-03: tip time extends from the purchase date, not "now", so a replayed
+  event or late restore doesn't add a fresh month.

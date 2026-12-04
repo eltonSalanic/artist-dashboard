@@ -11,7 +11,7 @@ import { concentric, posterInput, posterSlot, radius, spacing, useScheme } from 
 
 /**
  * "You're live": the moment a new band opens, painted in its own colour. Says
- * when the free month ends, and puts inviting bandmates one field away,
+ * Band Wall is free for everyone, and puts inviting bandmates one field away,
  * since a band wall with one person on it isn't much of a wall yet.
  */
 export function BandLiveScreen({ boardId }: { boardId: string }) {

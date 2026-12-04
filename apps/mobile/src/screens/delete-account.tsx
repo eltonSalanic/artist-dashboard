@@ -127,7 +127,7 @@ export function DeleteAccountScreen() {
       )}
 
       {store && (
-        <Section title="YOUR SUBSCRIPTION">
+        <Section title="YOUR MONTHLY SUPPORT">
           <PosterText variant="body" color={canvas.soft}>
             {`It renews through ${store.inSentence}, and deleting your account doesn’t stop it. Cancel it in ${store.inSentence} first.`}
           </PosterText>
@@ -158,8 +158,8 @@ export function DeleteAccountScreen() {
         />
         {!store && (
           <PosterText variant="cardMeta" color={tokens.mutedForeground}>
-            Paid through the App Store or Google Play? Deleting your account doesn’t cancel
-            that. Cancel it in the store’s subscription settings.
+            Support Band Wall monthly through the App Store or Google Play? Deleting your
+            account doesn’t cancel that. Cancel it in the store’s subscription settings.
           </PosterText>
         )}
       </View>
