@@ -32,10 +32,9 @@ describe('package barrel', () => {
       'useNotificationPreferences', 'useSaveNotificationPreference',
       // The phone's own arrangement (P12b).
       'useMobileLayout', 'useSaveMobileLayout', 'useResetMobileLayout',
-      // Subscriptions.
-      'useBoardSubscription', 'useMySubscription', 'useRefreshSubscription',
+      // Pay what you want, and the band's owner.
+      'useMySupport', 'useConfirmSupport', 'useUpdateSupport', 'useMarkSupportIntroSeen', 'useThanksList',
       'useDeleteBoard', 'useTransferBoard',
-      'isSubscriptionRequired',
       // Titled notes, on items and the band's own (the Notes widget), and a new show's first note.
       'useNotes', 'useBandNotes', 'useAddNote',
     ];

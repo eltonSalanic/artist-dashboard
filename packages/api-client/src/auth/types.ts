@@ -52,6 +52,8 @@ export interface BoardMemberDto {
   email: string;
   displayName: string;
   avatarUrl: string | null;
+  /** Supports Band Wall right now: everyone else sees a gold ring on them. */
+  isSupporter: boolean;
 }
 
 export interface BoardDetailDto {
@@ -61,7 +63,7 @@ export interface BoardDetailDto {
   theme: BoardTheme;
   /** ISO 4217 code the band keeps its books in. */
   currency: string;
-  /** Whose subscription keeps the band open. Null once that account is gone. */
+  /** The band's owner. Null once that account is gone. */
   ownerId: string | null;
   statuses: TaskStatusDto[];
   showStatuses: ShowStatusDto[];

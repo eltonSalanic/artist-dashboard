@@ -37,11 +37,7 @@ export function useCreateBoard() {
         method: "POST",
         body: typeof band === "string" ? { name: band } : band,
       }),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["me"] }),
-        queryClient.invalidateQueries({ queryKey: ["my-subscription"] }),
-      ]),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["me"] }),
     onError: (error) =>
       notify.error(toUserMessage(error, "Couldn't create the band")),
   });
