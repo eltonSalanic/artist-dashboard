@@ -52,7 +52,7 @@ export const HELP_ABILITY_ACTIONS: readonly Action[] = ABILITIES.map((a) => a.ac
 
 /** What only the band's owner can do. The owner isn't a role, so not from `can()`. */
 export const OWNER_ABILITIES: readonly string[] = [
-  'Pays for Band Wall. Their subscription covers everyone in the band',
+  'Started the band, or was handed it',
   'Can hand the band to someone else, or delete it',
   'Can’t be removed, and is always an admin',
 ];
@@ -76,7 +76,7 @@ export function roleIntro(role: BoardRole, isOwner: boolean): RoleIntro {
   if (isOwner) {
     return {
       title: 'You own this band',
-      body: 'You’re an admin, and your subscription keeps the band open for everyone. Only you can hand it over or delete it.',
+      body: 'You’re an admin, and the band is yours. Only you can hand it over or delete it.',
     };
   }
   if (role === 'ADMIN') {
@@ -160,10 +160,6 @@ export const HELP_TOPICS: Record<HelpTopicId, HelpTopic> = {
       {
         heading: 'Changing roles',
         body: 'An admin can make someone an admin or a member at any time, in Settings under Members. A band can have as many admins as it likes.',
-      },
-      {
-        heading: 'If the subscription lapses',
-        body: 'The band locks for everyone until the owner subscribes again. Nothing is deleted.',
       },
     ],
   },
@@ -262,7 +258,7 @@ export const HELP_TOPICS: Record<HelpTopicId, HelpTopic> = {
         body: 'Tap the band’s name at the top of the wall to switch bands. Your role is per band: you can be an admin in one and a member in another.',
       },
       {
-        body: 'The Calendar and Inbox tabs show every band at once, each in its own colour. Joining a band is free; starting your own takes a subscription.',
+        body: 'The Calendar and Inbox tabs show every band at once, each in its own colour. Band Wall is free: join or start as many bands as you like.',
       },
     ],
   },

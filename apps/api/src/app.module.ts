@@ -33,7 +33,6 @@ import { NotesModule } from './notes/notes.module.js';
 import { LinksModule } from './links/links.module.js';
 import { FinancesModule } from './finances/finances.module.js';
 import { BillingModule } from './billing/billing.module.js';
-import { SubscriptionGuard } from './billing/subscription.guard.js';
 
 @Module({
   imports: [
@@ -49,7 +48,6 @@ import { SubscriptionGuard } from './billing/subscription.guard.js';
     ActivityModule,
     // Global for the same reason — domain services queue mail inline.
     NotificationsModule,
-    // Global: every board route's subscription check reads it.
     BillingModule,
     AuthModule,
     UsersModule,
@@ -75,12 +73,9 @@ import { SubscriptionGuard } from './billing/subscription.guard.js';
   controllers: [HealthController],
   providers: [
     // Order matters: authentication must populate request.user before the
-    // board-role guard reads it, and membership is checked before the
-    // subscription, so a stranger gets a 404 rather than learning the board
-    // is unpaid.
+    // board-role guard reads it.
     { provide: APP_GUARD, useClass: SessionAuthGuard },
     { provide: APP_GUARD, useClass: BoardRolesGuard },
-    { provide: APP_GUARD, useClass: SubscriptionGuard },
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
   ],
 })

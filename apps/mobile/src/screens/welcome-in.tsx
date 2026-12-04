@@ -1,7 +1,6 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useBoardSubscription } from '@artist/api-client';
 import { roleIntro } from '@artist/shared';
 import { MASCOT_WIDTH, MyMascot, PhraseLettering } from '@/components/mascot';
 import { PosterText } from '@/components/poster-text';
@@ -17,7 +16,6 @@ export function WelcomeInScreen() {
   const scheme = useScheme();
   const insets = useSafeAreaInsets();
   const { board } = useSelectedBoard();
-  const owner = useBoardSubscription(board?.id).data?.ownerName;
   const block = posterSlot(board?.palette ?? 'playful', scheme, 'c1');
   // What they can do here, said once while they're paying attention. The
   // hub's card says it again with the links.
@@ -42,9 +40,7 @@ export function WelcomeInScreen() {
             {board?.name ?? 'The band'}
           </PosterText>
           <PosterText variant="body" color={block.ink} style={styles.centred}>
-            {owner
-              ? `${owner}'s subscription covers the whole band`
-              : "Your band owner's subscription covers the whole band"}
+            Band Wall is free, for everyone in the band
           </PosterText>
           {intro && (
             <PosterText variant="paragraph" color={block.ink} style={[styles.centred, styles.role]}>

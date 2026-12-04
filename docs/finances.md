@@ -69,7 +69,7 @@ There is no split and no "member owes the band": profit stays with the band.
 | avery@bandwall.test | Member | Paid back for the motel, still owed for a dinner |
 | quinn@bandwall.test | Member | Owed for a keyboard stand; try removing them |
 
-It covers about three months of income and expenses across every category, one voided duplicate, a played show whose fee is still expected, and an upcoming expected fee. The owner gets a promotional subscription, so it works with `BILLING_ENFORCED=true`. Reruns rebuild that band and reset the five passwords.
+It covers about three months of income and expenses across every category, one voided duplicate, a played show whose fee is still expected, and an upcoming expected fee. Reruns rebuild that band and reset the five passwords.
 
 The main demo seed (`npm run db:seed`) also writes a small ledger into "Neon Harbor", but its bandmates can't log in.
 

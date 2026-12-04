@@ -97,8 +97,6 @@ export default function TabStackLayout({ segment }: { segment: string }) {
       {/* Titled by the screen with the member's name, once it has loaded. */}
       <Stack.Screen name="board/[boardId]/finances/member/[userId]" options={{ title: '' }} />
       <Stack.Screen name="board/[boardId]/settings" options={{ title: 'Settings' }} />
-      <Stack.Screen name="board/[boardId]/subscribe" options={{ title: 'Subscription' }} />
-      <Stack.Screen name="subscribe" options={{ title: 'Subscription' }} />
       {/* First-run moments, each painted in the band's colour: no bar, and
           full screen so the tab bar doesn't sit over them. */}
       <Stack.Screen
@@ -164,6 +162,19 @@ export default function TabStackLayout({ segment }: { segment: string }) {
           // scroll view (HelpSheet says why) instead of a bar over it.
           ...glassSheet,
           title: 'How it works',
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="support"
+        options={{
+          // Pay what you want (screens/support-sheet.tsx). It draws its own
+          // mascot header, so no bar.
+          presentation: 'formSheet',
+          sheetGrabberVisible: true,
+          sheetAllowedDetents: 'fitToContents',
+          ...glassSheet,
+          title: 'Support Band Wall',
           headerShown: false,
         }}
       />

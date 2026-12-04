@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, View, type AccessibilityActionInfo } from 'react-native';
 import { radius, spacing, useTokens } from '@/theme';
 import { PosterText } from './poster-text';
+import { ShineText } from './shine-text';
 import { useInSectionCard } from './section';
 
 /**
@@ -16,6 +17,7 @@ import { useInSectionCard } from './section';
  */
 export function Row({
   title,
+  titleGold = false,
   meta,
   lead,
   trailing,
@@ -27,6 +29,8 @@ export function Row({
   onAccessibilityAction,
 }: {
   title: string;
+  /** A supporter of Band Wall: the title in gold, with a shine passing over it. */
+  titleGold?: boolean;
   meta?: string | null;
   lead?: ReactNode;
   trailing?: ReactNode;
@@ -51,14 +55,15 @@ export function Row({
     <>
       {lead !== undefined && <View style={{ width: 18, alignItems: 'center' }}>{lead}</View>}
       <View style={{ flex: 1, gap: 2 }}>
-        <PosterText
+        <ShineText
+          gold={titleGold}
           variant="rowTitle"
           color={tokens.foreground}
           numberOfLines={2}
           style={dim ? { textDecorationLine: 'line-through', opacity: 0.6 } : undefined}
         >
           {title}
-        </PosterText>
+        </ShineText>
         {meta != null && meta !== '' && (
           <PosterText variant="cardMeta" color={tokens.mutedForeground} numberOfLines={1}>
             {meta}

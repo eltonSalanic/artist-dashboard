@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useMySubscription, useSendInvite } from "@artist/api-client";
+import { useSendInvite } from "@artist/api-client";
 import { useMe } from "@/lib/use-me";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,13 +10,12 @@ import { Spinner } from "@/components/ui/spinner";
 
 /**
  * "You're live": the moment a new band opens, in its own colour. Says when
- * the free month ends and puts inviting bandmates one field away.
+ * puts inviting bandmates one field away.
  */
 export function BandLive() {
   const me = useMe(true);
   const [boardId, setBoardId] = useState<string | null>(null);
   const band = me.data?.boards.find((b) => b.id === boardId) ?? null;
-  const sub = useMySubscription().data;
   const invite = useSendInvite(boardId ?? "");
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState<string[]>([]);
@@ -25,14 +24,6 @@ export function BandLive() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the URL once on mount
     setBoardId(new URLSearchParams(window.location.search).get("band"));
   }, []);
-
-  const freeUntil =
-    sub?.isTrial && sub.currentPeriodEnd
-      ? new Date(sub.currentPeriodEnd).toLocaleDateString(undefined, {
-          month: "short",
-          day: "numeric",
-        })
-      : null;
 
   const send = (event: React.FormEvent) => {
     event.preventDefault();
@@ -67,8 +58,7 @@ export function BandLive() {
               {band?.name ?? "Your band"} Is Open.
             </h1>
             <p className="text-base opacity-85">
-              {freeUntil ? `Free until ${freeUntil}. ` : ""}Bring the band in:
-              they join free.
+              Bring the band in: Band Wall is free for everyone.
             </p>
           </div>
 

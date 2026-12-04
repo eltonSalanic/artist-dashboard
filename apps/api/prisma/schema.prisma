@@ -48,49 +48,55 @@ model User {
   financeEntriesHandled  FinanceEntry[]           @relation("FinanceEntryHandledBy")
   financeEntriesPaidBack FinanceEntry[]           @relation("FinanceEntryPaidBackBy")
   subscription           UserSubscription?
+  supporter              Supporter?
+  supportTips            SupportTip[]
+  monthlySupportCharges  MonthlySupportCharge[]
   ownedBoards            Board[]                  @relation("BoardOwner")
   links                  ItemLink[]
+  /// When the "Just kidding" welcome (Band Wall is free, pay what you want)
+  /// was shown. Null until then, so it shows once per person.
+  supportIntroSeenAt     DateTime?
 }
 
 model Board {
-  id             String                   @id @default(uuid()) @db.Uuid
-  name           String
-  defaultLayout  Json                     @default("[]")
+  id                String                   @id @default(uuid()) @db.Uuid
+  name              String
+  defaultLayout     Json                     @default("[]")
   /// Board-wide appearance (palette + per-widget color slots). Starts empty and
   /// is normalized by `resolveBoardTheme` on read, so no backfill is needed.
-  theme          Json                     @default("{}")
+  theme             Json                     @default("{}")
   /// IANA zone the board's wall-clock notifications fire in (day-of show
   /// summary, tasks-due-tomorrow digest). A band shares a local time.
-  timezone       String                   @default("America/Los_Angeles")
+  timezone          String                   @default("America/Los_Angeles")
   /// ISO 4217 code the band keeps its books in. One currency per board.
-  currency       String                   @default("USD")
-  createdAt      DateTime                 @default(now())
-  memberships    Membership[]
-  invites        Invite[]
-  statuses       TaskStatus[]
-  showStatuses   ShowStatus[]
-  tasks          Task[]
-  userLayouts    UserLayout[]
-  mobileLayouts  MobileLayout[]
-  goals          Goal[]
-  events         Event[]
-  focusPins      FocusPin[]
-  reminders      Reminder[]
-  comments       Comment[]
-  attachments    Attachment[]
-  notes          Note[]
-  activities     Activity[]
-  mentions       MentionNotification[]
-  notifications  NotificationDelivery[]
-  notifyPrefs    NotificationPreference[]
-  financeEntries FinanceEntry[]
+  currency          String                   @default("USD")
+  createdAt         DateTime                 @default(now())
+  memberships       Membership[]
+  invites           Invite[]
+  statuses          TaskStatus[]
+  showStatuses      ShowStatus[]
+  tasks             Task[]
+  userLayouts       UserLayout[]
+  mobileLayouts     MobileLayout[]
+  goals             Goal[]
+  events            Event[]
+  focusPins         FocusPin[]
+  reminders         Reminder[]
+  comments          Comment[]
+  attachments       Attachment[]
+  notes             Note[]
+  activities        Activity[]
+  mentions          MentionNotification[]
+  notifications     NotificationDelivery[]
+  notifyPrefs       NotificationPreference[]
+  financeEntries    FinanceEntry[]
   financeCategories FinanceCustomCategory[]
-  links          ItemLink[]
+  links             ItemLink[]
   /// Whose subscription keeps this band open. Separate from the ADMIN role:
   /// there can be several admins, but one owner. Null once that account is
   /// gone, which locks the band; its data stays.
-  ownerId        String?                  @db.Uuid
-  owner          User?                    @relation("BoardOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  ownerId           String?                  @db.Uuid
+  owner             User?                    @relation("BoardOwner", fields: [ownerId], references: [id], onDelete: SetNull)
 
   @@index([ownerId])
 }
@@ -249,8 +255,8 @@ model Goal {
 }
 
 model Event {
-  id             String         @id @default(uuid()) @db.Uuid
-  boardId        String         @db.Uuid
+  id             String          @id @default(uuid()) @db.Uuid
+  boardId        String          @db.Uuid
   type           EventType
   title          String
   /// The venue's name ("The Fillmore"). Shown everywhere the event is listed.
@@ -260,12 +266,12 @@ model Event {
   startsAt       DateTime
   endsAt         DateTime?
   /// Set exactly when `type` is SHOW (CHECK "Event_show_status").
-  showStatusId   String?        @db.Uuid
+  showStatusId   String?         @db.Uuid
   archivedAt     DateTime?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-  board          Board          @relation(fields: [boardId], references: [id], onDelete: Cascade)
-  showStatus     ShowStatus?    @relation(fields: [showStatusId], references: [id], onDelete: Restrict)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  board          Board           @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  showStatus     ShowStatus?     @relation(fields: [showStatusId], references: [id], onDelete: Restrict)
   tasks          Task[]
   attachments    Attachment[]
   notes          Note[]
@@ -683,40 +689,40 @@ enum FinanceState {
 /// One line in a band's books. Balances are computed from these and never
 /// stored, so there is no running total to drift.
 model FinanceEntry {
-  id           String         @id @default(uuid()) @db.Uuid
-  boardId      String         @db.Uuid
+  id           String                @id @default(uuid()) @db.Uuid
+  boardId      String                @db.Uuid
   kind         FinanceKind
-  state        FinanceState   @default(SETTLED)
+  state        FinanceState          @default(SETTLED)
   /// A `FINANCE_CATEGORIES` key from packages/shared, or `custom:<name>` for
   /// one of the band's own expense categories (see FinanceCustomCategory).
   category     String
   /// Always positive; `kind` gives the sign. Board currency, minor units.
   amountCents  Int
-  occurredOn   DateTime       @db.Date
+  occurredOn   DateTime              @db.Date
   counterparty String?
-  description  String         @default("")
-  note         String         @default("")
+  description  String                @default("")
+  note         String                @default("")
   /// The show this money belongs to. SetNull: deleting a show never deletes
   /// its money.
-  eventId      String?        @db.Uuid
+  eventId      String?               @db.Uuid
   /// Expenses only: the member who paid out of their own pocket, so the band
   /// owes it back to them. Null is the band's own account. Always null for
   /// income.
-  handledById  String?        @db.Uuid
+  handledById  String?               @db.Uuid
   /// Null once the account is gone — the books outlive it.
-  createdById  String?        @db.Uuid
+  createdById  String?               @db.Uuid
   /// When an admin paid the member back for an out-of-pocket expense, from
   /// the band fund. Once set, nobody can change the entry until it's undone.
   paidBackAt   DateTime?
   /// The admin who paid it back.
-  paidBackById String?        @db.Uuid
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
-  board        Board          @relation(fields: [boardId], references: [id], onDelete: Cascade)
-  event        Event?         @relation(fields: [eventId], references: [id], onDelete: SetNull)
-  handledBy    User?          @relation("FinanceEntryHandledBy", fields: [handledById], references: [id], onDelete: SetNull)
-  createdBy    User?          @relation("FinanceEntryCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  paidBackBy   User?          @relation("FinanceEntryPaidBackBy", fields: [paidBackById], references: [id], onDelete: SetNull)
+  paidBackById String?               @db.Uuid
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  board        Board                 @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  event        Event?                @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  handledBy    User?                 @relation("FinanceEntryHandledBy", fields: [handledById], references: [id], onDelete: SetNull)
+  createdBy    User?                 @relation("FinanceEntryCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  paidBackBy   User?                 @relation("FinanceEntryPaidBackBy", fields: [paidBackById], references: [id], onDelete: SetNull)
   receipts     Attachment[]
   inboxRows    MentionNotification[]
 
@@ -856,11 +862,14 @@ enum SubscriptionStore {
   PROMOTIONAL
 }
 
+/// A person's monthly support (the `supporter` entitlement, `SUPPORT` in
+/// packages/shared). Rows from the retired Band Wall subscription keep
+/// entitlement `band_wall` and no longer count for anything.
 model UserSubscription {
   id                  String             @id @default(uuid()) @db.Uuid
   userId              String             @unique @db.Uuid
-  /// RevenueCat entitlement identifier (`BAND_WALL_PLAN.entitlement` in packages/shared).
-  entitlement         String             @default("band_wall")
+  /// RevenueCat entitlement identifier: `supporter`, or the retired `band_wall`.
+  entitlement         String             @default("supporter")
   status              SubscriptionStatus
   store               SubscriptionStore
   productId           String
@@ -887,4 +896,58 @@ model BillingWebhookEvent {
   type       String
   userId     String?  @db.Uuid
   receivedAt DateTime @default(now())
+}
+
+/// Pay what you want (docs/billing.md). One row per person who has supported
+/// or saved their Thanks list details. Monthly support lives in
+/// UserSubscription; this keeps the time one-time tips bought and the
+/// Thanks list opt-in.
+model Supporter {
+  userId           String    @id @db.Uuid
+  /// A tip makes you a supporter for 30 days, stacking onto time left.
+  supporterUntil   DateTime?
+  showOnThanks     Boolean   @default(false)
+  /// The name on the Thanks list; null uses the display name.
+  thanksName       String?
+  /// A band, studio or label shown after the name.
+  projectName      String?
+  firstSupportedAt DateTime?
+  lastSupportedAt  DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([showOnThanks])
+}
+
+/// One one-time tip. The store transaction id is unique, so the webhook and
+/// the app's confirm call can both see a tip and it still counts once.
+model SupportTip {
+  id                 String            @id @default(uuid()) @db.Uuid
+  userId             String            @db.Uuid
+  productId          String
+  storeTransactionId String            @unique
+  store              SubscriptionStore
+  purchasedAt        DateTime
+  createdAt          DateTime          @default(now())
+  user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// One charge of monthly support: the first month and every renewal, for the
+/// "Your support" history. UserSubscription only holds where monthly support
+/// stands now. The store transaction id is unique, so the webhook and the
+/// app's confirm call can both see a charge and it is still kept once.
+model MonthlySupportCharge {
+  id                 String            @id @default(uuid()) @db.Uuid
+  userId             String            @db.Uuid
+  productId          String
+  storeTransactionId String            @unique
+  store              SubscriptionStore
+  chargedAt          DateTime
+  createdAt          DateTime          @default(now())
+  user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

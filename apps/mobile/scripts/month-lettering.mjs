@@ -59,6 +59,7 @@ const GLYPHS = {
   W: [28, [[[0, 0], [7, H], [14, 9], [21, H], [28, 0]]]],
   Y: [20, [[[0, 0], [10, 15], [20, 0]], [[10, 15], [10, H]]]],
   '.': [1, [[[0, H - 1], [0.6, H - 0.4]]]],
+  '!': [1, [[[0.4, 0], [0, H - 10]], [[0, H - 1], [0.6, H - 0.4]]]],
   "'": [2, [[[2.2, 0.5], [0.4, 8]]]],
 };
 
@@ -176,6 +177,7 @@ const PHRASES = [
   ['nothing-to-attach', ['NOTHING TO', 'ATTACH.'], 'nothingToAttach', 210],
   ['youre-in', ["YOU'RE IN"], 'youreIn', 212],
   ['something-broke', ['SOMETHING', 'BROKE.'], 'somethingBroke', 213],
+  ['yay', ['YAY!'], 'yay', 214],
 ];
 
 const write = (file, lines, seed) => {

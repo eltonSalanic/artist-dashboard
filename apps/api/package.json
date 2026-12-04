@@ -18,7 +18,6 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:finances": "tsx prisma/seed-finances.ts",
     "push:test": "tsx prisma/send-test-push.ts",
-    "billing:grant": "tsx prisma/grant-subscription.ts",
     "test": "tsc --noEmit && vitest run",
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage"

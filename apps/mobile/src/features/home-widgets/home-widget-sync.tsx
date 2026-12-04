@@ -40,7 +40,6 @@ export function HomeWidgetSync() {
   const { board, boards, loading } = useSelectedBoard();
   if (loading) return null;
   if (!board) return <Publish source={boards.length === 0 ? { kind: 'empty', state: 'noBand' } : null} />;
-  if (board.subscriptionRequired) return <Publish source={{ kind: 'empty', state: 'locked' }} />;
   return <BandSync key={board.id} boardId={board.id} />;
 }
 

@@ -22,7 +22,7 @@ All of it lives in [packages/shared/src/help.ts](../packages/shared/src/help.ts)
 | A help row on the **"Get set up" card** | Hub | The owner (who gets that card instead) |
 | A role line on **"You're In"** | After joining with a code | New members |
 | **(i) next to Role** | Settings → Invite someone, with one line on the picked role | Admins |
-| **(i) on Members** | Settings → Members | Admins |
+| **(i) on Members** | Settings → Members (every member sees the list since 2026-12-04; changing roles and removing people stay with admins) | Everyone |
 | **(i) beside the band fund** | Finances card, next to the big number; opens "How finances work" | Everyone |
 | **How Band Wall works** | You tab → Help: every topic on one page, opening with your role in the band you're looking at | Everyone |
 

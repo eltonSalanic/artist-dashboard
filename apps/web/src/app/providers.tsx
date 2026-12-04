@@ -8,7 +8,6 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  isSubscriptionRequired,
   showsInlineError,
   toUserMessage,
 } from "@artist/api-client";
@@ -35,8 +34,6 @@ function makeQueryClient(): QueryClient {
         // Screens with their own error state (detail modals, the dashboard,
         // the app shell) already say it; don't say it twice.
         if (showsInlineError(query.meta)) return;
-        // An unpaid band (402): the shell already shows its paywall.
-        if (isSubscriptionRequired(error)) return;
         toast.error(
           toUserMessage(error, "Couldn't load some of your band's data."),
           {
@@ -57,9 +54,7 @@ function makeQueryClient(): QueryClient {
     defaultOptions: {
       queries: {
         staleTime: 30_000,
-        // Asking again won't pay for the band.
-        retry: (failures, error) =>
-          !isSubscriptionRequired(error) && failures < 1,
+        retry: 1,
       },
     },
   });

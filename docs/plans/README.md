@@ -12,6 +12,7 @@ Obsidian can open this folder as a vault without keeping a separate copy.
 | [Tours](tours.md) | Draft | — |
 | [Move file storage to R2](storage-r2.md) | In progress: CORS on staging and prod to add | [STO-001/002](https://trello.com/c/qh1mFKP5) |
 | [Show statuses](show-statuses.md) | Complete | [Show statuses testing](https://trello.com/c/YyHbu8qz) |
+| [Pay what you want](pay-what-you-want.md) | Testing: built on `feat/pay-what-you-want`, store setup pending | — |
 
 Add one row per plan. Keep the plan in this repo and link to the corresponding
 Band Board cards from the plan; put the plan path and task ID in each card so

@@ -402,7 +402,7 @@ function OwedBanner({
                 borderColor: tokens.card,
               }}
             >
-              <Avatar name={m.displayName} size={34} owed />
+              <Avatar name={m.displayName} size={34} owed userId={m.id} />
             </View>
           ))}
         </View>

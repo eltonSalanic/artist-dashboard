@@ -7,18 +7,11 @@ import { DEFAULT_BOARD_THEME, type BoardThemeDto } from '@artist/shared';
 import { BoardsService } from './boards.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ActivityService } from '../activity/activity.service.js';
-import type { BillingService } from '../billing/billing.service.js';
 import type { StorageService } from '../storage/storage.service.js';
 
-/** Billing not enforced, as in dev: every board summary reads as open. */
 const storageStub = {
   remove: vi.fn(),
 } as unknown as StorageService;
-const billingOff = {
-  enforced: false,
-  ownershipBlock: () => Promise.resolve(null),
-  subscriptionOf: () => Promise.resolve(null),
-} as unknown as BillingService;
 
 describe('BoardsService.removeMember', () => {
   const prisma = {
@@ -38,7 +31,6 @@ describe('BoardsService.removeMember', () => {
   const service = new BoardsService(
     prisma as unknown as PrismaService,
     new ActivityService(prisma as unknown as PrismaService),
-    billingOff,
     storageStub,
   );
 
@@ -166,7 +158,6 @@ describe('BoardsService.updateMemberRole', () => {
   const service = new BoardsService(
     prisma as unknown as PrismaService,
     new ActivityService(prisma as unknown as PrismaService),
-    billingOff,
     storageStub,
   );
   const sam = { id: 'm2', role: 'USER', board: { ownerId: 'owner' } };
@@ -230,7 +221,6 @@ describe('BoardsService board theme', () => {
   const service = new BoardsService(
     prisma as unknown as PrismaService,
     new ActivityService(prisma as unknown as PrismaService),
-    billingOff,
     storageStub,
   );
 
@@ -306,7 +296,6 @@ describe('BoardsService.findAllForUser', () => {
   const service = new BoardsService(
     prisma as unknown as PrismaService,
     new ActivityService(prisma as unknown as PrismaService),
-    billingOff,
     storageStub,
   );
 
@@ -353,9 +342,7 @@ describe('BoardsService.findAllForUser', () => {
         membershipId: 'm1',
         role: 'ADMIN',
         palette: 'ocean',
-        isPro: false,
         isOwner: false,
-        subscriptionRequired: false,
       },
       {
         id: 'b2',
@@ -363,9 +350,7 @@ describe('BoardsService.findAllForUser', () => {
         membershipId: 'm2',
         role: 'USER',
         palette: 'playful',
-        isPro: false,
         isOwner: false,
-        subscriptionRequired: false,
       },
     ]);
   });
@@ -409,11 +394,6 @@ describe('BoardsService.findAllForUser', () => {
       name: true,
       theme: true,
       ownerId: true,
-      owner: {
-        select: {
-          subscription: { select: { status: true, currentPeriodEnd: true } },
-        },
-      },
     });
   });
 
@@ -438,7 +418,6 @@ describe('BoardsService.create', () => {
   const service = new BoardsService(
     prisma as unknown as PrismaService,
     new ActivityService(prisma as unknown as PrismaService),
-    billingOff,
     storageStub,
   );
 
@@ -492,7 +471,7 @@ describe('BoardsService ownership', () => {
   const OWNER = 'owner';
   const OTHER = 'other';
 
-  function setup(block: string | null = null) {
+  function setup() {
     const prisma = {
       board: {
         findUnique: vi
@@ -517,38 +496,10 @@ describe('BoardsService ownership', () => {
     const service = new BoardsService(
       prisma as unknown as PrismaService,
       new ActivityService(prisma as unknown as PrismaService),
-      {
-        enforced: true,
-        ownershipBlock: () => Promise.resolve(block),
-        subscriptionOf: () => Promise.resolve(null),
-      } as unknown as BillingService,
       storage as unknown as StorageService,
     );
     return { service, prisma, storage };
   }
-
-  it('refuses to create a band without a subscription (402)', async () => {
-    const { service, prisma } = setup('NO_SUBSCRIPTION');
-
-    await expect(
-      service.create(OWNER, { name: 'New band' }),
-    ).rejects.toMatchObject({
-      status: 402,
-      response: expect.objectContaining({ code: 'SUBSCRIPTION_REQUIRED' }),
-    });
-    expect(prisma.board.create).not.toHaveBeenCalled();
-  });
-
-  it('refuses a second band on one subscription (409)', async () => {
-    const { service } = setup('ALREADY_OWNS_BAND');
-
-    await expect(
-      service.create(OWNER, { name: 'New band' }),
-    ).rejects.toMatchObject({
-      status: 409,
-      response: expect.objectContaining({ code: 'BAND_LIMIT_REACHED' }),
-    });
-  });
 
   it('lets only the owner delete the band', async () => {
     const { service, prisma } = setup();
@@ -593,7 +544,7 @@ describe('BoardsService ownership', () => {
     });
   });
 
-  it('hands the band to a subscribed member and makes them an admin', async () => {
+  it('hands the band to a member and makes them an admin', async () => {
     const { service, prisma } = setup();
 
     await expect(service.transfer(BOARD, OWNER, OTHER)).resolves.toEqual({
@@ -607,15 +558,6 @@ describe('BoardsService ownership', () => {
       where: { id: 'm1' },
       data: { role: 'ADMIN' },
     });
-  });
-
-  it('only hands a band to someone who can own it', async () => {
-    await expect(
-      setup('NO_SUBSCRIPTION').service.transfer(BOARD, OWNER, OTHER),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    await expect(
-      setup('ALREADY_OWNS_BAND').service.transfer(BOARD, OWNER, OTHER),
-    ).rejects.toMatchObject({ status: 409 });
   });
 
   it('lets only the owner hand the band over', async () => {

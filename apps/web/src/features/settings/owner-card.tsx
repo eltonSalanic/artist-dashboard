@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   useBoard,
-  useBoardSubscription,
   useDeleteBoard,
   useTransferBoard,
 } from "@artist/api-client";
@@ -33,8 +32,8 @@ import { selectBoard, useMe } from "@/lib/use-me";
  * Not a role, so it isn't in the `can()` map; the API checks the owner too.
  */
 export function OwnerCard({ boardId }: { boardId: string }) {
-  const subscription = useBoardSubscription(boardId);
-  if (!subscription.data?.isOwner) return null;
+  const me = useMe(true);
+  if (!me.data?.boards.find((b) => b.id === boardId)?.isOwner) return null;
 
   return (
     <Card>

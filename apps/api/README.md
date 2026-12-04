@@ -28,8 +28,7 @@ such as `better-auth`, `expo-server-sdk` and `svix` import like any other.
   `npm run start:prod` runs `node dist/main.js`. The bundle includes
   `@artist/shared`, which is TypeScript source.
 - **Prisma** generates the client with `moduleFormat = "esm"`.
-- **Scripts** in `prisma/` (`db:seed`, `db:seed:finances`, `push:test`,
-  `billing:grant`) run with `tsx`. `@artist/shared` is a CommonJS package as
+- **Scripts** in `prisma/` (`db:seed`, `db:seed:finances`, `push:test`) run with `tsx`. `@artist/shared` is a CommonJS package as
   far as Node is concerned, so a script imports it whole
   (`import shared from '@artist/shared'`) rather than by name.
 

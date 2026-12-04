@@ -47,8 +47,8 @@ export class BoardsController {
 
   /**
    * Start a new band with the caller as its owner and admin. Like `findAll`,
-   * no board guard. With billing enforced, the service wants a subscription
-   * and no band already owned.
+   * no board guard. Band Wall is free, so anyone can start as many as they
+   * like.
    */
   @Post()
   create(

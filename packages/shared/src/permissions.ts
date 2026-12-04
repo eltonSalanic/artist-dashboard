@@ -25,7 +25,6 @@ export const Actions = [
   'finance.view',
   'finance.create',
   'finance.manage',
-  'billing.view',
 ] as const;
 export type Action = (typeof Actions)[number];
 
@@ -49,9 +48,6 @@ const USER_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   // 'finance.manage' (paying members back, anyone's entry) stays with admins.
   'finance.view',
   'finance.create',
-  // Everyone in the band can see whether it's open. Paying is the owner's
-  // alone, which isn't a role: `isOwner` on the board says who that is.
-  'billing.view',
 ]);
 
 export function can(role: BoardRole, action: Action): boolean {

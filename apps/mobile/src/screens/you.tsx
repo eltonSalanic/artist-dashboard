@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import { toUserMessage, useMe } from '@artist/api-client';
+import { toUserMessage, useMe, useMySupport } from '@artist/api-client';
 import { ROLE_LABELS } from '@artist/shared';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
@@ -9,6 +9,9 @@ import { PosterText } from '@/components/poster-text';
 import { Section } from '@/components/section';
 import { Skeleton } from '@/components/skeleton';
 import { useSelectedBoard } from '@/features/board/selected-board';
+import { SupportRow, useSupportPulseRequest } from '@/features/billing/support-row';
+import { ShineText } from '@/components/shine-text';
+import { SupporterHeart, supporterLabel } from '@/features/billing/supporters';
 import { MascotSetting } from '@/features/mascot/mascot-setting';
 import { PushSetting } from '@/features/push/push-prompt';
 import { forgetThisDevice } from '@/features/push/push';
@@ -45,13 +48,25 @@ export function YouScreen() {
   const scheme = useScheme();
   const tokens = useTokens();
   const me = useMe(true);
+  // Your name in gold (and a heart, monthly), as everyone in your bands sees it.
+  const supporterKind = useMySupport().data?.supporterKind ?? null;
   const { board, boards } = useSelectedBoard();
   const [signingOut, setSigningOut] = useState(false);
+  // From the "Just kidding" welcome: scroll down to Help and pulse the
+  // Support row; the row then opens the sheet.
+  const scroll = useRef<ScrollView>(null);
+  const helpY = useRef(0);
+  const [pulse, setPulse] = useState(0);
+  useSupportPulseRequest(() => {
+    scroll.current?.scrollTo({ y: Math.max(0, helpY.current - spacing.xl), animated: true });
+    setPulse((n) => n + 1);
+  });
   // The avatar wears the band you are looking at, so it changes with it.
   const accent = board ? boardAccent(board.palette, scheme) : null;
 
   return (
     <ScrollView
+      ref={scroll}
       style={{ flex: 1, backgroundColor: canvas.background }}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={{ padding: spacing.md, paddingBottom: spacing.xxl, gap: spacing.xl }}
@@ -79,7 +94,12 @@ export function YouScreen() {
           />
         </View>
       ) : (
-        <View accessible accessibilityRole="header" style={{ gap: spacing.md, alignItems: 'center' }}>
+        <View
+          accessible
+          accessibilityRole="header"
+          accessibilityLabel={`${me.data.user.displayName}${supporterLabel(supporterKind)}, ${me.data.user.email}`}
+          style={{ gap: spacing.md, alignItems: 'center' }}
+        >
           <View
             style={{
               width: 88,
@@ -94,9 +114,11 @@ export function YouScreen() {
             <PosterText variant="display" color={accent?.fg ?? canvas.background}>
               {me.data.user.displayName.trim().charAt(0).toUpperCase() || '?'}
             </PosterText>
+            {supporterKind === 'monthly' && <SupporterHeart size={88} backdrop={canvas.background} />}
           </View>
           <View style={{ gap: 2, alignSelf: 'stretch' }}>
-            <PosterText
+            <ShineText
+              gold={supporterKind !== null}
               variant="display"
               color={canvas.ink}
               style={centred}
@@ -105,7 +127,7 @@ export function YouScreen() {
               minimumFontScale={0.6}
             >
               {me.data.user.displayName}
-            </PosterText>
+            </ShineText>
             <PosterText variant="body" color={canvas.soft} numberOfLines={1} style={centred}>
               {me.data.user.email}
             </PosterText>
@@ -157,8 +179,10 @@ export function YouScreen() {
         <MascotSetting />
       </Section>
 
-      <Section title="HELP">
-        <Pressable
+      <View onLayout={(e) => (helpY.current = e.nativeEvent.layout.y)}>
+        <Section title="HELP">
+          <SupportRow pulse={pulse} />
+          <Pressable
           accessibilityRole="button"
           accessibilityHint="Roles, finances, show statuses and the wall, explained"
           onPress={() => router.push('/help')}
@@ -181,8 +205,9 @@ export function YouScreen() {
             </PosterText>
           </View>
           <Icon name={{ sf: 'chevron.right', md: 'chevron-right' }} size={13} color={canvas.soft} />
-        </Pressable>
-      </Section>
+          </Pressable>
+        </Section>
+      </View>
 
       {/* Sentry's feedback form, linked to the errors just before it. Only
           shown when reporting is on, so there's always somewhere it goes. */}

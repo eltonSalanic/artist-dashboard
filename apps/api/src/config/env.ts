@@ -32,9 +32,8 @@ const base = z
     BETTER_AUTH_SECRET: z.string().min(32),
     WEB_URL: z.url().optional(),
     API_URL: z.url().optional(),
-    // Subscriptions (docs/billing.md). Spelled out so a typo like `TRUE` or `1`
-    // fails at boot instead of quietly leaving billing off.
-    BILLING_ENFORCED: z.enum(['true', 'false']).optional(),
+    // Pay what you want (docs/billing.md). BILLING_ENFORCED is gone: Band
+    // Wall is free, and a leftover value is ignored.
     REVENUECAT_WEBHOOK_AUTH: z.string().min(16).optional(),
     REVENUECAT_SECRET_API_KEY: z.string().min(1).optional(),
   })

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useMe, useMySubscription, useSendInvite } from '@artist/api-client';
+import { useMe, useSendInvite } from '@artist/api-client';
 import { MyMascot, PhraseLettering } from '@/components/mascot';
 import { PosterText } from '@/components/poster-text';
 import { TextInput } from '@/components/text-input';
@@ -11,7 +11,7 @@ import { concentric, posterInput, posterSlot, radius, spacing, useScheme } from 
 
 /**
  * "You're live": the moment a new band opens, painted in its own colour. Says
- * when the free month ends, and puts inviting bandmates one field away,
+ * Band Wall is free for everyone, and puts inviting bandmates one field away,
  * since a band wall with one person on it isn't much of a wall yet.
  */
 export function BandLiveScreen({ boardId }: { boardId: string }) {
@@ -19,19 +19,10 @@ export function BandLiveScreen({ boardId }: { boardId: string }) {
   const insets = useSafeAreaInsets();
   const me = useMe(true);
   const band = me.data?.boards.find((b) => b.id === boardId);
-  const sub = useMySubscription().data;
   const invite = useSendInvite(boardId);
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState<string[]>([]);
   const block = posterSlot(band?.palette ?? 'playful', scheme, 'c1');
-
-  const freeUntil =
-    sub?.isTrial && sub.currentPeriodEnd
-      ? new Date(sub.currentPeriodEnd).toLocaleDateString(undefined, {
-          month: 'short',
-          day: 'numeric',
-        })
-      : null;
 
   const send = () => {
     const to = email.trim();
@@ -69,11 +60,6 @@ export function BandLiveScreen({ boardId }: { boardId: string }) {
             <PosterText variant="display" color={block.ink} style={styles.centred}>
               {band?.name ?? 'Your band'}
             </PosterText>
-            {freeUntil && (
-              <PosterText variant="body" color={block.ink} style={styles.centred}>
-                {`Free until ${freeUntil}.`}
-              </PosterText>
-            )}
           </View>
 
           <View style={[styles.inviteBlock, { backgroundColor: block.ink + '1A' }]}>

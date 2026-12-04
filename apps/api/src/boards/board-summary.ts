@@ -1,17 +1,8 @@
 import {
-  isPro,
   resolveBoardTheme,
   type BoardRole,
   type BoardSummaryDto,
-  type SubscriptionLike,
 } from '@artist/shared';
-
-/** What a board list selects: its owner's subscription, for `toBoardSummary`. */
-export const SUMMARY_OWNER_SELECT = {
-  select: {
-    subscription: { select: { status: true, currentPeriodEnd: true } },
-  },
-} as const;
 
 /**
  * One membership row as the board lists want it.
@@ -32,13 +23,10 @@ export function toBoardSummary(
       name: string;
       theme: unknown;
       ownerId?: string | null;
-      owner?: { subscription?: SubscriptionLike | null } | null;
     };
   },
   viewerId: string,
-  billingEnforced: boolean,
 ): BoardSummaryDto {
-  const pro = isPro(membership.board.owner?.subscription);
   return {
     id: membership.board.id,
     name: membership.board.name,
@@ -48,9 +36,6 @@ export function toBoardSummary(
     // hold a palette written by a newer build, and a list should colour a board
     // the same way opening it does.
     palette: resolveBoardTheme(membership.board.theme).palette,
-    // Listed even when locked, so the apps can show which bands need renewing.
-    isPro: pro,
     isOwner: membership.board.ownerId === viewerId,
-    subscriptionRequired: billingEnforced && !pro,
   };
 }

@@ -23,7 +23,6 @@ import {
 } from '@artist/shared';
 import {
   useBoard,
-  useBoardSubscription,
   useDeleteBoard,
   useTransferBoard,
   useCreateShowStatus,
@@ -56,6 +55,7 @@ import { Icon } from '@/components/icon';
 import { InfoButton } from '@/components/info-button';
 import { PosterText } from '@/components/poster-text';
 import { Dot, Row } from '@/components/row';
+import { Avatar } from '@/features/finances/wallet-ui';
 import { SectionCard } from '@/components/section-card';
 import { Skeleton } from '@/components/skeleton';
 import { TextField } from '@/components/text-field';
@@ -113,9 +113,10 @@ export function BoardSettingsScreen({
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ padding: spacing.md, gap: spacing.md }}
     >
-      <SubscriptionSection boardId={boardId} />
       <NotificationsSection boardId={boardId} />
-      {can('member.invite') && <MembersSection boardId={boardId} />}
+      {/* Everyone sees who's in the band; changing roles and removing
+          people stay with admins, inside. */}
+      <MembersSection boardId={boardId} />
       {can('member.invite') && (
         <View onLayout={onInviteLayout}>
           <InviteSection boardId={boardId} />
@@ -178,7 +179,9 @@ function MembersSection({ boardId }: { boardId: string }) {
   const remove = useRemoveMember(boardId);
   const changeRole = useUpdateMemberRole(boardId);
   const { can } = usePermissions();
-  const summary = useFinanceSummary(boardId, {}, can('finance.view'));
+  // Roles and removals go with inviting: the API gates them the same way.
+  const manage = can('member.invite');
+  const summary = useFinanceSummary(boardId, {}, manage && can('finance.view'));
   const members = board.data?.members ?? [];
 
   /**
@@ -242,7 +245,7 @@ function MembersSection({ boardId }: { boardId: string }) {
     <SectionCard
       title="Members"
       caption={members.length > 0 ? `${members.length} in the band` : null}
-      description="Tap someone’s role to change it."
+      description={manage ? 'Tap someone’s role to change it.' : 'Everyone in the band, and what they can do.'}
       action={<InfoButton topic="roles" />}
     >
       {board.isPending && <Skeleton width="100%" height={96} />}
@@ -251,12 +254,22 @@ function MembersSection({ boardId }: { boardId: string }) {
           key={member.membershipId}
           first={index === 0}
           title={member.displayName}
+          // A supporter of Band Wall (you too): their name in gold, and a gold
+          // heart on a monthly one's face.
+          titleGold={member.supporterKind !== null}
           meta={member.email}
+          lead={
+            <Avatar
+              name={member.displayName}
+              size={34}
+              supporter={member.supporterKind}
+            />
+          }
           trailing={
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
               {member.userId === board.data?.ownerId ? (
                 <Badge label="Owner" variant="solid" />
-              ) : member.userId === me.data?.user.id ? (
+              ) : member.userId === me.data?.user.id || !manage ? (
                 <Badge label={ROLE_LABELS[member.role]} />
               ) : (
                 <RoleButton
@@ -269,7 +282,8 @@ function MembersSection({ boardId }: { boardId: string }) {
               )}
               {/* You cannot remove yourself here — that is leaving, not admin.
                   Nor the owner: only they can hand the band over. */}
-              {member.userId !== me.data?.user.id &&
+              {manage &&
+                member.userId !== me.data?.user.id &&
                 member.userId !== board.data?.ownerId && (
                 <Pressable
                   accessibilityRole="button"
@@ -918,43 +932,15 @@ function PaletteSection({ boardId }: { boardId: string }) {
   );
 }
 
-/**
- * Whose subscription covers the band. Its owner gets a row through to their
- * subscription; everyone else just sees who that is.
- */
-function SubscriptionSection({ boardId }: { boardId: string }) {
-  const subscription = useBoardSubscription(boardId);
-  const sub = subscription.data;
-  if (!sub) return null;
-  return (
-    <SectionCard title="Subscription">
-      {sub.isOwner ? (
-        <Row
-          first
-          title={sub.isPro ? 'Subscribed to Band Wall' : 'Subscribe to Band Wall'}
-          meta="You own this band, so yours covers everyone in it"
-          onPress={() => router.push(`/board/${boardId}/subscribe`)}
-        />
-      ) : (
-        <Row
-          first
-          title={sub.ownerName ? `${sub.ownerName} owns this band` : 'Covered by the owner'}
-          meta="Their subscription covers everyone in it"
-        />
-      )}
-    </SectionCard>
-  );
-}
-
 /** What only a band's owner can do. Not a role; the API checks the owner too. */
 function OwnerSection({ boardId }: { boardId: string }) {
   const me = useMe(true);
   const board = useBoard(boardId);
-  const subscription = useBoardSubscription(boardId);
+  const isOwner = useMe(true).data?.boards.find((b) => b.id === boardId)?.isOwner;
   const transfer = useTransferBoard(boardId);
   const remove = useDeleteBoard(boardId);
   const [typed, setTyped] = useState('');
-  if (!subscription.data?.isOwner) return null;
+  if (!isOwner) return null;
 
   const name = board.data?.name ?? '';
   const others = (board.data?.members ?? []).filter((m) => m.userId !== me.data?.user.id);
@@ -975,7 +961,7 @@ function OwnerSection({ boardId }: { boardId: string }) {
   const confirmTransfer = (userId: string, displayName: string) =>
     Alert.alert(
       `Hand the band to ${displayName}?`,
-      "They need their own subscription and no band of their own. You'll stay on as an admin.",
+      "They'll own it from now on. You'll stay on as an admin.",
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Hand it over', onPress: () => transfer.mutate(userId) },

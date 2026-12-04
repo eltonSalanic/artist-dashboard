@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
-import { useCreateBoard, useMySubscription } from '@artist/api-client';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { useCreateBoard } from '@artist/api-client';
 import { ROLE_LABELS } from '@artist/shared';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TextInput } from '@/components/text-input';
@@ -137,26 +137,10 @@ function CreateBand({
 }) {
   const tokens = useTokens();
   const create = useCreateBoard();
-  const mine = useMySubscription();
-  const createBlock = mine.data?.createBlock ?? null;
-  const [wantsOpen, setOpen] = useState(startOpen);
-  const open = wantsOpen && !createBlock;
+  const [open, setOpen] = useState(startOpen);
   const [name, setName] = useState('');
 
-  // Owning a band takes a subscription, and one covers one band.
-  const begin = () => {
-    if (createBlock === 'NO_SUBSCRIPTION') {
-      router.dismiss();
-      router.push('/subscribe');
-    } else if (createBlock === 'ALREADY_OWNS_BAND') {
-      Alert.alert(
-        "You've already got a band",
-        'A subscription covers one band. Delete yours in its settings and you can start a new one. You can still join as many as you like.',
-      );
-    } else {
-      setOpen(true);
-    }
-  };
+  const begin = () => setOpen(true);
 
   const submit = () => {
     const trimmed = name.trim();

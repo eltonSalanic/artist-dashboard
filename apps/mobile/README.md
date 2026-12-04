@@ -240,10 +240,17 @@ light and dark.
   - Sign-in opens with `MascotLockup lockup="leaningMark"` (the mascot leaning
     on the app icon's b and wall, 200 wide) in place of the small BAND WALL caps. The converter leaves out a lockup's full-size paper rect,
     so the page's own colour shows through.
-  - `hero`: the paywall (140) and the no-band
+  - `hero`: the Support sheet (104, crowned) and the no-band
     screen (120; any bigger and Continue goes under the tab bar).
-  - `sad`: the locked band's gate, drawn in the hub where its widgets would be
-    (`src/features/billing/subscription-gate.tsx`, `MASCOT_WIDTH`).
+  - `sad` then `celebrateBare` over "YAY!" lettering: the "Just kidding"
+    welcome's fake paywall and its punchline
+    (`src/features/billing/support-intro.tsx`, 170). A still PNG of dez with
+    "YAY!" is in `docs/store/dez-yay.png`.
+  - **The crown** (`props/crown.svg`, built into `lottie/props/` by the same
+    converter) sits on the mascot only where a screen passes `crown` (the
+    Support sheet and its thank-you), in any pose listed in
+    `CROWN_SPOTS` (`src/components/mascot.tsx`), where each pose's head is, in
+    viewBox units. A new pose without a spot just goes without the crown.
   - Errors, `emptyBare`: the crash screen under "SOMETHING BROKE." (then just
     its one explanatory line), and the
     launch error (the lettering only when it's not just offline).

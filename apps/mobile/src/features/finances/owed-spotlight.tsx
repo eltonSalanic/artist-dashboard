@@ -11,6 +11,8 @@ import {
 import { Button } from '@/components/button';
 import { Icon, type IconName } from '@/components/icon';
 import { PosterText } from '@/components/poster-text';
+import { ShineText } from '@/components/shine-text';
+import { useSupporterKind, useSupporterKinds } from '@/features/billing/supporters';
 import { radius, spacing, useScheme, useShadows, useTokens } from '@/theme';
 import { shortDate } from '../board/format';
 import {
@@ -124,8 +126,11 @@ export function SpotlightFace({
   amount,
   cutout,
   squareRing = false,
+  userId,
 }: {
   name: string;
+  /** For a monthly supporter's gold heart on the face. */
+  userId?: string;
   icon?: IconName;
   size: number;
   standing: OwedStanding;
@@ -174,7 +179,7 @@ export function SpotlightFace({
             <Icon name={icon} size={Math.round(inner * 0.46)} color={tokens.background} />
           </View>
         ) : (
-          <Avatar name={name} size={inner} owed={owed} />
+          <Avatar name={name} size={inner} owed={owed} userId={userId} />
         )}
       </View>
       {owed && amount ? (
@@ -288,6 +293,7 @@ function FaceGrid({
           label={p.you ? `${firstName(p.name)} (you)` : firstName(p.name)}
           sub={p.standing === 'owed' ? expenseCount(p.owedEntries.length) : 'Square'}
           name={p.name}
+          userId={p.id}
           standing={p.standing}
           amount={formatMoney(p.owedCents, currency)}
           accessibilityLabel={`${p.name}${p.you ? ' (you)' : ''}: ${
@@ -310,6 +316,7 @@ function FaceTab({
   label,
   sub,
   name,
+  userId,
   icon,
   standing,
   amount,
@@ -320,6 +327,7 @@ function FaceTab({
   label: string;
   sub: string;
   name: string;
+  userId?: string;
   icon?: IconName;
   standing: OwedStanding;
   amount: string;
@@ -330,6 +338,7 @@ function FaceTab({
   const tokens = useTokens();
   const shadows = useShadows();
   const behind = selected ? tokens.card : tokens.background;
+  const supporter = useSupporterKind(userId);
   return (
     <Pressable
       accessibilityRole="tab"
@@ -349,20 +358,23 @@ function FaceTab({
     >
       <SpotlightFace
         name={name}
+        userId={userId}
         icon={icon}
         size={64}
         standing={standing}
         amount={amount}
         cutout={behind}
       />
-      <PosterText
+      <ShineText
+        gold={supporter !== null}
         variant="chip"
         color={tokens.foreground}
         numberOfLines={1}
-        style={{ marginTop: spacing.md + 2, fontSize: 13 }}
+        style={{ fontSize: 13 }}
+        containerStyle={{ marginTop: spacing.md + 2 }}
       >
         {label}
-      </PosterText>
+      </ShineText>
       <PosterText
         variant="meta"
         color={tokens.mutedForeground}
@@ -403,6 +415,7 @@ function EveryoneSpotlight({
   const paidBack = people.filter((p) => p.standing === 'paidBack');
   const nothing = people.filter((p) => p.standing === 'nothing');
   const named = (p: OwedPerson) => (p.you ? `${p.name} (you)` : p.name);
+  const supporters = useSupporterKinds();
   const squareLines = [
     paidBack.length > 0
       ? `${joinNames(paidBack.map(named))} ${paidBack.length === 1 ? 'is' : 'are'} all paid back.`
@@ -472,15 +485,16 @@ function EveryoneSpotlight({
               backgroundColor: pressed ? tokens.accent : 'transparent',
             })}
           >
-            <Avatar name={p.name} size={28} owed />
-            <PosterText
+            <Avatar name={p.name} size={28} owed userId={p.id} />
+            <ShineText
+              gold={supporters.has(p.id)}
               variant="caption"
               color={tokens.foreground}
               numberOfLines={1}
-              style={{ flex: 1 }}
+              containerStyle={{ flex: 1 }}
             >
               {named(p)}
-            </PosterText>
+            </ShineText>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
               <Money cents={p.owedCents} currency={currency} tone="owed" variant="caption" />
               <Icon

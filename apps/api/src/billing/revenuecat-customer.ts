@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BAND_WALL_PLAN } from '@artist/shared';
+import { SUPPORT, isTipProduct } from '@artist/shared';
 
 const date = z.string().nullish();
 
@@ -31,9 +31,28 @@ const subscriberSchema = z
               store: z.string().nullish(),
               unsubscribe_detected_at: date,
               billing_issues_detected_at: date,
+              // The latest charge: the first month or the last renewal.
+              purchase_date: date,
+              store_transaction_id: z.string().nullish(),
             })
             .loose(),
         ),
+        // One-time purchases, by product id.
+        non_subscriptions: z
+          .record(
+            z.string(),
+            z.array(
+              z
+                .object({
+                  id: z.string(),
+                  purchase_date: z.string(),
+                  store: z.string().nullish(),
+                  store_transaction_id: z.string().nullish(),
+                })
+                .loose(),
+            ),
+          )
+          .optional(),
       })
       .loose(),
   })
@@ -46,18 +65,29 @@ export interface ActiveEntitlement {
   isTrial: boolean;
   cancelled: boolean;
   billingIssue: boolean;
+  /** The latest charge, when RevenueCat names its store transaction. */
+  latestCharge: { storeTransactionId: string; chargedAt: Date } | null;
+}
+
+export interface TipPurchase {
+  productId: string;
+  /** The store's transaction id, else RevenueCat's own id for the purchase. */
+  storeTransactionId: string;
+  store: string | null;
+  purchasedAt: Date;
 }
 
 /**
- * The band_wall entitlement, if it's active right now. Null covers a person
- * RevenueCat has never seen and one whose entitlement has run out.
+ * The `supporter` entitlement (monthly support), if it's active right now.
+ * Null covers a person RevenueCat has never seen and one whose support has
+ * run out.
  */
 export function activeEntitlement(
   body: unknown,
   now: Date,
 ): ActiveEntitlement | null {
   const { subscriber } = subscriberSchema.parse(body);
-  const entitlement = subscriber.entitlements[BAND_WALL_PLAN.entitlement];
+  const entitlement = subscriber.entitlements[SUPPORT.entitlement];
   if (!entitlement) return null;
 
   // Null is a lifetime purchase or a grant with no end.
@@ -75,5 +105,28 @@ export function activeEntitlement(
     isTrial: subscription?.period_type === 'trial',
     cancelled: !!subscription?.unsubscribe_detected_at,
     billingIssue: !!subscription?.billing_issues_detected_at,
+    latestCharge:
+      subscription?.store_transaction_id && subscription.purchase_date
+        ? {
+            storeTransactionId: subscription.store_transaction_id,
+            chargedAt: new Date(subscription.purchase_date),
+          }
+        : null,
   };
+}
+
+/** Every one-time tip this person has bought, oldest first. */
+export function tipPurchases(body: unknown): TipPurchase[] {
+  const { subscriber } = subscriberSchema.parse(body);
+  return Object.entries(subscriber.non_subscriptions ?? {})
+    .filter(([productId]) => isTipProduct(productId))
+    .flatMap(([productId, purchases]) =>
+      purchases.map((p) => ({
+        productId,
+        storeTransactionId: p.store_transaction_id ?? p.id,
+        store: p.store?.toUpperCase() ?? null,
+        purchasedAt: new Date(p.purchase_date),
+      })),
+    )
+    .sort((a, b) => a.purchasedAt.getTime() - b.purchasedAt.getTime());
 }

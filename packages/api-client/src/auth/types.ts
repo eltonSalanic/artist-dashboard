@@ -4,6 +4,7 @@ import type {
   BoardTheme,
   LayoutItem,
   ShowStatusCategory,
+  SupporterKind,
 } from "@artist/shared";
 
 export interface TaskStatusDto {
@@ -52,6 +53,10 @@ export interface BoardMemberDto {
   email: string;
   displayName: string;
   avatarUrl: string | null;
+  /** Supports Band Wall right now: their name in gold. */
+  isSupporter: boolean;
+  /** Which kind: monthly supporters also get a small gold heart badge. */
+  supporterKind: SupporterKind | null;
 }
 
 export interface BoardDetailDto {
@@ -61,7 +66,7 @@ export interface BoardDetailDto {
   theme: BoardTheme;
   /** ISO 4217 code the band keeps its books in. */
   currency: string;
-  /** Whose subscription keeps the band open. Null once that account is gone. */
+  /** The band's owner. Null once that account is gone. */
   ownerId: string | null;
   statuses: TaskStatusDto[];
   showStatuses: ShowStatusDto[];
