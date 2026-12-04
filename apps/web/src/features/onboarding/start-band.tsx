@@ -1,21 +1,17 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { BOARD_PALETTES, type BoardPalette } from "@artist/shared";
 import { useCreateBoard } from "@artist/api-client";
 import { auth } from "@/lib/auth";
-import { selectBoard, useMe } from "@/lib/use-me";
-import { webCheckoutAvailable } from "@/lib/revenuecat";
+import { selectBoard } from "@/lib/use-me";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { ConfirmingPurchase } from "@/features/billing/confirming-purchase";
-import { SubscribeButtons } from "@/features/billing/subscribe-buttons";
-import { useSubscriptionCheckout } from "@/features/billing/use-subscription-checkout";
 import {
   finishBandDraft,
   justSignedUp,
@@ -27,28 +23,16 @@ import { SetupSteps } from "./setup-steps";
 /**
  * What someone in no band sees: step 2 of 3 for a new account, or the way
  * back in for someone who left every band. Name the band and pick its colour,
- * with its block drawn alongside; Continue opens RevenueCat's paywall when a
- * subscription is needed, and the band is created once the purchase is
- * confirmed, then "You're live".
- *
- * The API only creates a band for a subscriber, so the name and colour wait
- * in the browser through the checkout (and a closed tab).
+ * with its block drawn alongside; Continue creates the band, then
+ * "You're live". The name and colour are kept in the browser in case the tab
+ * closes before then.
  */
 export function StartBand({ email }: { email: string }) {
   const router = useRouter();
-  const me = useMe(true);
   const create = useCreateBoard();
-  const { subscription, subscribe, offering, opening, awaitingPurchase, stuck, retryConfirm } =
-    useSubscriptionCheckout(me.data?.user.id ?? "", email);
   const [name, setName] = useState("");
   const [palette, setPalette] = useState<BoardPalette>("playful");
   const [signingUp, setSigningUp] = useState(false);
-  // No RevenueCat paywall in this offering: show our own two plan buttons.
-  const [showPlans, setShowPlans] = useState(false);
-  // Paying in order to create this band: create it once the API agrees.
-  const [wantsBand, setWantsBand] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const started = useRef(false);
   const trimmed = name.trim();
 
   useEffect(() => {
@@ -70,42 +54,14 @@ export function StartBand({ email }: { email: string }) {
       router.push(`/live?band=${board.id}`);
     } catch {
       // The hook has already said why; the name stays for another go.
-      started.current = false;
-      setWantsBand(false);
     }
   };
-
-  const isPro = subscription.data?.isPro ?? false;
-  // Reads the current name and palette; only the purchase landing starts it.
-  const makeOnce = useEffectEvent(() => void make());
-  useEffect(() => {
-    if (!wantsBand || !isPro || started.current) return;
-    started.current = true;
-    makeOnce();
-  }, [wantsBand, isPro]);
 
   const next = (event: React.FormEvent) => {
     event.preventDefault();
     if (!trimmed || create.isPending) return;
-    setNotice(null);
     saveBandDraft({ name: trimmed, palette });
-    const block = subscription.data?.createBlock ?? null;
-
-    if (block === "ALREADY_OWNS_BAND") {
-      setNotice(
-        "A subscription covers one band, and you've got one. Delete it in Settings to start another.",
-      );
-      return;
-    }
-    setWantsBand(true);
-    if (block !== "NO_SUBSCRIPTION") return;
-    if (!webCheckoutAvailable()) {
-      setWantsBand(false);
-      setNotice("Start your free month from the Band Wall app on your phone, then come back.");
-      return;
-    }
-    if (offering?.hasPaywall) void subscribe();
-    else setShowPlans(true);
+    void make();
   };
 
   const signOut = async () => {
@@ -113,7 +69,7 @@ export function StartBand({ email }: { email: string }) {
     router.replace("/login");
   };
 
-  const working = opening || create.isPending || (wantsBand && isPro);
+  const working = create.isPending;
 
   return (
     <main className="flex flex-1 items-center justify-center p-6">
@@ -169,27 +125,10 @@ export function StartBand({ email }: { email: string }) {
             </div>
           </fieldset>
 
-          {notice && <p className="text-sm text-muted-foreground">{notice}</p>}
-
-          {awaitingPurchase ? (
-            <ConfirmingPurchase stuck={stuck} onRetry={retryConfirm} />
-          ) : showPlans && !isPro ? (
-            <div className="flex flex-col items-start gap-2">
-              <p className="text-sm text-muted-foreground">
-                Pick a plan to open {trimmed || "your band"}.
-              </p>
-              <SubscribeButtons
-                offering={offering}
-                onSubscribe={(plan) => void subscribe(plan)}
-                busy={opening}
-              />
-            </div>
-          ) : (
-            <Button type="submit" size="lg" className="self-start px-6" disabled={!trimmed || working}>
+          <Button type="submit" size="lg" className="self-start px-6" disabled={!trimmed || working}>
               {working && <Spinner data-icon="inline-start" />}
               Continue
             </Button>
-          )}
 
           <div className="mt-auto flex flex-col items-start gap-2 pt-2">
             <p className="text-sm text-muted-foreground">

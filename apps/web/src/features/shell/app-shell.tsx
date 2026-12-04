@@ -43,7 +43,6 @@ import { MentionsIndicator } from "@/features/mentions/mentions-indicator";
 import { ThemeToggle } from "@/features/shell/theme-toggle";
 import { CreateBandDialog } from "@/features/shell/create-band-dialog";
 import { StartBand } from "@/features/onboarding/start-band";
-import { SubscriptionPaywall } from "@/features/billing/subscription-paywall";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -84,25 +83,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // With billing enforced, an unpaid band's routes all answer 402, so the
-  // paywall stands in for every page rather than each page failing on its own.
-  const current = me.data.boards.find((b) => b.id === me.data?.board?.id);
-
   return (
     <PermissionsProvider role={me.data.membership.role}>
       <Header me={me.data} />
       <div className="flex flex-1 flex-col">
-        {current?.subscriptionRequired ? (
-          <SubscriptionPaywall
-            boardId={current.id}
-            boardName={current.name}
-            isOwner={current.isOwner}
-            userId={me.data.user.id}
-            email={me.data.user.email}
-          />
-        ) : (
-          children
-        )}
+        {children}
       </div>
     </PermissionsProvider>
   );
@@ -181,11 +166,7 @@ function Header({ me }: { me: MeResponse }) {
 
       <div className="flex items-center gap-4">
         <ThemeToggle />
-        {/* An unpaid band's mentions answer 402; its paywall says why. */}
-        {me.board &&
-          !me.boards.find((b) => b.id === me.board?.id)?.subscriptionRequired && (
-            <MentionsIndicator boardId={me.board.id} />
-          )}
+        {me.board && <MentionsIndicator boardId={me.board.id} />}
         {role === "ADMIN" && (
           <label className="flex items-center gap-2 text-xs text-muted-foreground">
             User view
@@ -275,11 +256,6 @@ function BandSwitcher({ me }: { me: MeResponse }) {
                   <span className="size-4" aria-hidden />
                 )}
                 <span className="min-w-0 truncate">{board.name}</span>
-                {board.subscriptionRequired && (
-                  <Badge variant="outline" className="ml-auto shrink-0">
-                    {board.isOwner ? "Needs renewing" : "Locked"}
-                  </Badge>
-                )}
               </DropdownMenuItem>
             ))}
           </DropdownMenuGroup>
