@@ -28,4 +28,5 @@ export const PHRASE_LETTERING = {
   nothingToAttach: [require('./nothing-to-attach.json'), require('./nothing-to-attach-dark.json')],
   youreIn: [require('./youre-in.json'), require('./youre-in-dark.json')],
   somethingBroke: [require('./something-broke.json'), require('./something-broke-dark.json')],
+  yay: [require('./yay.json'), require('./yay-dark.json')],
 } as const;

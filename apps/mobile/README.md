@@ -242,8 +242,10 @@ light and dark.
     so the page's own colour shows through.
   - `hero`: the Support sheet (104, crowned) and the no-band
     screen (120; any bigger and Continue goes under the tab bar).
-  - `sad` then `celebrate`: the "Just kidding" welcome's fake paywall and its
-    punchline (`src/features/billing/support-intro.tsx`, 170).
+  - `sad` then `celebrateBare` over "YAY!" lettering: the "Just kidding"
+    welcome's fake paywall and its punchline
+    (`src/features/billing/support-intro.tsx`, 170). A still PNG of dez with
+    "YAY!" is in `docs/store/dez-yay.png`.
   - **The crown** (`props/crown.svg`, built into `lottie/props/` by the same
     converter) sits on a supporter's own mascot in every pose listed in
     `CROWN_SPOTS` (`src/components/mascot.tsx`), where each pose's head is, in

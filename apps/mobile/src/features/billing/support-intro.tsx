@@ -10,7 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useMarkSupportIntroSeen, useMe, useMySupport } from '@artist/api-client';
 import { Button } from '@/components/button';
-import { MyMascot } from '@/components/mascot';
+import { MyMascot, PhraseLettering } from '@/components/mascot';
 import { requestSupportPulse } from './support-row';
 import { PosterText } from '@/components/poster-text';
 import { face, posterRadius, spacing, usePosterCanvas, useShadows } from '@/theme';
@@ -123,7 +123,10 @@ export function SupportIntro({
               entering={enter}
               style={{ alignItems: 'center', gap: spacing.md, alignSelf: 'stretch' }}
             >
-              <MyMascot pose="celebrate" width={170} />
+              <View style={{ alignItems: 'center', gap: spacing.xs }}>
+                <MyMascot pose="celebrateBare" width={170} />
+                <PhraseLettering phrase="yay" label="Yay!" />
+              </View>
               <PosterText
                 variant="display"
                 color={canvas.ink}
