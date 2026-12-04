@@ -5,7 +5,6 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { MASCOT_LOTTIE, type MascotName, type MascotPose } from '../../assets/mascots/lottie';
 import { MONTH_LETTERING, PHRASE_LETTERING } from '../../assets/mascots/lottie/lettering';
 import { PROP_LOTTIE } from '../../assets/mascots/lottie/props';
-import { useCrowned } from '@/features/billing/supporters';
 import { useMascot } from '@/features/mascot/mascot-preference';
 import { contrast, spacing, useScheme } from '@/theme';
 import { PosterText } from './poster-text';
@@ -202,8 +201,9 @@ const CROWN_SPOTS: Record<MascotName, Partial<Record<string, { x: number; y: num
  * The mascot this phone picked on the You tab (dez until it picks). Screens
  * render this rather than `Mascot`, so a change of mind shows everywhere.
  *
- * A supporter sees it wearing a crown (only on their own phone: nobody else
- * sees your mascot). `crown` forces it on or off, for the Support sheet.
+ * `crown` puts the supporter's crown on it. Only the Support sheet and its
+ * thank-you do: Elton chose (2026-12-04) to keep the crown there rather than
+ * on every mascot of a supporter; the gold ring on avatars says it elsewhere.
  */
 export function MyMascot({
   pose,
@@ -211,10 +211,9 @@ export function MyMascot({
   ...rest
 }: { pose: SharedPose; crown?: boolean } & Omit<Parameters<typeof Mascot>[0], 'name' | 'pose'>) {
   const { mascot } = useMascot();
-  const crowned = useCrowned();
   const spot = CROWN_SPOTS[mascot][pose as string];
   const figure = <Mascot name={mascot} pose={pose} {...rest} />;
-  if (!(crown ?? crowned) || !spot) return figure;
+  if (!crown || !spot) return figure;
 
   const width = rest.width ?? 160;
   const canvas = (MASCOT_LOTTIE[mascot] as Record<string, AnimationObject>)[pose as string];

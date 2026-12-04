@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import { toUserMessage, useMe } from '@artist/api-client';
+import { toUserMessage, useMe, useMySupport } from '@artist/api-client';
 import { ROLE_LABELS } from '@artist/shared';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
@@ -10,6 +10,7 @@ import { Section } from '@/components/section';
 import { Skeleton } from '@/components/skeleton';
 import { useSelectedBoard } from '@/features/board/selected-board';
 import { SupportRow, useSupportPulseRequest } from '@/features/billing/support-row';
+import { SupporterHeart, supporterLabel, supporterRing } from '@/features/billing/supporters';
 import { MascotSetting } from '@/features/mascot/mascot-setting';
 import { PushSetting } from '@/features/push/push-prompt';
 import { forgetThisDevice } from '@/features/push/push';
@@ -46,6 +47,8 @@ export function YouScreen() {
   const scheme = useScheme();
   const tokens = useTokens();
   const me = useMe(true);
+  // Your own gold ring (and heart, monthly), as everyone in your bands sees it.
+  const supporterKind = useMySupport().data?.supporterKind ?? null;
   const { board, boards } = useSelectedBoard();
   const [signingOut, setSigningOut] = useState(false);
   // From the "Just kidding" welcome: scroll down to Help and pulse the
@@ -90,7 +93,12 @@ export function YouScreen() {
           />
         </View>
       ) : (
-        <View accessible accessibilityRole="header" style={{ gap: spacing.md, alignItems: 'center' }}>
+        <View
+          accessible
+          accessibilityRole="header"
+          accessibilityLabel={`${me.data.user.displayName}${supporterLabel(supporterKind)}, ${me.data.user.email}`}
+          style={{ gap: spacing.md, alignItems: 'center' }}
+        >
           <View
             style={{
               width: 88,
@@ -100,11 +108,13 @@ export function YouScreen() {
               boxShadow: shadows.raised,
               alignItems: 'center',
               justifyContent: 'center',
+              ...(supporterKind && supporterRing(88)),
             }}
           >
             <PosterText variant="display" color={accent?.fg ?? canvas.background}>
               {me.data.user.displayName.trim().charAt(0).toUpperCase() || '?'}
             </PosterText>
+            {supporterKind === 'monthly' && <SupporterHeart size={88} backdrop={canvas.background} />}
           </View>
           <View style={{ gap: 2, alignSelf: 'stretch' }}>
             <PosterText

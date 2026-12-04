@@ -247,7 +247,8 @@ light and dark.
     (`src/features/billing/support-intro.tsx`, 170). A still PNG of dez with
     "YAY!" is in `docs/store/dez-yay.png`.
   - **The crown** (`props/crown.svg`, built into `lottie/props/` by the same
-    converter) sits on a supporter's own mascot in every pose listed in
+    converter) sits on the mascot only where a screen passes `crown` (the
+    Support sheet and its thank-you), in any pose listed in
     `CROWN_SPOTS` (`src/components/mascot.tsx`), where each pose's head is, in
     viewBox units. A new pose without a spot just goes without the crown.
   - Errors, `emptyBare`: the crash screen under "SOMETHING BROKE." (then just

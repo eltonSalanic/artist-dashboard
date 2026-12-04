@@ -114,7 +114,9 @@ export function BoardSettingsScreen({
       contentContainerStyle={{ padding: spacing.md, gap: spacing.md }}
     >
       <NotificationsSection boardId={boardId} />
-      {can('member.invite') && <MembersSection boardId={boardId} />}
+      {/* Everyone sees who's in the band; changing roles and removing
+          people stay with admins, inside. */}
+      <MembersSection boardId={boardId} />
       {can('member.invite') && (
         <View onLayout={onInviteLayout}>
           <InviteSection boardId={boardId} />
@@ -177,7 +179,9 @@ function MembersSection({ boardId }: { boardId: string }) {
   const remove = useRemoveMember(boardId);
   const changeRole = useUpdateMemberRole(boardId);
   const { can } = usePermissions();
-  const summary = useFinanceSummary(boardId, {}, can('finance.view'));
+  // Roles and removals go with inviting: the API gates them the same way.
+  const manage = can('member.invite');
+  const summary = useFinanceSummary(boardId, {}, manage && can('finance.view'));
   const members = board.data?.members ?? [];
 
   /**
@@ -241,7 +245,7 @@ function MembersSection({ boardId }: { boardId: string }) {
     <SectionCard
       title="Members"
       caption={members.length > 0 ? `${members.length} in the band` : null}
-      description="Tap someone’s role to change it."
+      description={manage ? 'Tap someone’s role to change it.' : 'Everyone in the band, and what they can do.'}
       action={<InfoButton topic="roles" />}
     >
       {board.isPending && <Skeleton width="100%" height={96} />}
@@ -255,15 +259,16 @@ function MembersSection({ boardId }: { boardId: string }) {
             <Avatar
               name={member.displayName}
               size={34}
-              // Gold for a supporter of Band Wall; yours shows as your crown.
-              supporter={member.isSupporter && member.userId !== me.data?.user.id}
+              // A gold ring on a supporter of Band Wall (you too), and a gold
+              // heart on a monthly one.
+              supporter={member.supporterKind}
             />
           }
           trailing={
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
               {member.userId === board.data?.ownerId ? (
                 <Badge label="Owner" variant="solid" />
-              ) : member.userId === me.data?.user.id ? (
+              ) : member.userId === me.data?.user.id || !manage ? (
                 <Badge label={ROLE_LABELS[member.role]} />
               ) : (
                 <RoleButton
@@ -276,7 +281,8 @@ function MembersSection({ boardId }: { boardId: string }) {
               )}
               {/* You cannot remove yourself here — that is leaving, not admin.
                   Nor the owner: only they can hand the band over. */}
-              {member.userId !== me.data?.user.id &&
+              {manage &&
+                member.userId !== me.data?.user.id &&
                 member.userId !== board.data?.ownerId && (
                 <Pressable
                   accessibilityRole="button"

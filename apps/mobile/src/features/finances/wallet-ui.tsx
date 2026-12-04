@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import { Pressable, View, type AccessibilityActionInfo, type AccessibilityActionEvent } from 'react-native';
-import { formatMoney } from '@artist/shared';
+import { formatMoney, type SupporterKind } from '@artist/shared';
 import { Icon, type IconName } from '@/components/icon';
 import { PosterText, type PosterVariant } from '@/components/poster-text';
 import { radius, spacing, useScheme, useShadows, useTokens } from '@/theme';
 import { initials } from './wallet-helpers';
 import { MONEY_COLORS } from '@/theme/money-colors';
-import { supporterRing, useIsSupporter } from '@/features/billing/supporters';
+import { SupporterHeart, supporterRing, useSupporterKind } from '@/features/billing/supporters';
 
 /**
  * The small kit the Finances screens share, after a banking app: a segmented
@@ -213,19 +213,25 @@ export function Avatar({
   owed = false,
   userId,
   supporter: known,
+  backdrop,
 }: {
   name: string;
   size?: number;
   owed?: boolean;
-  /** Whose face it is: a supporter of Band Wall gets a gold ring (not on you). */
+  /**
+   * Whose face it is: a supporter of Band Wall gets a gold ring, and a
+   * monthly one a gold heart badge too. You see your own.
+   */
   userId?: string;
-  /** Says outright whether to ring it, for a band other than the one on show. */
-  supporter?: boolean;
+  /** Says outright what kind of supporter, for a band other than the one on show. */
+  supporter?: SupporterKind | null;
+  /** The colour behind the avatar, for the heart badge's disc. */
+  backdrop?: string;
 }) {
   const tokens = useTokens();
   const red = MONEY_COLORS[useScheme()].negative;
-  const ringed = useIsSupporter(userId);
-  const supporter = known ?? ringed;
+  const looked = useSupporterKind(userId);
+  const supporter = known === undefined ? looked : known;
   return (
     <View
       accessible={false}
@@ -246,6 +252,7 @@ export function Avatar({
       >
         {initials(name)}
       </PosterText>
+      {supporter === 'monthly' && <SupporterHeart size={size} backdrop={backdrop ?? tokens.background} />}
     </View>
   );
 }

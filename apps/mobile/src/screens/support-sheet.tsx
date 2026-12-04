@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Alert, Pressable, Switch, View } from 'react-native';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { Alert, Keyboard, Pressable, ScrollView, Switch, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import * as WebBrowser from 'expo-web-browser';
@@ -12,6 +12,7 @@ import { PosterText } from '@/components/poster-text';
 import { SheetTint } from '@/components/sheet-tint';
 import { TextField } from '@/components/text-field';
 import { AmountSlider } from '@/features/billing/amount-slider';
+import { SupportHistory } from '@/features/billing/support-history';
 import { Nice, SixSevenHands } from '@/features/billing/amount-eggs';
 import {
   billingAvailable,
@@ -47,12 +48,22 @@ export function SupportSheet() {
   // Dev builds only: open a state directly, for screenshots and checks.
   const preview = __DEV__ ? params : {};
   const [thanked, setThanked] = useState(preview.preview === 'thanks');
+  const scroll = useRef<ScrollView>(null);
 
+  // A scroll view, so a long history still fits and the thank-you's fields
+  // can move clear of the keyboard: its insets grow by what the keyboard
+  // covers, and the thank-you scrolls its fields up into the space left.
   return (
-    <View style={{ paddingBottom: insets.bottom + spacing.md }}>
+    <ScrollView
+      ref={scroll}
+      automaticallyAdjustKeyboardInsets
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="interactive"
+      contentContainerStyle={{ paddingBottom: insets.bottom + spacing.md }}
+    >
       <SheetTint color={canvas.background} />
       {thanked ? (
-        <ThankYou />
+        <ThankYou scroll={scroll} />
       ) : (
         <Choose
           startMode={preview.mode === 'monthly' ? 'monthly' : 'oneTime'}
@@ -60,7 +71,7 @@ export function SupportSheet() {
           onThanked={() => setThanked(true)}
         />
       )}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -235,6 +246,8 @@ function Choose({
           <FooterLink label="Privacy" onPress={() => void WebBrowser.openBrowserAsync(BAND_WALL_LINKS.privacy)} />
         </View>
       </View>
+
+      <SupportHistory />
     </View>
   );
 }
@@ -318,7 +331,7 @@ function FooterLink({
  * After a purchase: the crown goes on, and whether (and as what) to show up
  * on the Thanks list on everyone's home page.
  */
-function ThankYou() {
+function ThankYou({ scroll }: { scroll: RefObject<ScrollView | null> }) {
   const canvas = usePosterCanvas();
   const me = useMe(true);
   const support = useMySupport();
@@ -327,6 +340,17 @@ function ThankYou() {
   const [show, setShow] = useState(saved?.showOnThanks ?? false);
   const [name, setName] = useState(saved?.thanksName ?? me.data?.user.displayName ?? '');
   const [project, setProject] = useState(saved?.projectName ?? '');
+
+  // Typing a name: once the keyboard is up (and the scroll view's insets
+  // have grown), bring the bottom up, so the name, the project field and
+  // Done all sit above the keyboard rather than the project field under it.
+  useEffect(() => {
+    if (!show) return;
+    const sub = Keyboard.addListener('keyboardDidShow', () =>
+      scroll.current?.scrollToEnd({ animated: true }),
+    );
+    return () => sub.remove();
+  }, [show, scroll]);
 
   const done = () =>
     save.mutate(
@@ -346,7 +370,7 @@ function ThankYou() {
           Thank you!
         </PosterText>
         <PosterText variant="body" color={canvas.soft} style={centred}>
-          You just kept Band Wall free for another band. The crown’s yours.
+          Thank you from the bottom of my heart. You are my goat!
         </PosterText>
       </View>
 
