@@ -17,7 +17,7 @@ amount, with a little thanks in return. The rules and setup are in
 - In scope: removing the paywall, gate and one-band limit (API, web, phone);
   the `support` offering's tips and monthly products; the Support sheet and its
   thank-you; the "Just kidding" welcome; the You tab row; supporters (crown,
-  gold ring, Thanks list); webhook and sync for tips and monthly support.
+  gold name, Thanks list); webhook and sync for tips and monthly support.
 - Out of scope: supporting from the web (no checkout there now); Android
   products; the App Store Connect and RevenueCat dashboard setup (done
   separately).
@@ -39,7 +39,7 @@ amount, with a little thanks in return. The rules and setup are in
 | PWYW-004 | Phone: remove the paywall; Support sheet, welcome, You row | Testing | — |
 | PWYW-005 | Phone: crown, gold ring, Thanks list | Testing | — |
 | PWYW-007 | "Your support" history (tips and months paid, `MonthlySupportCharge`) | Testing | — |
-| PWYW-008 | Gold ring on every supporter (you too), gold heart for monthly; crown only on the Support sheet | Testing | — |
+| PWYW-008 | Gold name with a shine on every supporter (you too; replaced the gold ring 2026-12-04), gold heart at the avatar's bottom left for monthly; crown only on the Support sheet | Testing | — |
 | PWYW-009 | Thank-you fields stay above the keyboard | Testing | — |
 | PWYW-006 | App Store products and RevenueCat `support` offering | Planned (Elton) | — |
 | PWYW-007 | A real sandbox tip and monthly purchase on the `preview` build | Planned | — |
@@ -48,7 +48,7 @@ amount, with a little thanks in return. The rules and setup are in
 
 - [x] Shared, API, api-client, web and phone unit tests and typechecks pass
 - [x] Simulator: the welcome's two beats, the You row pulse, the Support sheet (one time, monthly, $67, $69), the thank-you ([screenshots](../screenshots/pay-what-you-want/))
-- [ ] A sandbox tip makes you a supporter: gold ring on your avatar (yours and for bandmates), Thanks list entry once opted in
+- [ ] A sandbox tip makes you a supporter: your name in gold with a shine (yours and for bandmates), Thanks list entry once opted in
 - [ ] A sandbox monthly purchase adds the gold heart badge, and a row "Monthly" in Your support
 - [ ] Monthly support through the store, then Manage monthly support (Customer Center)
 - [ ] Restore purchases on a fresh install
