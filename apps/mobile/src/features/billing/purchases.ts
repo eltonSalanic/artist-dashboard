@@ -1,27 +1,29 @@
 import Purchases, {
-  INTRO_ELIGIBILITY_STATUS,
   PURCHASES_ERROR_CODE,
+  type CustomerInfo,
   type PurchasesError,
+  type PurchasesOffering,
   type PurchasesPackage,
 } from 'react-native-purchases';
-import RevenueCatUI, { PAYWALL_RESULT } from 'react-native-purchases-ui';
-import { BAND_WALL_PLAN } from '@artist/shared';
+import RevenueCatUI from 'react-native-purchases-ui';
+import { SUPPORT, type SupportAmount, type SupportMode } from '@artist/shared';
 import { env } from '@/lib/env';
 
 /**
- * RevenueCat on the phone. The subscription belongs to the person, so before
- * anything is bought or restored the SDK is logged in as the user's id, the
- * same app user id the web checkout and the API's webhook use.
+ * RevenueCat on the phone, for pay what you want (docs/billing.md). Band Wall
+ * is free; these buy optional support. Before anything is bought or restored
+ * the SDK is logged in as the user's id, the app user id the API's webhook
+ * matches on.
  *
- * Configured lazily, on the subscription screen, so a build without a key (or a
- * person who never opens the screen) never starts the SDK.
+ * Configured lazily, from the Support sheet, so a build without a key (or a
+ * person who never opens the sheet) never starts the SDK.
  */
 let configured = false;
 
 export const billingAvailable = () => !!env.revenueCatKey;
 
 async function ready(userId: string) {
-  if (!env.revenueCatKey) throw new Error("Subscriptions aren't set up in this build.");
+  if (!env.revenueCatKey) throw new Error("Payments aren't set up in this build.");
   if (!configured) {
     Purchases.configure({ apiKey: env.revenueCatKey, appUserID: userId });
     configured = true;
@@ -30,90 +32,55 @@ async function ready(userId: string) {
   }
 }
 
-const hasPro = (info: { entitlements: { active: Record<string, unknown> } }) =>
-  BAND_WALL_PLAN.entitlement in info.entitlements.active;
-
-/**
- * RevenueCat already has it, so selling it again would only add a duplicate.
- * Asked fresh: the SDK caches customer info for minutes, and a cached answer
- * can still show a subscription that has just expired (test subscriptions end
- * within the hour). Trusting it skipped the purchase and then waited forever
- * for the API to confirm a subscription that no longer existed.
- */
-const alreadySubscribed = async () => {
-  await Purchases.invalidateCustomerInfoCache();
-  return hasPro(await Purchases.getCustomerInfo());
-};
-
-/**
- * Whether the store still has an active subscription for this person, for
- * "Try again" while a purchase waits on the API: if it doesn't, there is
- * nothing left to confirm and the app should offer buying again.
- */
-export async function storeHasSubscription(userId: string): Promise<boolean> {
-  await ready(userId);
-  return alreadySubscribed();
+export interface SupportOption extends SupportAmount {
+  mode: SupportMode;
+  /** The store's price ("$9.99", "€10,99"), or the dollar amount when it didn't load. */
+  price: string;
+  /** Null when the offering didn't load: nothing to buy, the price is the fallback. */
+  pkg: PurchasesPackage | null;
 }
 
-export interface PlanOption {
-  pkg: PurchasesPackage;
-  /** The plan has a free trial this store account can still get. */
-  freeTrial: boolean;
+/** Each amount matched to its package in the offering, by package or product id. */
+export function optionsFrom(
+  offering: PurchasesOffering | null | undefined,
+): Record<SupportMode, SupportOption[]> {
+  const packages = offering?.availablePackages ?? [];
+  const find = (a: SupportAmount) =>
+    packages.find((p) => p.identifier === a.packageId) ??
+    packages.find((p) => p.product.identifier === a.productId) ??
+    null;
+  const of = (mode: SupportMode): SupportOption[] =>
+    SUPPORT[mode].map((a) => {
+      const pkg = find(a);
+      return { ...a, mode, pkg, price: pkg?.product.priceString ?? `$${a.amount}` };
+    });
+  return { oneTime: of('oneTime'), monthly: of('monthly') };
 }
 
+/** The amounts with no store behind them: what the sheet shows before (or without) RevenueCat. */
+export const fallbackOptions = () => optionsFrom(null);
+
 /**
- * The packages in the current offering, monthly first, each with whether its
- * free trial is on the table. Trial eligibility belongs to the Apple ID or
- * Google account (per subscription group), so one person gets one free
- * month, across every band they ever own.
- *
- * Android only lists a free phase to an eligible account. iOS lists the
- * intro offer to everyone and answers eligibility separately; "unknown"
- * (Apple couldn't tell) still shows the trial, and the store's own sheet
- * states the real terms before anyone pays.
+ * The `support` offering, fetched by its identifier: it isn't the project's
+ * current offering, so `offerings.current` would be the wrong one.
  */
-export async function planPackages(userId: string): Promise<PlanOption[]> {
+export async function supportOptions(userId: string): Promise<Record<SupportMode, SupportOption[]>> {
   await ready(userId);
   const offerings = await Purchases.getOfferings();
-  const order: string[] = [BAND_WALL_PLAN.plans.monthly.packageId, BAND_WALL_PLAN.plans.yearly.packageId];
-  const packages = [...(offerings.current?.availablePackages ?? [])].sort(
-    (a, b) => rank(order, a.identifier) - rank(order, b.identifier),
-  );
-
-  const eligibility =
-    process.env.EXPO_OS === 'ios'
-      ? await Purchases.checkTrialOrIntroductoryPriceEligibility(
-          packages.map((p) => p.product.identifier),
-        )
-      : {};
-  return packages.map((pkg) => {
-    const { product } = pkg;
-    const hasTrial = product.introPrice?.price === 0 || !!product.defaultOption?.freePhase;
-    const status = eligibility[product.identifier]?.status;
-    return {
-      pkg,
-      freeTrial: hasTrial && status !== INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_INELIGIBLE,
-    };
-  });
+  return optionsFrom(offerings.all[SUPPORT.offering]);
 }
 
-const rank = (order: string[], id: string) => {
-  const index = order.indexOf(id);
-  return index === -1 ? order.length : index;
-};
+export const hasMonthlySupport = (info: CustomerInfo) =>
+  SUPPORT.entitlement in info.entitlements.active;
 
-export type PurchaseOutcome = 'purchased' | 'cancelled' | 'not_entitled';
+export type SupportOutcome = 'purchased' | 'cancelled';
 
-/** Buys one package. Backing out of the store sheet is not an error. */
-export async function buySubscription(
-  userId: string,
-  pkg: PurchasesPackage,
-): Promise<PurchaseOutcome> {
+/** Buys one support package. Backing out of the store sheet is not an error. */
+export async function buySupport(userId: string, pkg: PurchasesPackage): Promise<SupportOutcome> {
   await ready(userId);
-  if (await alreadySubscribed()) return 'purchased';
   try {
-    const { customerInfo } = await Purchases.purchasePackage(pkg);
-    return hasPro(customerInfo) ? 'purchased' : 'not_entitled';
+    await Purchases.purchasePackage(pkg);
+    return 'purchased';
   } catch (error) {
     if ((error as PurchasesError).code === PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR) {
       return 'cancelled';
@@ -122,38 +89,18 @@ export async function buySubscription(
   }
 }
 
-export type PaywallOutcome = 'subscribed' | 'closed' | 'unavailable';
-
 /**
- * The paywall designed in RevenueCat, the same one the web opens. "unavailable"
- * means it couldn't be shown, so the caller falls back to its own plan list.
+ * Restores this store account's purchases onto this person. True when there
+ * was anything to restore: monthly support, or a tip.
  */
-export async function showPaywall(userId: string): Promise<PaywallOutcome> {
+export async function restoreSupport(userId: string): Promise<boolean> {
   await ready(userId);
-  if (await alreadySubscribed()) return 'subscribed';
-  const offerings = await Purchases.getOfferings();
-  if (!offerings.current) return 'unavailable';
-  const result = await RevenueCatUI.presentPaywall({ offering: offerings.current });
-  switch (result) {
-    case PAYWALL_RESULT.PURCHASED:
-      return 'subscribed';
-    case PAYWALL_RESULT.RESTORED:
-      return hasPro(await Purchases.getCustomerInfo()) ? 'subscribed' : 'closed';
-    case PAYWALL_RESULT.CANCELLED:
-      return 'closed';
-    default:
-      return 'unavailable';
-  }
+  const info = await Purchases.restorePurchases();
+  return hasMonthlySupport(info) || info.nonSubscriptionTransactions.length > 0;
 }
 
-/** Restores this store account's purchases onto this person. */
-export async function restoreSubscription(userId: string): Promise<boolean> {
-  await ready(userId);
-  return hasPro(await Purchases.restorePurchases());
-}
-
-/** RevenueCat's Customer Center: cancel, change plan, request a refund. */
-export async function manageSubscription(userId: string): Promise<void> {
+/** RevenueCat's Customer Center: cancel or change monthly support, ask for a refund. */
+export async function manageMonthlySupport(userId: string): Promise<void> {
   await ready(userId);
   await RevenueCatUI.presentCustomerCenter();
 }

@@ -50,7 +50,6 @@ import { RoleCard } from '@/features/help/role-card';
 import { useRoleIntro } from '@/features/help/role-intro';
 import { takeOnboardingIntent } from '@/features/onboarding/onboarding-state';
 import { StartBandScreen } from '@/screens/start-band';
-import { SubscriptionGate } from '@/features/billing/subscription-gate';
 import { radius, spacing, usePosterCanvas, useThemeColors } from '@/theme';
 
 /**
@@ -68,29 +67,6 @@ import { radius, spacing, usePosterCanvas, useThemeColors } from '@/theme';
 export function BoardHubScreen() {
   const colors = useThemeColors();
   const { board, boards, loading } = useSelectedBoard();
-
-  // With billing enforced, an unpaid band's routes all answer 402: the gate
-  // takes the widgets' place under the masthead, so the band is still named
-  // and switched the way it always is, instead of a wall of failed cards.
-  if (board?.subscriptionRequired) {
-    return (
-      <ScrollView
-        key={board.id}
-        style={{ flex: 1, backgroundColor: colors.background }}
-        contentInsetAdjustmentBehavior="automatic"
-        // The tab bar floats over the bottom, so the content keeps clear of it.
-        contentContainerStyle={{
-          flexGrow: 1,
-          padding: spacing.md,
-          paddingBottom: spacing.xxl + spacing.lg,
-          gap: spacing.md,
-        }}
-      >
-        <Masthead name={board.name} />
-        <SubscriptionGate boardId={board.id} name={board.name} />
-      </ScrollView>
-    );
-  }
 
   // Keyed by board, so an edit in progress never carries over to another band.
   if (board !== null) {

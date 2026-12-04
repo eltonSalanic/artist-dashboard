@@ -1,9 +1,8 @@
-import Purchases from 'react-native-purchases';
-import { showPaywall, storeHasSubscription } from './purchases';
+import { buySupport, optionsFrom, restoreSupport, supportOptions } from './purchases';
 
 const getOfferings = jest.fn();
-const getCustomerInfo = jest.fn();
-const presentPaywall = jest.fn();
+const purchasePackage = jest.fn();
+const restorePurchases = jest.fn();
 
 jest.mock('react-native-purchases', () => ({
   __esModule: true,
@@ -11,84 +10,73 @@ jest.mock('react-native-purchases', () => ({
     configure: jest.fn(),
     getAppUserID: jest.fn(async () => 'user-1'),
     getOfferings: (...args: unknown[]) => getOfferings(...args),
-    getCustomerInfo: (...args: unknown[]) => getCustomerInfo(...args),
-    invalidateCustomerInfoCache: jest.fn(async () => undefined),
+    purchasePackage: (...args: unknown[]) => purchasePackage(...args),
+    restorePurchases: (...args: unknown[]) => restorePurchases(...args),
   },
-  INTRO_ELIGIBILITY_STATUS: {},
-  PURCHASES_ERROR_CODE: {},
+  PURCHASES_ERROR_CODE: { PURCHASE_CANCELLED_ERROR: '1' },
 }));
-jest.mock('react-native-purchases-ui', () => ({
-  __esModule: true,
-  default: { presentPaywall: (...args: unknown[]) => presentPaywall(...args) },
-  PAYWALL_RESULT: {
-    NOT_PRESENTED: 'NOT_PRESENTED',
-    ERROR: 'ERROR',
-    CANCELLED: 'CANCELLED',
-    PURCHASED: 'PURCHASED',
-    RESTORED: 'RESTORED',
-  },
-}));
+jest.mock('react-native-purchases-ui', () => ({ __esModule: true, default: {} }));
 jest.mock('@/lib/env', () => ({ env: { revenueCatKey: 'test_key' } }), { virtual: true });
 
-const offering = { identifier: 'default' };
+const pkg = (identifier: string, productId: string, priceString: string) => ({
+  identifier,
+  product: { identifier: productId, priceString },
+});
 
-describe('showPaywall', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    getOfferings.mockResolvedValue({ current: offering });
-    getCustomerInfo.mockResolvedValue({ entitlements: { active: {} } });
+describe('supportOptions', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('reads the support offering by its identifier, not the current one', async () => {
+    getOfferings.mockResolvedValue({
+      current: { availablePackages: [pkg('tip_3', 'wrong', '$0.99')] },
+      all: {
+        support: {
+          availablePackages: [
+            pkg('tip_3', 'bandwall.tip.3', '$2.99'),
+            pkg('supporter_5', 'bandwall.supporter.5', '$4.99'),
+          ],
+        },
+      },
+    });
+    const options = await supportOptions('user-1');
+    expect(options.oneTime[0]).toMatchObject({ amount: 3, price: '$2.99' });
+    expect(options.monthly[0]).toMatchObject({ amount: 5, price: '$4.99' });
   });
 
-  it('never sells an active subscription again', async () => {
-    getCustomerInfo.mockResolvedValue({ entitlements: { active: { band_wall: {} } } });
-    await expect(showPaywall('user-1')).resolves.toBe('subscribed');
-    expect(presentPaywall).not.toHaveBeenCalled();
+  it('falls back to the plain amounts when the offering is missing', () => {
+    const options = optionsFrom(null);
+    expect(options.oneTime.map((o) => o.price)).toEqual(['$3', '$10', '$20', '$67', '$69', '$100']);
+    expect(options.monthly.every((o) => o.pkg === null)).toBe(true);
   });
 
-  it('opens the current offering', async () => {
-    presentPaywall.mockResolvedValue('PURCHASED');
-    await expect(showPaywall('user-1')).resolves.toBe('subscribed');
-    expect(presentPaywall).toHaveBeenCalledWith({ offering });
-  });
-
-  it('counts closing it as closed', async () => {
-    presentPaywall.mockResolvedValue('CANCELLED');
-    await expect(showPaywall('user-1')).resolves.toBe('closed');
-  });
-
-  it('only counts a restore that brought the subscription back', async () => {
-    presentPaywall.mockResolvedValue('RESTORED');
-    getCustomerInfo
-      .mockResolvedValueOnce({ entitlements: { active: {} } })
-      .mockResolvedValueOnce({ entitlements: { active: { band_wall: {} } } });
-    await expect(showPaywall('user-1')).resolves.toBe('subscribed');
-    getCustomerInfo.mockResolvedValue({ entitlements: { active: {} } });
-    await expect(showPaywall('user-1')).resolves.toBe('closed');
-  });
-
-  it.each(['ERROR', 'NOT_PRESENTED'])('falls back on %s', async (result) => {
-    presentPaywall.mockResolvedValue(result);
-    await expect(showPaywall('user-1')).resolves.toBe('unavailable');
-  });
-
-  it('falls back when there is no offering', async () => {
-    getOfferings.mockResolvedValue({ current: null });
-    await expect(showPaywall('user-1')).resolves.toBe('unavailable');
-    expect(presentPaywall).not.toHaveBeenCalled();
+  it('matches a package by product id when its package id differs', () => {
+    const options = optionsFrom({
+      availablePackages: [pkg('custom', 'bandwall.tip.69', '$68.99')],
+    } as never);
+    expect(options.oneTime[4]).toMatchObject({ amount: 69, price: '$68.99' });
   });
 });
 
-describe('storeHasSubscription', () => {
-  beforeEach(() => jest.clearAllMocks());
-
-  it('asks RevenueCat afresh rather than trusting the cached answer', async () => {
-    getCustomerInfo.mockResolvedValue({ entitlements: { active: {} } });
-    await expect(storeHasSubscription('user-1')).resolves.toBe(false);
-    expect(Purchases.invalidateCustomerInfoCache).toHaveBeenCalled();
+describe('buySupport', () => {
+  it('treats backing out of the store sheet as cancelled, not an error', async () => {
+    purchasePackage.mockRejectedValue({ code: '1' });
+    await expect(buySupport('user-1', {} as never)).resolves.toBe('cancelled');
   });
 
-  it('says yes while the entitlement is active', async () => {
-    getCustomerInfo.mockResolvedValue({ entitlements: { active: { band_wall: {} } } });
-    await expect(storeHasSubscription('user-1')).resolves.toBe(true);
+  it('passes other failures on', async () => {
+    purchasePackage.mockRejectedValue({ code: '2', message: 'network' });
+    await expect(buySupport('user-1', {} as never)).rejects.toMatchObject({ code: '2' });
+  });
+});
+
+describe('restoreSupport', () => {
+  it('finds monthly support or a tip', async () => {
+    restorePurchases.mockResolvedValue({
+      entitlements: { active: {} },
+      nonSubscriptionTransactions: [{ productIdentifier: 'bandwall.tip.3' }],
+    });
+    await expect(restoreSupport('user-1')).resolves.toBe(true);
+    restorePurchases.mockResolvedValue({ entitlements: { active: {} }, nonSubscriptionTransactions: [] });
+    await expect(restoreSupport('user-1')).resolves.toBe(false);
   });
 });

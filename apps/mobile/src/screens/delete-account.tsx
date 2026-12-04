@@ -6,7 +6,7 @@ import {
   notify,
   toUserMessage,
   useDeleteAccount,
-  useMySubscription,
+  useMySupport,
 } from '@artist/api-client';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
@@ -44,14 +44,15 @@ const STORE_SUBSCRIPTIONS = {
 export function DeleteAccountScreen() {
   const canvas = usePosterCanvas();
   const tokens = useTokens();
-  const subscription = useMySubscription();
+  // Monthly support renews in the store until it's cancelled there.
+  const monthly = useMySupport().data?.monthly;
   const deleteAccount = useDeleteAccount();
   const [typed, setTyped] = useState('');
   const [blocking, setBlocking] = useState<{ id: string; name: string }[]>([]);
 
   const store =
-    subscription.data?.willRenew && subscription.data.store
-      ? STORE_SUBSCRIPTIONS[subscription.data.store as keyof typeof STORE_SUBSCRIPTIONS]
+    monthly?.willRenew && monthly.active
+      ? STORE_SUBSCRIPTIONS[monthly.store as keyof typeof STORE_SUBSCRIPTIONS]
       : undefined;
   const confirmed = typed.trim().toUpperCase() === CONFIRM_WORD;
 

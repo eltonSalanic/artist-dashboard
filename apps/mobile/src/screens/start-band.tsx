@@ -1,6 +1,5 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
@@ -8,12 +7,7 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
-import {
-  useCreateBoard,
-  useMe,
-  usePurchaseConfirmation,
-  useRefreshSubscription,
-} from '@artist/api-client';
+import { useCreateBoard, useMe } from '@artist/api-client';
 import { BOARD_PALETTES, BoardPalettes, type BoardPalette } from '@artist/shared';
 import { Button } from '@/components/button';
 import { FieldHeadings, FieldLabel } from '@/components/field-label';
@@ -23,7 +17,6 @@ import { TextField } from '@/components/text-field';
 import type { TextInput } from '@/components/text-input';
 import { useRequiredFields } from '@/features/forms/required-fields';
 import { useSelectedBoard } from '@/features/board/selected-board';
-import { billingAvailable, showPaywall } from '@/features/billing/purchases';
 import {
   clearBandDraft,
   loadBandDraft,
@@ -32,43 +25,25 @@ import {
   setOnboardingIntent,
 } from '@/features/onboarding/onboarding-state';
 import { StepProgress } from '@/features/onboarding/step-progress';
-import { useRetryConfirmation } from '@/features/billing/use-retry-confirmation';
-import { reportError } from '@/lib/report-error';
 import { concentric, posterRadius, posterSlot, spacing, usePosterCanvas, useScheme } from '@/theme';
 
 /**
  * Step 2 of 3 for someone starting a band, and what anyone in no band sees:
  * name the band and pick its colour, with its block on the wall drawn as you
- * type. Continue opens the RevenueCat paywall when a subscription is needed,
- * and the band is created once the purchase is confirmed, then "You're live".
+ * type. Continue creates the band, then "You're live". Band Wall is free.
  *
- * Nothing reaches the API until then (it only creates a band for a subscriber),
- * so the name and colour are kept on the phone: closing the paywall, or the
- * app, leaves them filled in for next time.
+ * The name and colour are kept on the phone until the band exists, so closing
+ * the app leaves them filled in for next time.
  */
 export function StartBandScreen() {
   const canvas = usePosterCanvas();
   const scheme = useScheme();
   const me = useMe(true);
-  const userId = me.data?.user.id ?? '';
   const { select } = useSelectedBoard();
   const create = useCreateBoard();
-  const refresh = useRefreshSubscription();
-  const { subscription, awaiting, stuck, confirm, reset } = usePurchaseConfirmation();
   const [name, setName] = useState('');
   const [palette, setPalette] = useState<BoardPalette>('playful');
   const [busy, setBusy] = useState(false);
-  // Bought in order to create this band: create it once the API agrees.
-  const [creating, setCreating] = useState(false);
-  // Ended in the store: back to the name and the Continue button, nothing to create.
-  const { retry, retrying } = useRetryConfirmation(userId, {
-    confirm,
-    reset: () => {
-      reset();
-      setCreating(false);
-    },
-  });
-  const started = useRef(false);
   // Read once: the step count belongs to the first visit straight after signing up.
   const [signingUp] = useState(() => onboardingIntent() === 'signup');
 
@@ -96,64 +71,20 @@ export function StartBandScreen() {
       router.push(`/band-live?boardId=${board.id}`);
     } catch {
       // The hook has already said why; the name stays for another go.
-      started.current = false;
-    } finally {
-      setCreating(false);
     }
   };
-
-  const isPro = subscription.data?.isPro ?? false;
-  const makeOnce = useEffectEvent(() => void refresh().then(make));
-  useEffect(() => {
-    if (!creating || !isPro || started.current) return;
-    started.current = true;
-    makeOnce();
-  }, [creating, isPro]);
 
   const next = async () => {
     if (busy) return;
     const missing = required.check();
     if (missing) return missing.focus();
     saveBandDraft({ name: trimmed, palette });
-    const createBlock = subscription.data?.createBlock ?? null;
-
-    if (createBlock === 'ALREADY_OWNS_BAND') {
-      Alert.alert(
-        "You've already got a band",
-        'A subscription covers one band. Delete yours in its settings and you can start a new one.',
-      );
-      return;
-    }
-    if (createBlock !== 'NO_SUBSCRIPTION') {
-      setBusy(true);
-      await make();
-      setBusy(false);
-      return;
-    }
-    if (!billingAvailable()) {
-      Alert.alert('Subscribe on the web', 'Start your free month on Band Wall on the web, then come back here.');
-      return;
-    }
-
     setBusy(true);
-    try {
-      const outcome = await showPaywall(userId);
-      if (outcome === 'subscribed') {
-        confirm();
-        setCreating(true);
-      } else if (outcome === 'unavailable') {
-        Alert.alert("Plans didn't load", 'Check your connection and try again.');
-      }
-      // Closed: stay here with the name kept.
-    } catch (error) {
-      reportError(error, { where: 'startBand.paywall' });
-      Alert.alert("That didn't work", 'Try again in a moment.');
-    } finally {
-      setBusy(false);
-    }
+    await make();
+    setBusy(false);
   };
 
-  const working = busy || creating || create.isPending;
+  const working = busy || create.isPending;
 
   return (
     <KeyboardAvoidingView
@@ -248,23 +179,9 @@ export function StartBandScreen() {
           </View>
         </FieldHeadings>
 
-        {awaiting && !stuck && (
-          <PosterText variant="body" color={canvas.soft} style={styles.centred}>
-            Confirming your free month…
-          </PosterText>
-        )}
-        {stuck && (
-          <View style={{ gap: spacing.sm }}>
-            <PosterText variant="body" color={canvas.soft} style={styles.centred}>
-              {"We can't confirm your purchase yet. If you bought it, you're covered, so there's no need to buy again."}
-            </PosterText>
-            <Button title="Try again" variant="secondary" loading={retrying} onPress={() => void retry()} />
-          </View>
-        )}
-
         <Button
           title="Continue"
-          loading={working && !stuck}
+          loading={working}
           disabled={working}
           onPress={() => void next()}
         />

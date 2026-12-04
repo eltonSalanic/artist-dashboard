@@ -23,7 +23,6 @@ import {
 } from '@artist/shared';
 import {
   useBoard,
-  useBoardSubscription,
   useDeleteBoard,
   useTransferBoard,
   useCreateShowStatus,
@@ -113,7 +112,6 @@ export function BoardSettingsScreen({
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ padding: spacing.md, gap: spacing.md }}
     >
-      <SubscriptionSection boardId={boardId} />
       <NotificationsSection boardId={boardId} />
       {can('member.invite') && <MembersSection boardId={boardId} />}
       {can('member.invite') && (
@@ -918,43 +916,15 @@ function PaletteSection({ boardId }: { boardId: string }) {
   );
 }
 
-/**
- * Whose subscription covers the band. Its owner gets a row through to their
- * subscription; everyone else just sees who that is.
- */
-function SubscriptionSection({ boardId }: { boardId: string }) {
-  const subscription = useBoardSubscription(boardId);
-  const sub = subscription.data;
-  if (!sub) return null;
-  return (
-    <SectionCard title="Subscription">
-      {sub.isOwner ? (
-        <Row
-          first
-          title={sub.isPro ? 'Subscribed to Band Wall' : 'Subscribe to Band Wall'}
-          meta="You own this band, so yours covers everyone in it"
-          onPress={() => router.push(`/board/${boardId}/subscribe`)}
-        />
-      ) : (
-        <Row
-          first
-          title={sub.ownerName ? `${sub.ownerName} owns this band` : 'Covered by the owner'}
-          meta="Their subscription covers everyone in it"
-        />
-      )}
-    </SectionCard>
-  );
-}
-
 /** What only a band's owner can do. Not a role; the API checks the owner too. */
 function OwnerSection({ boardId }: { boardId: string }) {
   const me = useMe(true);
   const board = useBoard(boardId);
-  const subscription = useBoardSubscription(boardId);
+  const isOwner = useMe(true).data?.boards.find((b) => b.id === boardId)?.isOwner;
   const transfer = useTransferBoard(boardId);
   const remove = useDeleteBoard(boardId);
   const [typed, setTyped] = useState('');
-  if (!subscription.data?.isOwner) return null;
+  if (!isOwner) return null;
 
   const name = board.data?.name ?? '';
   const others = (board.data?.members ?? []).filter((m) => m.userId !== me.data?.user.id);
@@ -975,7 +945,7 @@ function OwnerSection({ boardId }: { boardId: string }) {
   const confirmTransfer = (userId: string, displayName: string) =>
     Alert.alert(
       `Hand the band to ${displayName}?`,
-      "They need their own subscription and no band of their own. You'll stay on as an admin.",
+      "They'll own it from now on. You'll stay on as an admin.",
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Hand it over', onPress: () => transfer.mutate(userId) },
