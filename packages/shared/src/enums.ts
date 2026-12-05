@@ -52,6 +52,7 @@ export const WidgetTypes = [
   'CUSTOM',
   'ACTIVITY_FEED',
   'FINANCES',
+  'AVAILABILITY',
   'CALENDAR',
 ] as const;
 export type WidgetType = (typeof WidgetTypes)[number];
@@ -89,3 +90,10 @@ export const SubscriptionStores = [
   'PROMOTIONAL',
 ] as const;
 export type SubscriptionStore = (typeof SubscriptionStores)[number];
+
+/**
+ * An availability poll. CONFIRM asks "are you free on this day?"; FIND asks
+ * "which of these days, and maybe times, work for you?".
+ */
+export const PollKinds = ['CONFIRM', 'FIND'] as const;
+export type PollKind = (typeof PollKinds)[number];

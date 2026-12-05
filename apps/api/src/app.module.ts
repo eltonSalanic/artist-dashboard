@@ -33,6 +33,7 @@ import { NotesModule } from './notes/notes.module.js';
 import { LinksModule } from './links/links.module.js';
 import { FinancesModule } from './finances/finances.module.js';
 import { BillingModule } from './billing/billing.module.js';
+import { PollsModule } from './polls/polls.module.js';
 
 @Module({
   imports: [
@@ -69,6 +70,7 @@ import { BillingModule } from './billing/billing.module.js';
     AttachmentsModule,
     MentionsModule,
     FinancesModule,
+    PollsModule,
   ],
   controllers: [HealthController],
   providers: [

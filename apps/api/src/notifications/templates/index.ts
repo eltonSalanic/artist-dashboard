@@ -155,6 +155,39 @@ const expensePaidBack: TemplateRenderer = (payload) => {
   };
 };
 
+/**
+ * Trigger 9 — an admin asked when you're free. The question is written when
+ * the poll is made (pollQuestion in @artist/shared) and frozen in the payload.
+ */
+const pollCreated: TemplateRenderer = (payload) => {
+  const actorName = str(payload, 'actorName') || 'An admin';
+  const title = str(payload, 'pollTitle') || 'Availability';
+  const question = str(payload, 'question');
+  return {
+    title: `${actorName}: ${title}`,
+    body: question || 'When are you free?',
+  };
+};
+
+/** Trigger 10 — an admin nudged the people who haven't answered yet. */
+const pollNudge: TemplateRenderer = (payload) => {
+  const title = str(payload, 'pollTitle') || 'Availability';
+  const question = str(payload, 'question');
+  return {
+    title: `Still waiting on you: ${title}`,
+    body: question || 'Let the band know when you are free.',
+  };
+};
+
+/** Trigger 11 — to admins: the last person asked has answered. */
+const pollComplete: TemplateRenderer = (payload) => {
+  const title = str(payload, 'pollTitle') || 'Availability';
+  return {
+    title: `Everyone has answered: ${title}`,
+    body: 'Open it to see what works for the band.',
+  };
+};
+
 export const templates: Record<string, TemplateRenderer> = {
   diagnostic,
   'comment-mention': commentMention,
@@ -167,4 +200,7 @@ export const templates: Record<string, TemplateRenderer> = {
   'event-reminder-due': eventReminderDue,
   'expense-owed': expenseOwed,
   'expense-paid-back': expensePaidBack,
+  'poll-created': pollCreated,
+  'poll-nudge': pollNudge,
+  'poll-complete': pollComplete,
 };

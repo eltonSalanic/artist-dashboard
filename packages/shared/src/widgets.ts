@@ -35,6 +35,7 @@ export const WIDGET_META: Record<WidgetType, WidgetMeta> = {
   ACTIVITY_FEED: { title: 'Activity' },
   CUSTOM: { title: 'Notes' },
   FINANCES: { title: 'Finances' },
+  AVAILABILITY: { title: 'Availability' },
   // A full page rather than a card on either platform, but listed so this map
   // stays exhaustive over `WidgetType` and a new widget cannot be forgotten.
   CALENDAR: { title: 'Calendar' },
