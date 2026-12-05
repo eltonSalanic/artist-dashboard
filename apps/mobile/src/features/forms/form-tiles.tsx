@@ -226,11 +226,11 @@ export function VenueTile({
     },
   ];
   return (
-    <FactTile ink={ink} label="Venue" value="" wide>
+    <FactTile ink={ink} label="Location" value="" wide>
       <View style={{ gap: spacing.sm }}>
         <TextInput
-          accessibilityLabel="Venue name"
-          placeholder="The venue's name"
+          accessibilityLabel="Location name"
+          placeholder="Location Name"
           placeholderTextColor={tokens.mutedForeground}
           value={name}
           onChangeText={onChangeName}
@@ -239,8 +239,8 @@ export function VenueTile({
           style={input}
         />
         <TextInput
-          accessibilityLabel="Venue address"
-          placeholder="Street, city — opens in Maps"
+          accessibilityLabel="Address"
+          placeholder="Address"
           placeholderTextColor={tokens.mutedForeground}
           value={address}
           onChangeText={onChangeAddress}
