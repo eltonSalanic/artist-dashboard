@@ -258,6 +258,7 @@ function MembersSection({ boardId }: { boardId: string }) {
           // heart on a monthly one's face.
           titleGold={member.supporterKind !== null}
           meta={member.email}
+          leadWidth={34}
           lead={
             <Avatar
               name={member.displayName}

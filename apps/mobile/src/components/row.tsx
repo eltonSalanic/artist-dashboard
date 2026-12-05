@@ -5,6 +5,9 @@ import { PosterText } from './poster-text';
 import { ShineText } from './shine-text';
 import { useInSectionCard } from './section';
 
+/** The lead's usual width: a dot or a small icon. */
+const LEAD = 18;
+
 /**
  * A list row: something small on the left, a title, a quieter line under it,
  * and something small on the right.
@@ -18,6 +21,7 @@ import { useInSectionCard } from './section';
 export function Row({
   title,
   titleGold = false,
+  leadWidth = LEAD,
   meta,
   lead,
   trailing,
@@ -31,6 +35,12 @@ export function Row({
   title: string;
   /** A supporter of Band Wall: the title in gold, with a shine passing over it. */
   titleGold?: boolean;
+  /**
+   * How wide the lead is, when it's bigger than a dot or an icon: an avatar.
+   * The text then starts clear of it, a little further off, with a touch more
+   * room between the title and the line under it.
+   */
+  leadWidth?: number;
   meta?: string | null;
   lead?: ReactNode;
   trailing?: ReactNode;
@@ -50,11 +60,16 @@ export function Row({
   // text would start a step in from the card's caption. Pulled out by that
   // inset, the text lines up and the press highlight reaches the card's edge.
   const inCard = useInSectionCard();
+  const wide = leadWidth > LEAD;
 
   const body = (
     <>
-      {lead !== undefined && <View style={{ width: 18, alignItems: 'center' }}>{lead}</View>}
-      <View style={{ flex: 1, gap: 2 }}>
+      {lead !== undefined && (
+        <View style={{ width: leadWidth, alignItems: 'center', marginRight: wide ? spacing.xs : 0 }}>
+          {lead}
+        </View>
+      )}
+      <View style={{ flex: 1, gap: wide ? spacing.xs : 2 }}>
         <ShineText
           gold={titleGold}
           variant="rowTitle"
