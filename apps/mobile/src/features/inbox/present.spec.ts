@@ -6,6 +6,9 @@ const base: MentionNotificationDto = {
   kind: 'MENTION',
   taskId: 't1',
   entryId: null,
+  pollId: null,
+  pollAnswered: null,
+  pollClosed: null,
   boardId: 'b1',
   boardName: 'Velvet Static',
   actorName: 'Riley Park',
@@ -122,5 +125,34 @@ describe('splitHandles', () => {
     expect(splitHandles('No handle here.', 'Quinn Ellis')).toEqual([
       { type: 'text', value: 'No handle here.' },
     ]);
+  });
+});
+
+describe('inboxCardContent for a poll', () => {
+  const poll: MentionNotificationDto = {
+    ...base,
+    kind: 'POLL',
+    taskId: null,
+    pollId: 'p1',
+    pollAnswered: false,
+    pollClosed: false,
+    taskTitle: 'Rehearsal availability',
+    excerpt: 'Are you available on December 10 at 7 PM?',
+  };
+
+  it('leads with the question and asks for an answer', () => {
+    expect(inboxCardContent(poll)).toMatchObject({
+      kind: 'Availability',
+      lead: 'Are you available on December 10 at 7 PM?',
+      task: 'Rehearsal availability',
+      detail: 'Tap to answer.',
+    });
+  });
+
+  it('says when you have answered, and when it is closed', () => {
+    expect(inboxCardContent({ ...poll, pollAnswered: true }).detail).toBe(
+      'You answered. Tap to change it.',
+    );
+    expect(inboxCardContent({ ...poll, pollAnswered: true, pollClosed: true }).detail).toBe('Closed');
   });
 });

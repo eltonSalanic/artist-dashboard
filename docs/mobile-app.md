@@ -1865,6 +1865,15 @@ inbox's "Clear all" stays a word, as the guidance keeps text for actions with
 no standard symbol; the in-sheet header of the attachment name sheet is drawn
 in content, not a bar.
 
+### Availability polls (2026-12-05)
+
+Built on `feat/availability-polls`, phone only. A new hub card and spoke
+(`AVAILABILITY`), the poll screen (`/board/:boardId/poll/:pollId`), two form
+kinds (`form/poll?poll=CONFIRM|FIND`, `form/poll-answer?id=`), and the event
+form filled in from a poll (`form/event?pollId=&day=&start=&end=`). Pushes with
+a `pollId` open the poll. Rules and screens:
+[availability-polls.md](availability-polls.md).
+
 ### P18 — Join links
 
 Chosen 2026-10-20, replacing the email-invite code flow (P10c invites, the

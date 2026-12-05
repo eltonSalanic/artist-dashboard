@@ -203,7 +203,7 @@ export interface InboxLine {
   title: string;
   excerpt: string;
   ago: string;
-  kind: 'MENTION' | 'PAYBACK' | 'PAID_BACK';
+  kind: 'MENTION' | 'PAYBACK' | 'PAID_BACK' | 'POLL';
   url: string;
 }
 
@@ -688,7 +688,9 @@ export function buildWidgetModel(input: WidgetInput, now = new Date()): HomeWidg
         url:
           m.kind === 'MENTION' && m.taskId
             ? `${APP_SCHEME}/board/${m.boardId}/task/${m.taskId}`
-            : `${APP_SCHEME}/board/${m.boardId}/w/FINANCES`,
+            : m.kind === 'POLL' && m.pollId
+              ? `${APP_SCHEME}/board/${m.boardId}/poll/${m.pollId}`
+              : `${APP_SCHEME}/board/${m.boardId}/w/FINANCES`,
       })),
     },
     notes,

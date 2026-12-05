@@ -52,12 +52,16 @@ These are the rules the trigger table follows. New triggers should too.
 | 6c | **"Remind me at" on a show, rehearsal or meeting** (`event-reminder-due`) | Only the person who set it | At `EventReminder.remindAt` | `ReminderDueJob` (cron) | "Reminder: Bowery Ballroom" / when · location | No | ☑ |
 | 7 | **A member paid out of pocket** (`expense-owed`) | Board admins, minus the payer and whoever logged it | Immediate, when an expense becomes owed back (logged, or edited into someone's pocket) | `FinancesService.create` / `update` (`tellAdminsOwed`) | "Sam paid $50.00" / Paid for Van tire. | Yes (`PAYBACK`) | ☑ |
 | 8 | **You were paid back** (`expense-paid-back`) | The member who paid | Immediate; one alert for a pay-back-all | `FinancesService.payBack` / `payBackMember` (`markPaidBack`) | "You were paid back: Van tire ($50.00)" / Riley paid you back from the band fund. | Yes (`PAID_BACK`) | ☑ |
+| 9 | **Asked when you're free** (`poll-created`) | Everyone the admin picked, minus the admin | Immediate | `PollsService.create` | "Dana: Rehearsal availability" / Are you available on December 10 at 7 PM? (or: Enter your availability for Dec 10 – Dec 20) | Yes (`POLL`) | ☑ (on `feat/availability-polls`) |
+| 10 | **Nudged to answer a poll** (`poll-nudge`) | Everyone asked who hasn't answered, minus the admin | When an admin taps Nudge; once an hour per poll at most | `PollsService.nudge` | "Still waiting on you: Rehearsal availability" / the question | No | ☑ (on `feat/availability-polls`) |
+| 11 | **Everyone answered a poll** (`poll-complete`) | Board admins, minus whoever answered last | Once per poll, when the last person asked answers | `PollsService.answer` | "Everyone has answered: Rehearsal availability" / Open it to see what works for the band. | No | ☑ (on `feat/availability-polls`) |
 
 Push wording lives in each template's `push` block in
 [`apps/api/src/notifications/templates/index.ts`](../apps/api/src/notifications/templates/index.ts);
 the examples above use sample names. "In the Inbox" means the trigger also
 writes a `MentionNotification` row of that `InboxKind`, so it shows on the phone's
-Inbox tab until dismissed. The other seven reach people only by push.
+Inbox tab until dismissed. The others reach people only by push. Poll pushes
+carry `pollId` and open the poll ([availability-polls.md](availability-polls.md)).
 
 Two further triggers were specified and then deliberately dropped — see
 [Considered and dropped](#considered-and-dropped).
@@ -286,7 +290,7 @@ quiet in the other. Categories are coarser than triggers on purpose:
 |---|---|
 | `mentions` | 1 |
 | `assignments` | 2, 3 |
-| `schedule` | 4, 5 |
+| `schedule` | 4, 5, 9, 10, 11 |
 | `reminders` | 6, 6b, 6c |
 | `approvals` (shown as "Paybacks") | 7, 8 |
 

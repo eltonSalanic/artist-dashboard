@@ -63,6 +63,7 @@ export * from './planning/use-events';
 export * from './planning/use-focus';
 export * from './planning/use-goals';
 export * from './planning/use-reminders';
+export * from './polls/use-polls';
 export * from './settings/use-invites';
 export * from './settings/use-members';
 export * from './settings/use-notification-preferences';

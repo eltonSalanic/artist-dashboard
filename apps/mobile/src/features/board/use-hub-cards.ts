@@ -8,6 +8,7 @@ import {
   useGoals,
   useMe,
   usePermissions,
+  usePolls,
   useReminders,
   useTasks,
 } from '@artist/api-client';
@@ -17,6 +18,8 @@ import {
   activityText,
   categoryLabel,
   formatMoney,
+  formatPollDay,
+  pollTitle,
   resolveWidgetColor,
   type BoardTheme,
   type CardWidgetType,
@@ -52,6 +55,8 @@ export interface HubCard {
   primaryTone?: 'positive' | 'negative';
   /** One line under it, or null. */
   qualifier: string | null;
+  /** What an empty card says instead of "Nothing yet". */
+  empty?: string;
   /** Something wants attention today — the card picks up an accent. */
   urgent: boolean;
   loading: boolean;
@@ -138,6 +143,7 @@ export function useHubCards(boardId: string, theme: BoardTheme): HubCards {
   const [financePeriod] = useFinancePeriod(boardId);
   const financeRange = usePeriodRange(financePeriod);
   const finances = useFinanceSummary(boardId, financeRange, can('finance.view'));
+  const polls = usePolls(boardId, { open: true });
 
   const summaries: Record<WidgetType, Omit<HubCard, keyof CardChrome>> = {
     FOCUS: (() => {
@@ -335,6 +341,60 @@ export function useHubCards(boardId: string, theme: BoardTheme): HubCards {
             amount: money(c.cents),
           })),
         ].slice(0, LINES),
+      };
+    })(),
+
+    AVAILABILITY: (() => {
+      const open = polls.data ?? [];
+      const myId = me.data?.user.id;
+      // Waiting on me: open polls I was asked on and haven't answered.
+      const mine = open.filter((poll) =>
+        poll.invitees.some((i) => i.userId === myId && i.answeredAt === null),
+      );
+      const tally = (poll: (typeof open)[number]) => {
+        const answered = poll.invitees.filter((i) => i.answeredAt !== null).length;
+        return { answered, waiting: poll.invitees.length - answered };
+      };
+      if (open.length === 1) {
+        // One poll: who has answered and who hasn't.
+        const poll = open[0];
+        const { answered, waiting } = tally(poll);
+        return {
+          primary: `${answered}/${poll.invitees.length}`,
+          qualifier: `answered · ${pollTitle(poll)}`,
+          urgent: mine.length > 0,
+          loading: false,
+          lines: [...poll.invitees]
+            .sort((a, b) => Number(a.answeredAt !== null) - Number(b.answeredAt !== null))
+            .slice(0, LINES)
+            .map((i) => ({
+              key: i.userId,
+              text: i.displayName,
+              meta: i.answeredAt === null ? 'waiting' : 'answered',
+            })),
+          ...(waiting === 0 ? { qualifier: `everyone answered · ${pollTitle(poll)}` } : {}),
+        };
+      }
+      // Several: how many are open, and how many need me.
+      return {
+        primary: open.length > 0 ? String(open.length) : null,
+        qualifier:
+          open.length > 0
+            ? [`open ${open.length === 1 ? 'poll' : 'polls'}`, mine.length > 0 ? `${mine.length} need you` : null]
+                .filter(Boolean)
+                .join(' · ')
+            : null,
+        urgent: mine.length > 0,
+        empty: 'No open polls',
+        loading: polls.isPending,
+        lines: open.slice(0, LINES).map((poll) => {
+          const { answered } = tally(poll);
+          return {
+            key: poll.id,
+            text: pollTitle(poll),
+            meta: `${formatPollDay(poll.days[0])} · ${answered}/${poll.invitees.length}`,
+          };
+        }),
       };
     })(),
 

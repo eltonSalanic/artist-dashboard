@@ -39,8 +39,16 @@ export function InboxAndroid({
   const caps = (text: string) => (
     <TextWidget text={text} maxLines={1} truncate="END" style={{ fontSize: 11, fontFamily: F.heavy, color: c(b.soft), letterSpacing: 0.08 }} />
   );
-  const kindLabel = (kind: string) => (kind === 'MENTION' ? 'MENTION' : kind === 'PAYBACK' ? 'OWED' : 'PAID BACK');
-  const verb = (kind: string) => (kind === 'MENTION' ? 'mentioned you' : kind === 'PAYBACK' ? 'paid · owed back' : 'paid you back');
+  const kindLabel = (kind: string) =>
+    kind === 'MENTION' ? 'MENTION' : kind === 'PAYBACK' ? 'OWED' : kind === 'POLL' ? 'AVAILABILITY' : 'PAID BACK';
+  const verb = (kind: string) =>
+    kind === 'MENTION'
+      ? 'mentioned you'
+      : kind === 'PAYBACK'
+        ? 'paid · owed back'
+        : kind === 'POLL'
+          ? 'asked when you’re free'
+          : 'paid you back';
   const countText = count > 99 ? '99+' : String(count);
   const unit = count === 0 ? 'ALL CLEAR' : 'WAITING';
 

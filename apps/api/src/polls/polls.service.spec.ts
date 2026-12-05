@@ -1,9 +1,17 @@
-import { BadRequestException, ForbiddenException, HttpException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  HttpException,
+} from '@nestjs/common';
 import { PollsService, cleanDays } from './polls.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 
-const user = (id: string) => ({ id, displayName: id.toUpperCase(), avatarUrl: null });
+const user = (id: string) => ({
+  id,
+  displayName: id.toUpperCase(),
+  avatarUrl: null,
+});
 
 function pollRow(overrides: Record<string, unknown> = {}) {
   return {
@@ -28,8 +36,22 @@ function pollRow(overrides: Record<string, unknown> = {}) {
     updatedAt: new Date('2026-12-05T20:00:00Z'),
     createdBy: { id: 'admin', displayName: 'ADMIN' },
     invitees: [
-      { id: 'i0', userId: 'admin', answeredAt: new Date(), available: true, days: null, user: user('admin') },
-      { id: 'i1', userId: 'm1', answeredAt: null, available: null, days: null, user: user('m1') },
+      {
+        id: 'i0',
+        userId: 'admin',
+        answeredAt: new Date(),
+        available: true,
+        days: null,
+        user: user('admin'),
+      },
+      {
+        id: 'i1',
+        userId: 'm1',
+        answeredAt: null,
+        available: null,
+        days: null,
+        user: user('m1'),
+      },
     ],
     ...overrides,
   };
@@ -50,16 +72,24 @@ describe('PollsService', () => {
     event: { findFirst: vi.fn() },
     $transaction: vi.fn(),
   };
-  prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(prisma));
+  prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
+    fn(prisma),
+  );
   const service = new PollsService(
     prisma as unknown as PrismaService,
     new NotificationsService(prisma as unknown as PrismaService),
   );
 
   const queued = () =>
-    (prisma.notificationDelivery.createMany.mock.calls.at(-1)?.[0] as {
-      data: { userId: string; template: string; payload: Record<string, unknown> }[];
-    }).data;
+    (
+      prisma.notificationDelivery.createMany.mock.calls.at(-1)?.[0] as {
+        data: {
+          userId: string;
+          template: string;
+          payload: Record<string, unknown>;
+        }[];
+      }
+    ).data;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -83,7 +113,9 @@ describe('PollsService', () => {
         },
         'admin',
       );
-      const data = prisma.availabilityPoll.create.mock.calls[0][0].data;
+      const { data } = prisma.availabilityPoll.create.mock.calls[0][0] as {
+        data: { invitees: { create: unknown[] } };
+      };
       expect(data.invitees.create).toEqual([
         { userId: 'admin', available: true, answeredAt: expect.any(Date) },
         { userId: 'm1' },
@@ -99,7 +131,10 @@ describe('PollsService', () => {
           }),
         }),
       ]);
-      expect(prisma.mentionNotification.createMany.mock.calls[0][0].data).toEqual([
+      const inbox = prisma.mentionNotification.createMany.mock.calls[0][0] as {
+        data: unknown[];
+      };
+      expect(inbox.data).toEqual([
         expect.objectContaining({ userId: 'm1', kind: 'POLL', pollId: 'p1' }),
       ]);
     });
@@ -108,7 +143,12 @@ describe('PollsService', () => {
       await expect(
         service.create(
           'b1',
-          { kind: 'CONFIRM', eventType: 'SHOW', day: '2026-12-10', inviteeIds: ['stranger'] },
+          {
+            kind: 'CONFIRM',
+            eventType: 'SHOW',
+            day: '2026-12-10',
+            inviteeIds: ['stranger'],
+          },
           'admin',
         ),
       ).rejects.toBeInstanceOf(BadRequestException);
@@ -119,8 +159,22 @@ describe('PollsService', () => {
     it('tells the admins once the last person answers', async () => {
       const answeredAll = pollRow({
         invitees: [
-          { id: 'i0', userId: 'admin', answeredAt: new Date(), available: true, days: null, user: user('admin') },
-          { id: 'i1', userId: 'm1', answeredAt: new Date(), available: false, days: null, user: user('m1') },
+          {
+            id: 'i0',
+            userId: 'admin',
+            answeredAt: new Date(),
+            available: true,
+            days: null,
+            user: user('admin'),
+          },
+          {
+            id: 'i1',
+            userId: 'm1',
+            answeredAt: new Date(),
+            available: false,
+            days: null,
+            user: user('m1'),
+          },
         ],
       });
       prisma.availabilityPoll.findFirst
@@ -150,13 +204,15 @@ describe('PollsService', () => {
 
     it('turns away someone who was not asked, and a closed poll', async () => {
       prisma.availabilityPoll.findFirst.mockResolvedValueOnce(pollRow());
-      await expect(service.answer('b1', 'p1', { available: true }, 'm2')).rejects.toBeInstanceOf(
-        ForbiddenException,
+      await expect(
+        service.answer('b1', 'p1', { available: true }, 'm2'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      prisma.availabilityPoll.findFirst.mockResolvedValueOnce(
+        pollRow({ closedAt: new Date() }),
       );
-      prisma.availabilityPoll.findFirst.mockResolvedValueOnce(pollRow({ closedAt: new Date() }));
-      await expect(service.answer('b1', 'p1', { available: true }, 'm1')).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
+      await expect(
+        service.answer('b1', 'p1', { available: true }, 'm1'),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 
@@ -174,7 +230,9 @@ describe('PollsService', () => {
       prisma.availabilityPoll.findFirst.mockResolvedValue(
         pollRow({ nudgedAt: new Date(Date.now() - 10 * 60_000) }),
       );
-      await expect(service.nudge('b1', 'p1', 'admin')).rejects.toBeInstanceOf(HttpException);
+      await expect(service.nudge('b1', 'p1', 'admin')).rejects.toBeInstanceOf(
+        HttpException,
+      );
     });
   });
 });
@@ -187,7 +245,13 @@ describe('cleanDays', () => {
       cleanDays(poll, {
         days: [
           { day: '2026-12-11', slots: [{ start: 600, end: 660 }] },
-          { day: '2026-12-10', slots: [{ start: 600, end: 720 }, { start: 690, end: 780 }] },
+          {
+            day: '2026-12-10',
+            slots: [
+              { start: 600, end: 720 },
+              { start: 690, end: 780 },
+            ],
+          },
         ],
       }),
     ).toEqual([
@@ -197,15 +261,22 @@ describe('cleanDays', () => {
   });
 
   it('refuses a day the poll did not ask about, and a free day with no times', () => {
-    expect(() => cleanDays(poll, { days: [{ day: '2026-12-12', slots: [] }] })).toThrow();
-    expect(() => cleanDays(poll, { days: [{ day: '2026-12-10', slots: [] }] })).toThrow();
+    expect(() =>
+      cleanDays(poll, { days: [{ day: '2026-12-12', slots: [] }] }),
+    ).toThrow();
+    expect(() =>
+      cleanDays(poll, { days: [{ day: '2026-12-10', slots: [] }] }),
+    ).toThrow();
   });
 
   it('drops times when the poll asks days only', () => {
     expect(
-      cleanDays({ ...poll, findTime: false }, {
-        days: [{ day: '2026-12-10', slots: [{ start: 600, end: 660 }] }],
-      }),
+      cleanDays(
+        { ...poll, findTime: false },
+        {
+          days: [{ day: '2026-12-10', slots: [{ start: 600, end: 660 }] }],
+        },
+      ),
     ).toEqual([{ day: '2026-12-10', slots: [] }]);
   });
 });

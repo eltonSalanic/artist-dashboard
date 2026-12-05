@@ -12,6 +12,8 @@ import { EventTypes, type EventType, type PollKind } from '../enums';
 export const POLL_SLOT_MINUTES = 30;
 /** Minutes in a day: the latest a slot can end ("midnight"). */
 export const DAY_MINUTES = 1440;
+/** How long an admin waits between nudges on one poll. */
+export const NUDGE_WAIT_MINUTES = 60;
 /** The longest span a Find poll can ask about, first day to last. */
 export const POLL_MAX_SPAN_DAYS = 31;
 

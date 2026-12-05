@@ -85,6 +85,8 @@ function values(type: CardWidgetType, band: DemoBand): Values {
         qualifier: '$120 owed to you',
         urgent: false,
       };
+    case 'AVAILABILITY':
+      return { primary: '3/5', qualifier: 'answered · Rehearsal availability', urgent: true };
     case 'FOCUS':
       return { primary: null, qualifier: null, urgent: false };
   }

@@ -37,8 +37,16 @@ const InboxWidget = (model: HomeWidgetModel, env: WidgetEnvironment) => {
   const family = env.widgetFamily;
   const ready = model.state === 'ready';
 
-  const kindLabel = (kind: string) => (kind === 'MENTION' ? 'MENTION' : kind === 'PAYBACK' ? 'OWED' : 'PAID BACK');
-  const verb = (kind: string) => (kind === 'MENTION' ? 'mentioned you' : kind === 'PAYBACK' ? 'paid · owed back' : 'paid you back');
+  const kindLabel = (kind: string) =>
+    kind === 'MENTION' ? 'MENTION' : kind === 'PAYBACK' ? 'OWED' : kind === 'POLL' ? 'AVAILABILITY' : 'PAID BACK';
+  const verb = (kind: string) =>
+    kind === 'MENTION'
+      ? 'mentioned you'
+      : kind === 'PAYBACK'
+        ? 'paid · owed back'
+        : kind === 'POLL'
+          ? 'asked when you’re free'
+          : 'paid you back';
   const countText = count > 99 ? '99+' : String(count);
 
   if (family === 'accessoryCircular') {

@@ -29,6 +29,7 @@ const ABILITIES: readonly Ability[] = [
   { action: 'archive.view', label: 'Look through the archive' },
   { action: 'task.create', label: 'Add, edit and assign tasks' },
   { action: 'event.manage', label: 'Add and edit shows, rehearsals and meetings' },
+  { action: 'poll.manage', label: 'Ask the band when they’re free, nudge and close polls' },
   { action: 'goal.manage', label: 'Set goals, reminders and the focus' },
   { action: 'finance.manage', label: 'Pay members back, and change anyone’s entries' },
   { action: 'member.invite', label: 'Invite people, remove them and change their role' },
@@ -129,7 +130,7 @@ export function showStatusLine(status: { name: string; category: ShowStatusCateg
   return SHOW_STATUS_LINES[status.name.trim().toLowerCase()] ?? SHOW_CATEGORY_LINES[status.category];
 }
 
-export const HelpTopicIds = ['roles', 'finances', 'shows', 'wall', 'bands'] as const;
+export const HelpTopicIds = ['roles', 'finances', 'shows', 'wall', 'bands', 'availability'] as const;
 export type HelpTopicId = (typeof HelpTopicIds)[number];
 
 export interface HelpSection {
@@ -149,6 +150,29 @@ export interface HelpTopic {
 }
 
 export const HELP_TOPICS: Record<HelpTopicId, HelpTopic> = {
+  availability: {
+    id: 'availability',
+    title: 'Finding a time',
+    summary: 'How Find Availability works, with and without Find Time.',
+    sections: [
+      {
+        heading: 'Find Time off',
+        body: 'Everyone you ask marks the days they’re free. Band Wall shows the days that work for everyone.',
+      },
+      {
+        heading: 'Find Time on',
+        body: 'For each day they’re free, everyone also adds the times they’re free, like 11 AM to 1 PM and 7 to 8 PM. They can copy one day’s times to all their free days.',
+      },
+      {
+        heading: 'Band Wall finds the time',
+        body: 'Recommended Meet Times lists when everyone who answered is free. Slide to only see times at least that long, like 2 hours. If nothing fits everyone, it shows what fits the most people, like 4 of 5.',
+      },
+      {
+        heading: 'Then make it an event',
+        body: 'An admin taps a time to open the rehearsal, meeting or show form with it filled in. Saving it closes the poll.',
+      },
+    ],
+  },
   roles: {
     id: 'roles',
     title: 'Owner, admins and members',

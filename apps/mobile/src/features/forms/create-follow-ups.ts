@@ -3,7 +3,7 @@
  * event's id. Once the event exists, a failure here must not keep the form
  * open, or a second Save would create the event twice.
  */
-export type FollowUp = 'note' | 'reminder';
+export type FollowUp = 'note' | 'reminder' | 'poll';
 
 /** Runs every follow-up, never throwing, and names the ones that failed. */
 export async function settleFollowUps(
@@ -16,6 +16,7 @@ export async function settleFollowUps(
 const WHAT: Record<FollowUp, string> = {
   note: 'the note',
   reminder: 'your reminder',
+  poll: 'the link to its poll',
 };
 
 /**

@@ -46,6 +46,11 @@ export function pushDestination(data: unknown): PushDestination | null {
     return { boardId, href: `${board}/event/${encodeURIComponent(eventId)}` };
   }
 
+  const pollId = field(payload, 'pollId');
+  if (pollId !== null) {
+    return { boardId, href: `${board}/poll/${encodeURIComponent(pollId)}` };
+  }
+
   const template = field(payload, 'template') ?? '';
   if (template === 'reminder-due') {
     return { boardId, href: `${board}/w/REMINDERS` };

@@ -7,6 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  NUDGE_WAIT_MINUTES,
   everyoneAnswered,
   mergeSlots,
   pollQuestion,
@@ -25,7 +26,7 @@ import {
 } from '../notifications/notifications.service.js';
 
 /** A nudge pings phones, so one an hour is plenty. */
-export const NUDGE_COOLDOWN_MS = 60 * 60_000;
+export const NUDGE_COOLDOWN_MS = NUDGE_WAIT_MINUTES * 60_000;
 
 const pollInclude = {
   createdBy: { select: { id: true, displayName: true } },
@@ -37,7 +38,9 @@ const pollInclude = {
   },
 } satisfies Prisma.AvailabilityPollInclude;
 
-type PollRow = Prisma.AvailabilityPollGetPayload<{ include: typeof pollInclude }>;
+type PollRow = Prisma.AvailabilityPollGetPayload<{
+  include: typeof pollInclude;
+}>;
 
 /**
  * Availability polls: an admin asks some of the band whether they're free on a
@@ -86,9 +89,9 @@ export class PollsService {
     const actorName =
       members.find((m) => m.userId === actorId)?.user.displayName ?? 'An admin';
 
-    const days =
-      dto.kind === 'CONFIRM' ? [dto.day] : [...dto.days].sort();
-    const startMinute = dto.kind === 'CONFIRM' ? (dto.startMinute ?? null) : null;
+    const days = dto.kind === 'CONFIRM' ? [dto.day] : [...dto.days].sort();
+    const startMinute =
+      dto.kind === 'CONFIRM' ? (dto.startMinute ?? null) : null;
     const endMinute = dto.kind === 'CONFIRM' ? (dto.endMinute ?? null) : null;
     const title = dto.title?.trim() || null;
 
@@ -122,7 +125,12 @@ export class PollsService {
 
       const words = {
         pollTitle: pollTitle({ title, eventType: dto.eventType }),
-        question: pollQuestion({ kind: dto.kind, days, startMinute, endMinute }),
+        question: pollQuestion({
+          kind: dto.kind,
+          days,
+          startMinute,
+          endMinute,
+        }),
       };
       const others = inviteeIds.filter((id) => id !== actorId);
       await tx.mentionNotification.createMany({
@@ -339,7 +347,9 @@ export function cleanDays(
   const out: DayAnswer[] = [];
   for (const entry of dto.days) {
     if (!asked.has(entry.day)) {
-      throw new BadRequestException(`${entry.day} isn’t one of the poll’s days`);
+      throw new BadRequestException(
+        `${entry.day} isn’t one of the poll’s days`,
+      );
     }
     if (seen.has(entry.day)) {
       throw new BadRequestException(`${entry.day} is listed twice`);

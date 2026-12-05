@@ -2,6 +2,8 @@ import { useLocalSearchParams } from 'expo-router';
 import {
   EventTypes,
   FinanceKinds,
+  PollKinds,
+  type PollKind,
   NoteItemKinds,
   LinkParentKinds,
   type LinkParentKind,
@@ -18,6 +20,8 @@ import { ItemLinkForm } from '@/features/forms/item-link-form';
 import { ItemNoteForm } from '@/features/forms/item-note-form';
 import { ReminderForm } from '@/features/forms/reminder-form';
 import { TaskForm } from '@/features/forms/task-form';
+import { PollAnswerForm } from '@/features/polls/poll-answer-form';
+import { PollForm } from '@/features/polls/poll-form';
 
 /**
  * `/board/:boardId/form/:kind` — every create and edit form, as a modal.
@@ -30,13 +34,31 @@ import { TaskForm } from '@/features/forms/task-form';
  *                    kind `note` is one of the band's own, on nothing)
  *   ?money=INCOME|EXPENSE  what a new ledger entry starts as (kind `finance`)
  *   ?eventId=…       the show a ledger entry belongs to
+ *   ?poll=CONFIRM|FIND  which availability poll to start (kind `poll`)
+ *   ?id=…            the poll to answer (kind `poll-answer`)
+ *   ?pollId=…&day=…&start=…&end=…  a new event filled in from a poll (kind `event`)
  *
  * One route rather than ten: the forms share their frame, and the stack only
  * has to be told once that this is a modal.
  */
 export default function Form() {
-  const { boardId, kind, id, parentTaskId, goalId, eventId, type, on, parentId, money } =
-    useLocalSearchParams<{
+  const {
+    boardId,
+    kind,
+    id,
+    parentTaskId,
+    goalId,
+    eventId,
+    type,
+    on,
+    parentId,
+    money,
+    poll,
+    pollId,
+    day,
+    start,
+    end,
+  } = useLocalSearchParams<{
       boardId: string;
       kind: string;
       id?: string;
@@ -47,6 +69,11 @@ export default function Form() {
       on?: string;
       parentId?: string;
       money?: string;
+      poll?: string;
+      pollId?: string;
+      day?: string;
+      start?: string;
+      end?: string;
     }>();
 
   // Query parameters come from a URL, so they can be anything.
@@ -57,7 +84,23 @@ export default function Form() {
   const form = (() => {
     switch (kind) {
       case 'event':
-        return <EventForm boardId={boardId} eventId={id} type={eventType} />;
+        return (
+          <EventForm
+            boardId={boardId}
+            eventId={id}
+            type={eventType}
+            fromPoll={pollId && day ? { pollId, day, start: minute(start), end: minute(end) } : undefined}
+          />
+        );
+      case 'poll':
+        return (
+          <PollForm
+            boardId={boardId}
+            kind={(PollKinds as readonly string[]).includes(poll ?? '') ? (poll as PollKind) : 'CONFIRM'}
+          />
+        );
+      case 'poll-answer':
+        return id ? <PollAnswerForm boardId={boardId} pollId={id} /> : null;
       case 'reminder':
         return <ReminderForm boardId={boardId} reminderId={id} />;
       case 'goal':
@@ -107,4 +150,10 @@ export default function Form() {
   })();
 
   return <BoardPermissions boardId={boardId}>{form}</BoardPermissions>;
+}
+
+/** A minute of the day from a URL, or null when it isn't one. */
+function minute(value: string | undefined): number | null {
+  const n = Number(value);
+  return value !== undefined && Number.isInteger(n) && n >= 0 && n <= 1440 ? n : null;
 }
