@@ -1,4 +1,5 @@
 import { ExpoPushTransport, collapseIdFor } from './expo.push-transport.js';
+import type { OutgoingPush } from './push-transport.js';
 
 /** The shape our transport actually passes to fetch. */
 interface SentRequest {
@@ -19,7 +20,7 @@ describe('ExpoPushTransport', () => {
     return {
       url,
       headers: init.headers,
-      body: JSON.parse(init.body) as Record<string, unknown>,
+      body: JSON.parse(init.body) as Record<string, unknown>[],
     };
   };
 
@@ -29,6 +30,10 @@ describe('ExpoPushTransport', () => {
     body: 'can you check the mix?',
     idempotencyKey: 'mention:c1:u1',
   };
+
+  /** One push sent alone: its outcome. */
+  const send = async (one: OutgoingPush, via = transport) =>
+    (await via.sendBatch([one]))[0];
 
   const ok = (tickets: unknown[]) => ({
     ok: true,
@@ -48,24 +53,61 @@ describe('ExpoPushTransport', () => {
   it('gives every request a timeout', async () => {
     fetchMock.mockResolvedValue(ok([{ status: 'ok' }, { status: 'ok' }]));
 
-    await transport.send(push);
+    await send(push);
 
     expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
   });
 
-  it('posts all tokens in one request, collapsing on the dedupe key', async () => {
+  it('sends one message per device in one request, collapsing on the dedupe key', async () => {
     fetchMock.mockResolvedValue(ok([{ status: 'ok' }, { status: 'ok' }]));
 
-    await expect(transport.send(push)).resolves.toEqual({ invalidTokens: [] });
+    await expect(send(push)).resolves.toEqual({
+      invalidTokens: [],
+      tickets: [],
+    });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(sent().url).toBe('https://exp.host/--/api/v2/push/send');
-    expect(sent().body).toMatchObject({
-      to: ['tok-a', 'tok-b'],
+    expect(sent().body).toHaveLength(2);
+    expect(sent().body.map((m) => m.to)).toEqual(['tok-a', 'tok-b']);
+    expect(sent().body[0]).toMatchObject({
       title: 'Dana mentioned you',
       body: 'can you check the mix?',
       collapseId: collapseIdFor('mention:c1:u1'),
     });
+  });
+
+  // The point of batching: many people's pushes, one request.
+  it('sends a batch of pushes in one request, outcomes in order', async () => {
+    fetchMock.mockResolvedValue(
+      ok([
+        { status: 'ok', id: 'T1' },
+        { status: 'ok', id: 'T2' },
+        { status: 'ok', id: 'T3' },
+      ]),
+    );
+
+    const outcomes = await transport.sendBatch([
+      push,
+      { ...push, tokens: ['tok-c'], title: 'Load in at 4' },
+    ]);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(sent().body.map((m) => m.title)).toEqual([
+      'Dana mentioned you',
+      'Dana mentioned you',
+      'Load in at 4',
+    ]);
+    expect(outcomes).toEqual([
+      {
+        invalidTokens: [],
+        tickets: [
+          { id: 'T1', token: 'tok-a' },
+          { id: 'T2', token: 'tok-b' },
+        ],
+      },
+      { invalidTokens: [], tickets: [{ id: 'T3', token: 'tok-c' }] },
+    ]);
   });
 
   // Apple rejects a collapse id over 64 bytes, and Expo's ticket hides it.
@@ -84,7 +126,7 @@ describe('ExpoPushTransport', () => {
   it('reports DeviceNotRegistered tokens as invalid', async () => {
     fetchMock.mockResolvedValue(
       ok([
-        { status: 'ok' },
+        { status: 'ok', id: 'T1' },
         {
           status: 'error',
           message: 'not registered',
@@ -93,8 +135,9 @@ describe('ExpoPushTransport', () => {
       ]),
     );
 
-    await expect(transport.send(push)).resolves.toEqual({
+    await expect(send(push)).resolves.toEqual({
       invalidTokens: ['tok-b'],
+      tickets: [{ id: 'T1', token: 'tok-a' }],
     });
   });
 
@@ -112,7 +155,7 @@ describe('ExpoPushTransport', () => {
       ]),
     );
 
-    await expect(transport.send(push)).resolves.toEqual({ invalidTokens: [] });
+    expect((await send(push)).invalidTokens).toEqual([]);
   });
 
   // Tickets come back positionally, so a ticket with no echoed token still has
@@ -125,40 +168,82 @@ describe('ExpoPushTransport', () => {
       ]),
     );
 
-    await expect(transport.send(push)).resolves.toEqual({
-      invalidTokens: ['tok-b'],
-    });
+    expect((await send(push)).invalidTokens).toEqual(['tok-b']);
   });
 
-  // Thrown so the dispatcher's existing backoff handles it.
-  it('throws on a non-2xx so the delivery retries', async () => {
+  // Reported on the push, not thrown, so the dispatcher retries only the
+  // pushes that request carried.
+  it('reports a non-2xx as an error on the push', async () => {
     fetchMock.mockResolvedValue({
       ok: false,
       status: 503,
       statusText: 'Service Unavailable',
     });
 
-    await expect(transport.send(push)).rejects.toThrow(/503/);
+    expect((await send(push)).error).toMatch(/503/);
   });
 
-  it('chunks beyond 100 recipients into separate requests', async () => {
+  it('reports a request that never answers as an error on the push', async () => {
+    fetchMock.mockRejectedValue(new Error('The operation was aborted'));
+
+    expect((await send(push)).error).toMatch(/aborted/);
+  });
+
+  it('chunks beyond 100 messages into separate requests', async () => {
     fetchMock.mockResolvedValue(ok([]));
     const tokens = Array.from({ length: 150 }, (_, i) => `tok-${i}`);
 
-    await transport.send({ ...push, tokens });
+    await send({ ...push, tokens });
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(sent(0).body.to).toHaveLength(100);
-    expect(sent(1).body.to).toHaveLength(50);
+    expect(sent(0).body).toHaveLength(100);
+    expect(sent(1).body).toHaveLength(50);
+  });
+
+  // A failed request fails whole pushes, so a retry never re-buzzes a device
+  // that got the first attempt.
+  it('keeps each push in one request rather than splitting it', async () => {
+    fetchMock.mockResolvedValue(ok([]));
+    const sixty = (prefix: string) =>
+      Array.from({ length: 60 }, (_, i) => `${prefix}-${i}`);
+
+    await transport.sendBatch([
+      { ...push, tokens: sixty('a') },
+      { ...push, tokens: sixty('b') },
+    ]);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(sent(0).body).toHaveLength(60);
+    expect(sent(1).body).toHaveLength(60);
+  });
+
+  it('fails only the pushes in the request that failed', async () => {
+    const sixty = (prefix: string) =>
+      Array.from({ length: 60 }, (_, i) => `${prefix}-${i}`);
+    fetchMock
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 429,
+        statusText: 'Too Many Requests',
+      })
+      .mockResolvedValueOnce(ok([]));
+
+    const [first, second] = await transport.sendBatch([
+      { ...push, tokens: sixty('a') },
+      { ...push, tokens: sixty('b') },
+    ]);
+
+    expect(first.error).toMatch(/429/);
+    expect(second.error).toBeUndefined();
   });
 
   it('omits the Authorization header when no access token is configured', async () => {
     fetchMock.mockResolvedValue(ok([]));
-    await transport.send(push);
+    await send(push);
     expect(sent().headers).not.toHaveProperty('Authorization');
 
     fetchMock.mockResolvedValue(ok([]));
-    await new ExpoPushTransport('secret-tok').send(push);
+    await send(push, new ExpoPushTransport('secret-tok'));
     expect(sent(1).headers).toMatchObject({
       Authorization: 'Bearer secret-tok',
     });
@@ -167,7 +252,7 @@ describe('ExpoPushTransport', () => {
   // A 200 carrying a top-level `errors` array is a rejected request, not a
   // clean send. Treated as success it would stamp the row SENT and lose the
   // notification with no retry and no log.
-  it('throws when a 200 carries a top-level errors array', async () => {
+  it('fails the push when a 200 carries a top-level errors array', async () => {
     fetchMock.mockResolvedValue({
       ok: true,
       json: () =>
@@ -176,14 +261,12 @@ describe('ExpoPushTransport', () => {
         }),
     });
 
-    await expect(transport.send(push)).rejects.toThrow(
-      /PUSH_TOO_MANY_EXPERIENCE_IDS/,
-    );
+    expect((await send(push)).error).toMatch(/PUSH_TOO_MANY_EXPERIENCE_IDS/);
   });
 
-  it('throws when a 200 carries no ticket array at all', async () => {
+  it('fails the push when a 200 carries no ticket array at all', async () => {
     fetchMock.mockResolvedValue({ ok: true, json: () => Promise.resolve({}) });
-    await expect(transport.send(push)).rejects.toThrow(/no ticket array/);
+    expect((await send(push)).error).toMatch(/no ticket array/);
   });
 
   /**
@@ -196,7 +279,7 @@ describe('ExpoPushTransport', () => {
       ok([{ status: 'error', details: { error: 'DeviceNotRegistered' } }]),
     );
 
-    await expect(transport.send(push)).resolves.toEqual({ invalidTokens: [] });
+    expect((await send(push)).invalidTokens).toEqual([]);
   });
 
   // An echoed token is authoritative even when the counts disagree.
@@ -210,8 +293,62 @@ describe('ExpoPushTransport', () => {
       ]),
     );
 
-    await expect(transport.send(push)).resolves.toEqual({
-      invalidTokens: ['tok-b'],
+    expect((await send(push)).invalidTokens).toEqual(['tok-b']);
+  });
+
+  describe('receipts', () => {
+    const receipts = (data: unknown) => ({
+      ok: true,
+      json: () => Promise.resolve({ data }),
+    });
+
+    it('asks for receipts by ticket id', async () => {
+      fetchMock.mockResolvedValue(
+        receipts({
+          T1: { status: 'ok' },
+          T2: {
+            status: 'error',
+            message: 'gone',
+            details: { error: 'DeviceNotRegistered' },
+          },
+        }),
+      );
+
+      const result = await transport.getReceipts(['T1', 'T2', 'T3']);
+
+      expect(sent().url).toBe('https://exp.host/--/api/v2/push/getReceipts');
+      expect(sent().body).toEqual({ ids: ['T1', 'T2', 'T3'] });
+      expect(result.get('T1')).toEqual({
+        status: 'ok',
+        error: undefined,
+        message: undefined,
+      });
+      expect(result.get('T2')?.error).toBe('DeviceNotRegistered');
+      // No receipt yet: absent, not an error.
+      expect(result.has('T3')).toBe(false);
+    });
+
+    it('asks for at most 300 ids a request', async () => {
+      fetchMock.mockResolvedValue(receipts({}));
+      const ids = Array.from({ length: 650 }, (_, i) => `T${i}`);
+
+      await transport.getReceipts(ids);
+
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect((sent(2).body as unknown as { ids: string[] }).ids).toHaveLength(
+        50,
+      );
+    });
+
+    // Thrown, so the job leaves the tickets for its next run.
+    it('throws when the request fails', async () => {
+      fetchMock.mockResolvedValue({
+        ok: false,
+        status: 500,
+        statusText: 'Internal Server Error',
+      });
+
+      await expect(transport.getReceipts(['T1'])).rejects.toThrow(/500/);
     });
   });
 });

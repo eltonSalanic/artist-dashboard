@@ -14,6 +14,8 @@ import { DevicesService } from './devices.service.js';
 import { PUSH_TRANSPORT } from './push/push-transport.js';
 import { pushTransportFor } from './push/push-transport.factory.js';
 import { ReminderDueJob } from './reminder-due.job.js';
+import { PushReceiptsJob } from './push-receipts.job.js';
+import { NotificationCleanupJob } from './notification-cleanup.job.js';
 
 /**
  * Global for the same reason ActivityModule is: most domain services queue a
@@ -37,6 +39,8 @@ import { ReminderDueJob } from './reminder-due.job.js';
     SuppressionsService,
     DispatcherService,
     ReminderDueJob,
+    PushReceiptsJob,
+    NotificationCleanupJob,
     {
       provide: MAIL_TRANSPORT,
       inject: [ConfigService],

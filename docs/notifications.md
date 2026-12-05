@@ -12,9 +12,9 @@
 >
 > Still outstanding: no editor for `Board.timezone`, so every board renders
 > push timestamps in the schema default (`America/Los_Angeles`). Production
-> also needs an API host that **stays running** — the dispatcher and the
-> reminder job are in-process `@Interval`s and will never fire on a serverless
-> host that sleeps.
+> also needs an API host that **stays running** — the dispatcher, the reminder
+> job, the receipt check and the nightly cleanup are in-process timers
+> (`@Interval` / `@Cron`) and will never fire on a serverless host that sleeps.
 
 Account email is sent through **[Resend](https://resend.com)** (Mailpit in
 development).
@@ -133,8 +133,17 @@ on any event, though only admins edit events. Only the person who set it is
 pinged, deep-linked to the event; nothing is sent for an archived event or to
 someone who has left. Keyed `event-reminder:{eventId}:{remindAtMs}:{userId}`.
 
-The job runs **every minute** (it was every five), so a reminder lands within
-a minute of its time. Both queries are indexed range scans on `remindAt`.
+The job runs at the **top of every minute** (a `@Cron`, so 3:00:00 rather than
+some second counted from when the API booted), and as soon as it has queued
+anything it kicks the dispatcher instead of leaving the push for its next
+10-second tick. A reminder set for 3:00 is on the phone within a few seconds of
+3:00. The queries are indexed range scans on `remindAt`.
+
+Each reminder is handled **once**. After queueing, the job stamps `queuedFor`
+with the `remindAt` it queued for, and its query skips rows where the two
+match. Moving the reminder makes them differ again, so a rescheduled reminder
+still fires. (Before 2026-12-05 a due reminder was re-read and re-queued, as a
+dedupe no-op, every minute for the whole 24-hour look-back window.)
 
 These are the only triggers that fire on a clock rather than on a mutation, and
 it fires at an *absolute* instant (`remindAt`), not a wall-clock hour — so
@@ -241,9 +250,10 @@ but the swap was left alone: the SDK retries rate-limited requests itself and
 throws its own errors, which would change how failures reach the dispatcher's
 backoff, and the transport's tests are written against the `fetch` request.
 `ExpoPushTransport` speaks to `https://exp.host/--/api/v2/push/send` over
-`fetch`; the endpoint, the request shape, the 100-recipient chunk limit and the
+`fetch`; the endpoint, the request shape, the 100-message chunk limit and the
 `DeviceNotRegistered` sentinel were all read off `expo-server-sdk@7.2.0` rather
-than recalled.
+than recalled, and the receipt endpoint and its 300-id limit off
+`expo-server-sdk@8.0.0`.
 
 ### Where the mute setting lives
 
@@ -296,7 +306,18 @@ abbreviation shown, so nobody has to do the maths.
 ## Delivery, retries, and failure
 
 - Sends happen **after** the database transaction commits, never inside it. A
-  push outage must not roll back a task assignment.
+  push outage must not roll back a task assignment. A trigger only writes a
+  `QUEUED` row in its own transaction; the dispatcher sends it.
+- **The dispatcher works in batches.** Every 10 seconds (or right away when the
+  reminder job kicks it) it claims up to 100 due rows in one statement
+  (`FOR UPDATE SKIP LOCKED`, so several API instances each take different
+  rows), reads suppression for the whole batch in five queries, and sends every
+  push in as few Expo requests as fit: one message per device, 100 to a
+  request, a person's devices kept in one request. It keeps claiming until a
+  batch comes back short, up to 50 batches a tick. One instance never runs two
+  drains at once. A request that fails fails only the pushes it carried; the
+  rest are recorded as sent. Throughput is bounded by Expo (about 600 pushes a
+  second per project), not by the loop.
 - A failed send is recorded on the `NotificationDelivery` row with its error
   and retried with backoff. Retries are bounded; after the last one the row is
   `FAILED` and reported to Sentry.
@@ -308,6 +329,20 @@ abbreviation shown, so nobody has to do the maths.
   Expo request times out after 30 seconds, so a live send never looks
   abandoned. A push that did go out before the stop is sent again, and replaces
   the first on the phone (same collapse id).
+- **Receipts are read.** Expo's ticket only says Expo accepted the push; the
+  receipt, available a little later, says whether Apple or Google did. Each
+  ticket is kept in `PushTicket` (with its device token), and every 15 minutes
+  `PushReceiptsJob` asks for receipts on tickets at least 15 minutes old.
+  `DeviceNotRegistered` (the app was deleted) prunes that token; any other
+  error (`MessageTooBig`, `InvalidCredentials`, …) is counted and reported to
+  Sentry once per run. Read tickets are deleted, and so is any ticket older
+  than a day, when Expo has dropped its receipt. The noop transport returns no
+  tickets, so dev never has any.
+- **History is trimmed.** `NotificationCleanupJob` runs daily at 11:00 UTC and
+  deletes finished rows (`SENT`, `SUPPRESSED`, `FAILED`) whose `sendAfter` is
+  over 7 days old, 5,000 at a time. Queued and sending rows are never
+  touched. Nothing reads old rows; they only exist to dedupe a trigger firing
+  twice, which happens within seconds (or, for reminders, within the day).
 - Resend's bounce and complaint webhook (`POST /webhooks/resend`) still writes
   `EmailSuppression`, but since notification emails were removed nothing reads
   that table: account mail (invites, sign-up codes) is sent regardless.
