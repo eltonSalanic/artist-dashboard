@@ -48,7 +48,7 @@ Every API request gets an `x-request-id` (kept from a proxy, or minted). It is r
 
 Org `elton-salanic`, one project per app: `band-wall-api`, `band-wall-web`, `band-wall-mobile`. Off until a DSN is set: `SENTRY_DSN` (API), `NEXT_PUBLIC_SENTRY_DSN` (web), `EXPO_PUBLIC_SENTRY_DSN` (mobile). Every event is tagged with the environment.
 
-- **Reported:** API 500s and background-job failures (by the API), render crashes and unexpected client bugs (by web and mobile `reportError`). Web and mobile skip 5xx responses, because the API already reported them (`isReportedByServer`).
+- **Reported:** API 500s and background-job failures (by the API), including pushes the dispatcher requeues after an API stopped mid-send ([notifications](notifications.md#delivery-retries-and-failure)), render crashes and unexpected client bugs (by web and mobile `reportError`). Web and mobile skip 5xx responses, because the API already reported them (`isReportedByServer`).
 - **Not reported:** offline users, validation and other expected 4xx.
 - **Who and which release:** events carry the user id only (no email or name). The API's release is the Railway commit, the web's the Vercel commit, and mobile's the app version + build.
 - **Privacy:** the API sends no request bodies, cookies or auto-collected user info (`dataCollection` in `instrument.ts`). Replays mask all text and media.

@@ -300,6 +300,14 @@ abbreviation shown, so nobody has to do the maths.
 - A failed send is recorded on the `NotificationDelivery` row with its error
   and retried with backoff. Retries are bounded; after the last one the row is
   `FAILED` and reported to Sentry.
+- A row is marked `SENDING` (and `claimedAt` stamped) before Expo is called. If
+  the API stops mid-send, say during a deploy, the row would stay there forever,
+  so every dispatcher tick first puts back any row that has been `SENDING` for
+  more than 5 minutes (`STALE_CLAIM_MS`): `QUEUED` and due now, or `FAILED` if
+  it has used every retry. Each sweep that finds one is reported to Sentry. The
+  Expo request times out after 30 seconds, so a live send never looks
+  abandoned. A push that did go out before the stop is sent again, and replaces
+  the first on the phone (same collapse id).
 - Resend's bounce and complaint webhook (`POST /webhooks/resend`) still writes
   `EmailSuppression`, but since notification emails were removed nothing reads
   that table: account mail (invites, sign-up codes) is sent regardless.

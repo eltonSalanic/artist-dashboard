@@ -611,6 +611,10 @@ model NotificationDelivery {
   lastError String?
   /// Backoff gate — the dispatcher only claims rows that are due.
   sendAfter DateTime             @default(now())
+  /// When a dispatcher last claimed the row (moved it to SENDING). A row still
+  /// SENDING long after this was dropped by an instance that stopped mid-send
+  /// (a deploy, a crash), and the dispatcher puts it back in the queue.
+  claimedAt DateTime?
   sentAt    DateTime?
   createdAt DateTime             @default(now())
   board     Board                @relation(fields: [boardId], references: [id], onDelete: Cascade)
@@ -618,6 +622,7 @@ model NotificationDelivery {
 
   @@unique([dedupeKey, channel])
   @@index([status, sendAfter])
+  @@index([status, claimedAt])
   @@index([boardId, createdAt])
 }
 
