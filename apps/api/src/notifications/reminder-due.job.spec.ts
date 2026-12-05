@@ -2,6 +2,7 @@ import type { Mock } from 'vitest';
 import { ReminderDueJob } from './reminder-due.job.js';
 import { NotificationsService } from './notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { DispatcherService } from './dispatcher.service.js';
 
 const NOW = new Date('2026-09-05T18:00:00.000Z');
 
@@ -17,6 +18,7 @@ const reminder = (overrides: Partial<Record<string, unknown>> = {}) => ({
 });
 
 const taskReminder = (overrides: Partial<Record<string, unknown>> = {}) => ({
+  taskId: 't1',
   userId: 'u1',
   remindAt: new Date('2026-09-05T17:59:00.000Z'),
   task: {
@@ -30,6 +32,7 @@ const taskReminder = (overrides: Partial<Record<string, unknown>> = {}) => ({
 });
 
 const eventReminder = (overrides: Partial<Record<string, unknown>> = {}) => ({
+  eventId: 'e1',
   userId: 'u1',
   remindAt: new Date('2026-09-05T17:59:00.000Z'),
   event: {
@@ -50,10 +53,17 @@ function setup(
   taskRows: ReturnType<typeof taskReminder>[] = [],
   eventRows: ReturnType<typeof eventReminder>[] = [],
 ) {
+  // `fields` stands in for Prisma's field references (`queuedFor` is compared
+  // with the row's own `remindAt`).
+  const model = <T>(found: T[]) => ({
+    findMany: vi.fn().mockResolvedValue(found),
+    updateMany: vi.fn().mockResolvedValue({ count: found.length }),
+    fields: { remindAt: { name: 'remindAt' } },
+  });
   const prisma = {
-    reminder: { findMany: vi.fn().mockResolvedValue(rows) },
-    taskReminder: { findMany: vi.fn().mockResolvedValue(taskRows) },
-    eventReminder: { findMany: vi.fn().mockResolvedValue(eventRows) },
+    reminder: model(rows),
+    taskReminder: model(taskRows),
+    eventReminder: model(eventRows),
     membership: {
       findMany: vi
         .fn()
@@ -64,11 +74,13 @@ function setup(
   const notifications = new NotificationsService(
     prisma as unknown as PrismaService,
   );
+  const dispatcher = { kick: vi.fn().mockResolvedValue(undefined) };
   const job = new ReminderDueJob(
     prisma as unknown as PrismaService,
     notifications,
+    dispatcher as unknown as DispatcherService,
   );
-  return { job, prisma };
+  return { job, prisma, dispatcher };
 }
 
 /** Queued push rows: who gets told and how often. */
@@ -166,6 +178,86 @@ describe('ReminderDueJob', () => {
 
     await expect(job.tick()).resolves.toBeUndefined();
   });
+
+  // Each reminder is handled once, instead of being re-read and re-queued
+  // every minute for a day.
+  it('skips reminders already queued for their current time', async () => {
+    const { job, prisma } = setup([reminder()]);
+    await job.run(NOW);
+
+    const [args] = prisma.reminder.findMany.mock.calls[0] as [
+      { where: { OR: Record<string, unknown>[] } },
+    ];
+    const ref = prisma.reminder.fields.remindAt;
+    expect(args.where.OR).toEqual([
+      { queuedFor: null },
+      { queuedFor: { lt: ref } },
+      { queuedFor: { gt: ref } },
+    ]);
+  });
+
+  it('marks what it queued with the time it was queued for', async () => {
+    const { job, prisma } = setup([
+      reminder(),
+      reminder({ id: 'r2' }),
+      reminder({ id: 'r3', remindAt: new Date('2026-09-05T17:59:00.000Z') }),
+    ]);
+    await job.run(NOW);
+
+    // One write per distinct time, filtered on it, so a reminder moved since
+    // it was read is not marked for a time it no longer has.
+    expect(prisma.reminder.updateMany.mock.calls).toEqual([
+      [
+        {
+          where: { id: { in: ['r1', 'r2'] }, remindAt: reminder().remindAt },
+          data: { queuedFor: reminder().remindAt },
+        },
+      ],
+      [
+        {
+          where: {
+            id: { in: ['r3'] },
+            remindAt: new Date('2026-09-05T17:59:00.000Z'),
+          },
+          data: { queuedFor: new Date('2026-09-05T17:59:00.000Z') },
+        },
+      ],
+    ]);
+  });
+
+  it('marks only after queueing, so a failed queue is tried again', async () => {
+    const { job, prisma } = setup([reminder()]);
+    prisma.notificationDelivery.createMany.mockRejectedValue(new Error('db'));
+
+    await expect(job.run(NOW)).rejects.toThrow();
+    expect(prisma.reminder.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('marks a reminder with nobody to tell, so it is not read again', async () => {
+    const { job, prisma } = setup([reminder()], []);
+    await job.run(NOW);
+
+    expect(prisma.reminder.updateMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('kicks the dispatcher when it queued something', async () => {
+    const { job, dispatcher } = setup([reminder()]);
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    try {
+      await job.tick();
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(dispatcher.kick).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the dispatcher alone when nothing was due', async () => {
+    const { job, dispatcher } = setup([]);
+    await job.tick();
+
+    expect(dispatcher.kick).not.toHaveBeenCalled();
+  });
 });
 
 describe('ReminderDueJob — "Remind me at" on a to-do', () => {
@@ -213,6 +305,21 @@ describe('ReminderDueJob — "Remind me at" on a to-do', () => {
 
     await expect(job.run(NOW)).resolves.toBe(0);
     expect(prisma.notificationDelivery.createMany).not.toHaveBeenCalled();
+    // Still marked: there is nobody to send it to on the next tick either.
+    expect(prisma.taskReminder.updateMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks what it queued by task and person', async () => {
+    const { job, prisma } = setup([], ['u1'], [taskReminder()]);
+    await job.run(NOW);
+
+    expect(prisma.taskReminder.updateMany).toHaveBeenCalledWith({
+      where: {
+        OR: [{ taskId: 't1', userId: 'u1' }],
+        remindAt: taskReminder().remindAt,
+      },
+      data: { queuedFor: taskReminder().remindAt },
+    });
   });
 
   it('keys on the reminder time, so a new time notifies again', async () => {
@@ -257,6 +364,19 @@ describe('ReminderDueJob — "Remind me at" on an event', () => {
     ];
     expect(args.where.remindAt.lte).toEqual(NOW);
     expect(args.where.event.archivedAt).toBeNull();
+  });
+
+  it('marks what it queued by event and person', async () => {
+    const { job, prisma } = setup([], ['u1'], [], [eventReminder()]);
+    await job.run(NOW);
+
+    expect(prisma.eventReminder.updateMany).toHaveBeenCalledWith({
+      where: {
+        OR: [{ eventId: 'e1', userId: 'u1' }],
+        remindAt: eventReminder().remindAt,
+      },
+      data: { queuedFor: eventReminder().remindAt },
+    });
   });
 
   it('skips someone who has left the band since setting it', async () => {

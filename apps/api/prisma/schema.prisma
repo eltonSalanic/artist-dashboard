@@ -300,6 +300,11 @@ model Reminder {
   boardId    String     @db.Uuid
   title      String
   remindAt   DateTime?
+  /// The `remindAt` this reminder's push was last queued for. The reminder
+  /// job skips a reminder whose value already matches, so a due reminder is
+  /// handled once instead of on every tick for a day; moving `remindAt`
+  /// makes the two differ again, so a rescheduled reminder still fires.
+  queuedFor  DateTime?
   done       Boolean    @default(false)
   archivedAt DateTime?
   createdAt  DateTime   @default(now())
@@ -309,6 +314,8 @@ model Reminder {
 
   @@index([boardId, remindAt])
   @@index([boardId, archivedAt])
+  /// The reminder job scans due reminders across every board.
+  @@index([remindAt])
 }
 
 /// "Remind me at" on a to-do: a personal alarm. One row per (task, person);
@@ -316,12 +323,17 @@ model Reminder {
 /// open and unarchived. Rescheduling overwrites `remindAt`, which is part of
 /// the notification's dedupe key, so a new time notifies again.
 model TaskReminder {
-  taskId    String   @db.Uuid
-  userId    String   @db.Uuid
+  taskId    String    @db.Uuid
+  userId    String    @db.Uuid
   remindAt  DateTime
-  createdAt DateTime @default(now())
-  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The `remindAt` this reminder's push was last queued for. The reminder
+  /// job skips a reminder whose value already matches, so a due reminder is
+  /// handled once instead of on every tick for a day; moving `remindAt`
+  /// makes the two differ again, so a rescheduled reminder still fires.
+  queuedFor DateTime?
+  createdAt DateTime  @default(now())
+  task      Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([taskId, userId])
   @@index([remindAt])
@@ -332,12 +344,17 @@ model TaskReminder {
 /// `TaskReminder`. Personal; only that person is pinged, while the event is
 /// unarchived.
 model EventReminder {
-  eventId   String   @db.Uuid
-  userId    String   @db.Uuid
+  eventId   String    @db.Uuid
+  userId    String    @db.Uuid
   remindAt  DateTime
-  createdAt DateTime @default(now())
-  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The `remindAt` this reminder's push was last queued for. The reminder
+  /// job skips a reminder whose value already matches, so a due reminder is
+  /// handled once instead of on every tick for a day; moving `remindAt`
+  /// makes the two differ again, so a rescheduled reminder still fires.
+  queuedFor DateTime?
+  createdAt DateTime  @default(now())
+  event     Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([eventId, userId])
   @@index([remindAt])
@@ -619,11 +636,34 @@ model NotificationDelivery {
   createdAt DateTime             @default(now())
   board     Board                @relation(fields: [boardId], references: [id], onDelete: Cascade)
   user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tickets   PushTicket[]
 
   @@unique([dedupeKey, channel])
   @@index([status, sendAfter])
   @@index([status, claimedAt])
   @@index([boardId, createdAt])
+}
+
+/// An Expo push ticket waiting for its receipt.
+///
+/// Expo accepting a push (the ticket) is not the phone getting it: whether
+/// Apple or Google took it only shows in a receipt, fetched later by ticket
+/// id. Some failures appear nowhere else, most importantly
+/// DeviceNotRegistered for an app that was deleted. PushReceiptsJob reads the
+/// receipts, prunes dead tokens and deletes these rows. Expo keeps receipts
+/// for a day, so a ticket older than that is dropped unread.
+model PushTicket {
+  /// Expo's ticket id.
+  id         String               @id
+  deliveryId String               @db.Uuid
+  /// The device the ticket is for, so a dead one can be pruned: a receipt
+  /// does not reliably say which token it was.
+  token      String
+  createdAt  DateTime             @default(now())
+  delivery   NotificationDelivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@index([deliveryId])
 }
 
 /// Expo push tokens. One row per install, not per user — the same person on a

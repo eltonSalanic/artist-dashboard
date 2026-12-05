@@ -1,7 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Interval } from '@nestjs/schedule';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { NotificationsService } from './notifications.service.js';
+import { DispatcherService } from './dispatcher.service.js';
 import { reportError } from '../common/error-reporter.js';
 import * as Sentry from '@sentry/nestjs';
 import { parseAppEnv } from '@artist/shared';
@@ -11,20 +12,13 @@ import { parseAppEnv } from '@artist/shared';
 const MONITORED = parseAppEnv(process.env.APP_ENV) !== 'development';
 
 const REMINDER_MONITOR = {
-  schedule: { type: 'interval', value: 1, unit: 'minute' },
+  schedule: { type: 'crontab', value: '* * * * *' },
   checkinMargin: 2,
   maxRuntime: 4,
   // One bad tick is noise; two in a row is a problem.
   failureIssueThreshold: 2,
   recoveryThreshold: 1,
 } as const;
-
-/**
- * How often the job looks for reminders that have come due. A minute, so a
- * "Remind me at 3:00" lands at 3:00 and not at 3:04; the queries are two
- * indexed range scans.
- */
-const EVERY_MINUTE = 60_000;
 
 /**
  * How far back a due reminder still counts. Without it, a first deploy — or a
@@ -35,6 +29,16 @@ const EVERY_MINUTE = 60_000;
 const BACKFILL_WINDOW_MS = 24 * 60 * 60_000;
 
 /**
+ * Runs at the top of every minute (a cron, not an interval counted from boot),
+ * so a "Remind me at 3:00" is picked up at 3:00:00 rather than somewhere up to
+ * a minute later, and kicks the dispatcher as soon as it has queued anything
+ * rather than leaving the push for its next tick.
+ *
+ * Each reminder is handled once: once queued, its `queuedFor` is set to the
+ * `remindAt` it was queued for, and the scan skips rows where the two match.
+ * Before that, a due reminder was re-read and re-queued (as a dedupe no-op)
+ * every minute for the whole 24-hour window.
+ *
  * Trigger 6. The only clock-driven trigger, and the simplest kind: `remindAt`
  * is an absolute instant, so there is no board-local hour to select on and no
  * DST edge — the board's timezone only decides how the time is rendered.
@@ -52,15 +56,17 @@ export class ReminderDueJob {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    private readonly dispatcher: DispatcherService,
   ) {}
 
-  @Interval(EVERY_MINUTE)
+  @Cron(CronExpression.EVERY_MINUTE)
   async tick(): Promise<void> {
+    let queued = 0;
     try {
       // Own scope, so this job's breadcrumbs never leak into an HTTP error;
       // the monitor tells Sentry the job ran, so a job that silently stops
       // (or keeps failing) raises an alert, not just one that throws.
-      await Sentry.withIsolationScope(() =>
+      queued = await Sentry.withIsolationScope(() =>
         MONITORED
           ? Sentry.withMonitor(
               'reminder-due',
@@ -75,6 +81,9 @@ export class ReminderDueJob {
       this.logger.error('Reminder job failed', error as Error);
       reportError(error, { job: 'reminder-due' });
     }
+    // Not awaited: the send is the dispatcher's job and its own failures are
+    // its own, so it must not hold up or fail this job's check-in.
+    if (queued > 0) void this.dispatcher.kick();
   }
 
   async run(now = new Date()): Promise<number> {
@@ -96,6 +105,7 @@ export class ReminderDueJob {
           lte: now,
           gte: new Date(now.getTime() - BACKFILL_WINDOW_MS),
         },
+        ...this.notYetQueued(this.prisma.reminder.fields.remindAt),
       },
       // The first note stands in for the old description in the message.
       include: {
@@ -135,6 +145,15 @@ export class ReminderDueJob {
       );
       queued += recipients.length;
     }
+
+    // Every reminder read is handled, including one on a board with nobody
+    // left to tell.
+    await this.markQueued(due, (rows, remindAt) =>
+      this.prisma.reminder.updateMany({
+        where: { id: { in: rows.map((r) => r.id) }, remindAt },
+        data: { queuedFor: remindAt },
+      }),
+    );
     return queued;
   }
 
@@ -151,8 +170,10 @@ export class ReminderDueJob {
           gte: new Date(now.getTime() - BACKFILL_WINDOW_MS),
         },
         task: { archivedAt: null, status: { isDone: false } },
+        ...this.notYetQueued(this.prisma.taskReminder.fields.remindAt),
       },
       select: {
+        taskId: true,
         userId: true,
         remindAt: true,
         task: {
@@ -190,6 +211,17 @@ export class ReminderDueJob {
       }));
 
     await this.notifications.queue(this.prisma, inputs);
+    // Including the rows skipped for someone who has left: nothing to send
+    // them, now or on the next tick.
+    await this.markQueued(due, (rows, remindAt) =>
+      this.prisma.taskReminder.updateMany({
+        where: {
+          OR: rows.map((r) => ({ taskId: r.taskId, userId: r.userId })),
+          remindAt,
+        },
+        data: { queuedFor: remindAt },
+      }),
+    );
     return inputs.length;
   }
 
@@ -205,8 +237,10 @@ export class ReminderDueJob {
           gte: new Date(now.getTime() - BACKFILL_WINDOW_MS),
         },
         event: { archivedAt: null },
+        ...this.notYetQueued(this.prisma.eventReminder.fields.remindAt),
       },
       select: {
+        eventId: true,
         userId: true,
         remindAt: true,
         event: {
@@ -244,6 +278,52 @@ export class ReminderDueJob {
       }));
 
     await this.notifications.queue(this.prisma, inputs);
+    await this.markQueued(due, (rows, remindAt) =>
+      this.prisma.eventReminder.updateMany({
+        where: {
+          OR: rows.map((r) => ({ eventId: r.eventId, userId: r.userId })),
+          remindAt,
+        },
+        data: { queuedFor: remindAt },
+      }),
+    );
     return inputs.length;
+  }
+
+  /**
+   * Rows whose current `remindAt` has not been queued yet: never queued, or
+   * queued for a time it has since been moved from. `queuedFor` is compared
+   * against the row's own `remindAt` (a field reference). Prisma takes field
+   * references in `lt`/`gt` but not in `not`, hence the pair; and the null
+   * case is spelled out because `NULL < x` is not true in SQL.
+   */
+  private notYetQueued<Ref>(remindAt: Ref) {
+    return {
+      OR: [
+        { queuedFor: null },
+        { queuedFor: { lt: remindAt } },
+        { queuedFor: { gt: remindAt } },
+      ],
+    };
+  }
+
+  /**
+   * Marks rows as queued for the time they were read with. Grouped by that
+   * time (most reminders in a run share the minute) and filtered on it, so a
+   * reminder moved since it was read keeps its new time unmarked and still
+   * fires. Runs after the queue write: if it fails, the next tick queues
+   * again, which the dedupe key makes harmless.
+   */
+  private async markQueued<Row extends { remindAt: Date | null }>(
+    rows: Row[],
+    mark: (rows: Row[], remindAt: Date) => Promise<unknown>,
+  ): Promise<void> {
+    const byTime = new Map<number, Row[]>();
+    for (const row of rows) {
+      if (!row.remindAt) continue;
+      const at = row.remindAt.getTime();
+      byTime.set(at, [...(byTime.get(at) ?? []), row]);
+    }
+    for (const [at, group] of byTime) await mark(group, new Date(at));
   }
 }

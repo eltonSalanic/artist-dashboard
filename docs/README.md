@@ -25,7 +25,7 @@ for build conventions and skills read [CLAUDE.md](../CLAUDE.md). Those describe
 | Area | Status |
 |---|---|
 | [Plans](plans/README.md) — implementation plans, kept in the repo and openable in Obsidian, with Trello links | Live — show statuses complete, tours in draft |
-| [Notifications](notifications.md) — every trigger, recipient, channel, and suppression rule | Push only (notification emails removed 2026-11-23); account email still sent |
+| [Notifications](notifications.md) — every trigger, recipient, channel, and suppression rule | Push only (notification emails removed 2026-11-23); account email still sent. Batched sends, receipt checks and history cleanup since 2026-12-05 |
 | [Mobile app](mobile-app.md) — the Expo/React Native app: phase tracker, navigation design, locked decisions | In progress — P0–P13 and P17 done; P14 and P18 not started |
 | [Release workflow](release-workflow.md) — dev → staging → prod, EAS builds and updates, TestFlight and Play beta, migrations | Staging API live (`staging-api.bandwall.app`), `preview` builds install on phone and Simulator; prod hosting, staging web, EAS Update and store submission not set up yet (2026-11-16) |
 | [Environments](environments.md) — what `APP_ENV` and `NODE_ENV` change in the API, web and phone apps, with the code that reads them | Checked against the code 2026-11-10 |
