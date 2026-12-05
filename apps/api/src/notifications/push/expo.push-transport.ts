@@ -30,6 +30,12 @@ const SEND_URL = 'https://exp.host/--/api/v2/push/send';
 const CHUNK = 100;
 
 /**
+ * A hung request must fail well inside the dispatcher's STALE_CLAIM_MS, or the
+ * row could be requeued and sent again while this send is still waiting.
+ */
+const REQUEST_TIMEOUT_MS = 30_000;
+
+/**
  * APNs' `apns-collapse-id`, which Expo's `collapseId` becomes, may be at most
  * 64 bytes, and Apple rejects the whole notification otherwise
  * (InvalidCollapseId). Dedupe keys run longer — a reminder's is 96 characters
@@ -65,6 +71,7 @@ export class ExpoPushTransport implements PushTransport {
       const tokens = push.tokens.slice(i, i + CHUNK);
       const response = await fetch(SEND_URL, {
         method: 'POST',
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',

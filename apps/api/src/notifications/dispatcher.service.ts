@@ -38,6 +38,13 @@ function deepLinkData(row: NotificationDelivery): Record<string, string> {
 const BACKOFF_MS = [60_000, 5 * 60_000, 30 * 60_000, 2 * 60 * 60_000];
 /** Rows claimed per tick. */
 const BATCH = 40;
+/**
+ * How long a row may sit in SENDING before it counts as abandoned. A send is a
+ * few database reads and one Expo request (which times out after 30 s), so
+ * five minutes is far past any live send, and short enough that a push dropped
+ * by a deploy goes out within minutes rather than never.
+ */
+export const STALE_CLAIM_MS = 5 * 60_000;
 
 /**
  * Drains the outbox. Runs on every API instance, which is the point: claiming
@@ -67,6 +74,8 @@ export class DispatcherService {
   }
 
   async drain(limit = BATCH): Promise<number> {
+    await this.requeueStale();
+
     const due = await this.prisma.notificationDelivery.findMany({
       where: { status: 'QUEUED', sendAfter: { lte: new Date() } },
       orderBy: { createdAt: 'asc' },
@@ -85,13 +94,64 @@ export class DispatcherService {
   }
 
   /**
+   * Puts back rows an instance claimed and never finished. Claiming marks a row
+   * SENDING before Expo is called, so an API that stops mid-send (a Railway
+   * deploy, a crash) leaves it there, and nothing else would ever look at it
+   * again.
+   *
+   * A requeued row keeps its attempts: the claim already counted the lost try.
+   * One that has used all of them fails, as it would after a send error. Both
+   * writes filter on SENDING and the old claim time, so an instance that does
+   * finish the send in the meantime wins, and two instances requeueing at once
+   * can't both count the same row.
+   *
+   * The push may in fact have gone out before the instance stopped. Sending it
+   * again replaces the first on the phone (same collapse id), which beats a
+   * push that never arrives.
+   */
+  async requeueStale(): Promise<number> {
+    const cutoff = new Date(Date.now() - STALE_CLAIM_MS);
+    const stale = { status: 'SENDING' as const, claimedAt: { lt: cutoff } };
+    const lastError = 'stopped while sending; requeued';
+
+    const failed = await this.prisma.notificationDelivery.updateMany({
+      where: { ...stale, attempts: { gt: BACKOFF_MS.length } },
+      data: {
+        status: 'FAILED',
+        lastError: 'stopped while sending, out of retries',
+      },
+    });
+    const requeued = await this.prisma.notificationDelivery.updateMany({
+      where: stale,
+      data: { status: 'QUEUED', lastError, sendAfter: new Date() },
+    });
+
+    if (failed.count + requeued.count > 0) {
+      const summary = `Found ${failed.count + requeued.count} notification(s) stuck in SENDING: requeued ${requeued.count}, failed ${failed.count}`;
+      this.logger.warn(summary);
+      // Reported because it means a send was cut off: once in a while is a
+      // deploy, often is something killing the API mid-tick.
+      reportError(new Error(summary), {
+        job: 'notification-dispatcher',
+        requeued: requeued.count,
+        failed: failed.count,
+      });
+    }
+    return requeued.count;
+  }
+
+  /**
    * `updateMany` filtered on the status we expect, so the write itself is the
    * lock: exactly one caller sees count === 1.
    */
   private async claim(id: string): Promise<NotificationDelivery | null> {
     const { count } = await this.prisma.notificationDelivery.updateMany({
       where: { id, status: 'QUEUED' },
-      data: { status: 'SENDING', attempts: { increment: 1 } },
+      data: {
+        status: 'SENDING',
+        claimedAt: new Date(),
+        attempts: { increment: 1 },
+      },
     });
     if (count === 0) return null;
     return this.prisma.notificationDelivery.findUnique({ where: { id } });

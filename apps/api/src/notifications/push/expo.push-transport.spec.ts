@@ -5,6 +5,7 @@ interface SentRequest {
   method: string;
   headers: Record<string, string>;
   body: string;
+  signal?: AbortSignal;
 }
 
 describe('ExpoPushTransport', () => {
@@ -40,6 +41,16 @@ describe('ExpoPushTransport', () => {
     // narrower than fetch's overloads — hence the cast at the boundary rather
     // than an `any` mock that would lose the typing inside every assertion.
     global.fetch = fetchMock as unknown as typeof fetch;
+  });
+
+  // The dispatcher requeues a row left SENDING for five minutes, so a hung
+  // request must give up long before then or the push could go out twice.
+  it('gives every request a timeout', async () => {
+    fetchMock.mockResolvedValue(ok([{ status: 'ok' }, { status: 'ok' }]));
+
+    await transport.send(push);
+
+    expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
   });
 
   it('posts all tokens in one request, collapsing on the dedupe key', async () => {

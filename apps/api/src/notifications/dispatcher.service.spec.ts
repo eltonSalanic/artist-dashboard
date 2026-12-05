@@ -1,4 +1,5 @@
-import { DispatcherService } from './dispatcher.service.js';
+import { DispatcherService, STALE_CLAIM_MS } from './dispatcher.service.js';
+import { setErrorReporter } from '../common/error-reporter.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { NoopPushTransport } from './push/noop.push-transport.js';
 
@@ -16,6 +17,7 @@ describe('DispatcherService', () => {
     attempts: 1,
     lastError: null,
     sendAfter: new Date(),
+    claimedAt: new Date(),
     sentAt: null,
     createdAt: new Date(),
   };
@@ -64,7 +66,12 @@ describe('DispatcherService', () => {
     );
 
     prisma.notificationDelivery.findMany.mockResolvedValue([{ id: 'd1' }]);
-    prisma.notificationDelivery.updateMany.mockResolvedValue({ count: 1 });
+    // Claims (status QUEUED) succeed; the stale sweep (status SENDING) finds
+    // nothing unless a test says otherwise.
+    prisma.notificationDelivery.updateMany.mockImplementation(
+      ({ where }: { where: { status: string } }) =>
+        Promise.resolve({ count: where.status === 'SENDING' ? 0 : 1 }),
+    );
     prisma.notificationDelivery.findUnique.mockResolvedValue(row);
     prisma.user.findUnique.mockResolvedValue({ id: 'u1' });
     prisma.board.findUniqueOrThrow.mockResolvedValue({
@@ -251,5 +258,123 @@ describe('DispatcherService', () => {
 
     expect(pushTransport.sent).toHaveLength(0);
     expect(lastUpdate().status).not.toBe('SENT');
+  });
+
+  describe('rows stuck in SENDING', () => {
+    const reported: { error: unknown; context: Record<string, unknown> }[] = [];
+
+    /** The updateMany calls the stale sweep made (the ones on SENDING rows). */
+    const sweepCalls = () =>
+      (
+        prisma.notificationDelivery.updateMany.mock.calls as [
+          {
+            where: {
+              status: string;
+              claimedAt?: { lt: Date };
+              attempts?: { gt: number };
+            };
+            data: { status: string; sendAfter?: Date };
+          },
+        ][]
+      )
+        .map(([args]) => args)
+        .filter((args) => args.where.status === 'SENDING');
+
+    beforeEach(() => {
+      reported.length = 0;
+      setErrorReporter((error, context) => reported.push({ error, context }));
+    });
+    afterEach(() => setErrorReporter(() => {}));
+
+    it('stamps claimedAt when it claims a row', async () => {
+      await service.drain();
+
+      const claim = (
+        prisma.notificationDelivery.updateMany.mock.calls as [
+          { where: { status: string }; data: { claimedAt?: Date } },
+        ][]
+      ).find(([args]) => args.where.status === 'QUEUED');
+      expect(claim?.[0].data.claimedAt).toBeInstanceOf(Date);
+    });
+
+    it('only touches rows claimed longer ago than the stale window', async () => {
+      const before = Date.now();
+      await service.requeueStale();
+
+      const calls = sweepCalls();
+      expect(calls).toHaveLength(2);
+      for (const call of calls) {
+        const cutoff = call.where.claimedAt!.lt.getTime();
+        expect(cutoff).toBeLessThanOrEqual(Date.now() - STALE_CLAIM_MS);
+        expect(cutoff).toBeGreaterThanOrEqual(before - STALE_CLAIM_MS);
+      }
+    });
+
+    it('puts abandoned rows back in the queue, due now', async () => {
+      prisma.notificationDelivery.updateMany.mockImplementation(
+        ({ where }: { where: { status: string; attempts?: unknown } }) =>
+          Promise.resolve({
+            count: where.status === 'SENDING' && !where.attempts ? 2 : 0,
+          }),
+      );
+
+      expect(await service.requeueStale()).toBe(2);
+
+      const requeue = sweepCalls().find((c) => c.data.status === 'QUEUED');
+      expect(requeue?.where.attempts).toBeUndefined();
+      expect(requeue?.data.sendAfter!.getTime()).toBeLessThanOrEqual(
+        Date.now(),
+      );
+    });
+
+    it('fails abandoned rows that have used every retry', async () => {
+      await service.requeueStale();
+
+      const fail = sweepCalls().find((c) => c.data.status === 'FAILED');
+      // One first try plus one per backoff step.
+      expect(fail?.where.attempts).toEqual({ gt: 4 });
+      // Failed first, so the requeue that follows can't pick these rows up.
+      expect(sweepCalls()[0].data.status).toBe('FAILED');
+    });
+
+    it('reports a requeue to the error reporter', async () => {
+      prisma.notificationDelivery.updateMany.mockImplementation(
+        ({ where }: { where: { status: string; attempts?: unknown } }) =>
+          Promise.resolve({
+            count: where.status !== 'SENDING' ? 1 : where.attempts ? 1 : 3,
+          }),
+      );
+
+      await service.requeueStale();
+
+      expect(reported).toHaveLength(1);
+      expect(reported[0].context).toMatchObject({
+        job: 'notification-dispatcher',
+        requeued: 3,
+        failed: 1,
+      });
+    });
+
+    it('reports nothing when nothing is stuck', async () => {
+      await service.drain();
+
+      expect(reported).toHaveLength(0);
+    });
+
+    it('sweeps before it claims, so a requeued row can go out the same tick', async () => {
+      await service.drain();
+
+      const statuses = (
+        prisma.notificationDelivery.updateMany.mock.calls as [
+          { where: { status: string } },
+        ][]
+      ).map(([args]) => args.where.status);
+      expect(statuses).toEqual(['SENDING', 'SENDING', 'QUEUED']);
+      expect(
+        prisma.notificationDelivery.updateMany.mock.invocationCallOrder[1],
+      ).toBeLessThan(
+        prisma.notificationDelivery.findMany.mock.invocationCallOrder[0],
+      );
+    });
   });
 });
