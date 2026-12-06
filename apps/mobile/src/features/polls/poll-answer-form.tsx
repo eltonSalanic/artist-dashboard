@@ -104,7 +104,7 @@ function AnswerFields({
 
   return (
     <FormScreen
-      title="Your availability"
+      title="Your Availability"
       dirty={dirty}
       // A first answer can be "none of these days"; after that, only changes.
       canSave={incomplete === undefined && (dirty || saved === null)}
@@ -119,7 +119,11 @@ function AnswerFields({
           {pollQuestion(poll)}
         </PosterText>
         {poll.description ? (
-          <PosterText variant="paragraph" color={tokens.foreground}>
+          <PosterText
+            variant="paragraph"
+            color={tokens.foreground}
+            style={{ marginTop: spacing.sm }}
+          >
             {poll.description}
           </PosterText>
         ) : null}
