@@ -156,20 +156,12 @@ export const HELP_TOPICS: Record<HelpTopicId, HelpTopic> = {
     summary: 'How Find Availability works, with and without Find Time.',
     sections: [
       {
-        heading: 'Find Time off',
+        heading: 'With Find Time Toggled Off',
         body: 'Everyone you ask marks the days they’re free. Band Wall shows the days that work for everyone.',
       },
       {
-        heading: 'Find Time on',
+        heading: 'With Find Time Toggled On',
         body: 'For each day they’re free, everyone also adds the times they’re free, like 11 AM to 1 PM and 7 to 8 PM. They can copy one day’s times to all their free days.',
-      },
-      {
-        heading: 'Band Wall finds the time',
-        body: 'Recommended Meet Times lists when everyone who answered is free. Slide to only see times at least that long, like 2 hours. If nothing fits everyone, it shows what fits the most people, like 4 of 5.',
-      },
-      {
-        heading: 'Then make it an event',
-        body: 'An admin taps a time to open the rehearsal, meeting or show form with it filled in. Saving it closes the poll.',
       },
     ],
   },
