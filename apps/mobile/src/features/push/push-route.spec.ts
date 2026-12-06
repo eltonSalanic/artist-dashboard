@@ -21,16 +21,19 @@ describe('pushDestination', () => {
     }
   });
 
-  it('opens the poll an availability push is about', () => {
-    for (const template of ['poll-created', 'poll-nudge', 'poll-complete']) {
+  it('opens the poll an availability push is about, at the answer sheet when it asks', () => {
+    for (const template of ['poll-created', 'poll-nudge']) {
       expect(pushDestination({ boardId, template, pollId: 'p-1' })).toEqual({
         boardId,
-        href: '/board/b-1/poll/p-1',
+        href: '/board/b-1/poll/p-1?answer=1',
       });
     }
+    expect(pushDestination({ boardId, template: 'poll-complete', pollId: 'p-1' })).toEqual({
+      boardId,
+      href: '/board/b-1/poll/p-1',
+    });
   });
 
-  // Reminders carry no id and have no detail screen.
   it('opens the Reminders spoke for a due reminder', () => {
     expect(pushDestination({ boardId, template: 'reminder-due' })).toEqual({
       boardId,

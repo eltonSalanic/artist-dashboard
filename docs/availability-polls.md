@@ -66,8 +66,8 @@ An admin asks some of the band when they're free. Two kinds:
   people are free; tap a half hour to see who. Days-only polls show a bar per
   day instead. Admins get Create event, Nudge and Close/Reopen in the bottom
   capsule, and Delete in the header.
-- **Your availability** (`form/poll-answer?id=`). The poll's days as a
-  calendar, all "not available" until tapped; with Find Time, time slots per
+- **Your availability** (`form/poll-answer?id=`). The poll's title, question
+  and description, then its days as a calendar, all "not available" until tapped; with Find Time, time slots per
   free day.
 - **Start a poll** (`form/poll?poll=CONFIRM|FIND`).
 
@@ -77,7 +77,10 @@ Three push triggers, all in the Schedule category (see
 [notifications.md](notifications.md)): `poll-created` to everyone asked but the
 admin, which also writes a `POLL` inbox row; `poll-nudge`; and `poll-complete`
 to the band's admins once the last person answers (once per poll, however many
-times answers change after). Each carries `pollId`, and a tap opens the poll.
+times answers change after). Each carries `pollId`. Tapping the ask or the
+nudge, or an unanswered `POLL` inbox row, opens the poll with `?answer=1`; on a
+Find poll you can still answer, that goes straight on to Your availability,
+with the poll screen under it for Back. `poll-complete` just opens the poll.
 
 ## API
 

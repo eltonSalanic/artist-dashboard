@@ -75,7 +75,7 @@ export function NotificationCard({
     item.kind === 'MENTION' && item.taskId
       ? `/board/${item.boardId}/task/${item.taskId}`
       : item.kind === 'POLL' && item.pollId
-        ? `/board/${item.boardId}/poll/${item.pollId}`
+        ? `/board/${item.boardId}/poll/${item.pollId}${item.pollAnswered || item.pollClosed ? '' : '?answer=1'}`
         : item.entryId
         ? `/board/${item.boardId}/form/finance?id=${item.entryId}`
         : `/board/${item.boardId}/w/FINANCES`;

@@ -118,6 +118,11 @@ function AnswerFields({
         <PosterText variant="body" color={tokens.mutedForeground}>
           {pollQuestion(poll)}
         </PosterText>
+        {poll.description ? (
+          <PosterText variant="paragraph" color={tokens.foreground}>
+            {poll.description}
+          </PosterText>
+        ) : null}
       </View>
 
       <Calendar days={poll.days} free={freeDays} onToggle={toggle} />
