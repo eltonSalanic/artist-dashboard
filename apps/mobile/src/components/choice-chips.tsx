@@ -16,9 +16,9 @@ export interface Choice<T extends string> {
  *
  * Single choice by default; `multiple` turns it into a set (assignees).
  *
- * Chosen chips are filled with ink and carry a tick; the rest are an empty
- * outline. Two cues that don't depend on telling two colours apart, since
- * "white" and "grey" alone left people guessing which meant picked.
+ * Grey until chosen, then filled with ink and carrying a tick. The tick is
+ * the cue that doesn't depend on telling two colours apart: "white" and
+ * "grey" alone left people guessing which meant picked.
  */
 export function ChoiceChips<T extends string>({
   label,
@@ -77,9 +77,7 @@ export function ChoiceChips<T extends string>({
                 paddingRight: spacing.md - 2,
                 borderRadius: posterRadius.chip,
                 borderCurve: 'continuous',
-                borderWidth: 1.5,
-                borderColor: selected ? tokens.foreground : tokens.mutedForeground,
-                backgroundColor: selected ? tokens.foreground : 'transparent',
+                backgroundColor: selected ? tokens.foreground : tokens.muted,
                 opacity: pressed ? 0.7 : 1,
               })}
             >
