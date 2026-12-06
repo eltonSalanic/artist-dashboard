@@ -157,11 +157,11 @@ export const HELP_TOPICS: Record<HelpTopicId, HelpTopic> = {
     sections: [
       {
         heading: 'With Find Time Toggled Off',
-        body: 'Everyone you ask marks the days they’re free. Band Wall shows the days that work for everyone.',
+        body: 'Everyone you ask marks only the days they’re free.',
       },
       {
         heading: 'With Find Time Toggled On',
-        body: 'For each day they’re free, everyone also adds the times they’re free, like 11 AM to 1 PM and 7 to 8 PM. They can copy one day’s times to all their free days.',
+        body: 'Members add the times they are free for each day, like 11 AM to 1 PM and 7 to 8 PM.'
       },
     ],
   },
