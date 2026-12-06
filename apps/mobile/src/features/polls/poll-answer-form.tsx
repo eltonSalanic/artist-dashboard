@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useAnswerPoll, useMe, usePoll } from '@artist/api-client';
@@ -17,6 +17,7 @@ import { FactGrid, FactTile } from '@/features/board/detail-tiles';
 import { useWidgetInk } from '@/features/board/spoke-header';
 import { FormGate } from '@/features/forms/form-gate';
 import { FormScreen } from '@/features/forms/form-screen';
+import { useRequiredFields } from '@/features/forms/required-fields';
 import { posterRadius, spacing, useTokens } from '@/theme';
 import { TimeSelect } from './time-select';
 
@@ -80,13 +81,33 @@ function AnswerFields({
     );
   };
 
-  const incomplete = poll.findTime
-    ? freeDays.find(
-        (d) =>
-          free[d].length === 0 ||
-          free[d].some((s) => s.start === null || s.end === null || s.end <= s.start),
+  // A time started but not finished (or ending before it starts) is flagged
+  // straight away. A day with no time filled in yet is only flagged once Save
+  // is tapped: tapping a day adds an empty time, and that isn't a mistake yet.
+  const halfFilled = poll.findTime
+    ? freeDays.find((d) =>
+        free[d].some(
+          (s) =>
+            (s.start === null) !== (s.end === null) ||
+            (s.start !== null && s.end !== null && s.end <= s.start),
+        ),
       )
     : undefined;
+  const empty = poll.findTime
+    ? freeDays.find(
+        (d) => free[d].length === 0 || free[d].some((s) => s.start === null && s.end === null),
+      )
+    : undefined;
+  const slotsRow = useRef<View>(null);
+  const required = useRequiredFields([
+    {
+      name: 'slots',
+      ref: slotsRow,
+      missing: empty !== undefined,
+      message: empty ? unfinished(empty) : '',
+    },
+  ]);
+  const incomplete = halfFilled ?? (required.error('slots') ? empty : undefined);
   const dirty = JSON.stringify(free) !== JSON.stringify(initial);
 
   const save = () =>
@@ -107,9 +128,10 @@ function AnswerFields({
       title="Your Availability"
       dirty={dirty}
       // A first answer can be "none of these days"; after that, only changes.
-      canSave={incomplete === undefined && (dirty || saved === null)}
+      canSave={halfFilled === undefined && (dirty || saved === null)}
       saving={answer.isPending}
       onSave={save}
+      required={required}
     >
       <View style={{ gap: spacing.xs }}>
         <PosterText variant="title" color={tokens.foreground}>
@@ -138,33 +160,38 @@ function AnswerFields({
       ) : null}
 
       {poll.findTime && freeDays.length > 0 ? (
-        <FactGrid>
-          {freeDays.map((day) => (
-            <FactTile
-              key={day}
-              ink={ink}
-              wide
-              label={formatPollDay(day, { weekday: true })}
-              value=""
-              invalid={incomplete === day}
-            >
-              <SlotEditor
-                slots={free[day]}
-                onChange={(slots) => setSlots(day, slots)}
-                onCopy={freeDays.length > 1 ? () => copyToAll(day) : undefined}
-              />
-            </FactTile>
-          ))}
-        </FactGrid>
+        <View ref={slotsRow}>
+          <FactGrid>
+            {freeDays.map((day) => (
+              <FactTile
+                key={day}
+                ink={ink}
+                wide
+                label={formatPollDay(day, { weekday: true })}
+                value=""
+                invalid={incomplete === day}
+              >
+                <SlotEditor
+                  slots={free[day]}
+                  onChange={(slots) => setSlots(day, slots)}
+                  onCopy={freeDays.length > 1 ? () => copyToAll(day) : undefined}
+                />
+              </FactTile>
+            ))}
+          </FactGrid>
+        </View>
       ) : null}
       {incomplete ? (
         <PosterText variant="cardMeta" color={tokens.destructive}>
-          {`Add a start and end to every time on ${formatPollDay(incomplete)}, or untap the day.`}
+          {unfinished(incomplete)}
         </PosterText>
       ) : null}
     </FormScreen>
   );
 }
+
+const unfinished = (day: string) =>
+  `Add a start and end to every time on ${formatPollDay(day)}, or untap the day.`;
 
 function SlotEditor({
   slots,

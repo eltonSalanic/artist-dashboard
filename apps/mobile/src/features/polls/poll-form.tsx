@@ -14,6 +14,7 @@ import {
 } from '@artist/shared';
 import { useBoard, useCreatePoll, useMe, usePermissions } from '@artist/api-client';
 import { ChoiceChips } from '@/components/choice-chips';
+import { DateField } from '@/components/date-field';
 import { InfoButton } from '@/components/info-button';
 import { PosterText } from '@/components/poster-text';
 import { TextInput } from '@/components/text-input';
@@ -37,6 +38,12 @@ const TYPE_LABEL: Record<EventType, string> = {
 const KIND_LABEL: Record<PollKind, string> = {
   CONFIRM: 'Confirm Availability',
   FIND: 'Find Availability',
+};
+
+/** One line at the top of the form saying what the poll does. */
+const KIND_ABOUT: Record<PollKind, string> = {
+  CONFIRM: 'Ask the band if they’re free for a set day and time.',
+  FIND: 'Pick a range of days and let the band mark when they’re free.',
 };
 
 /**
@@ -164,6 +171,9 @@ function PollFields({ boardId, kind }: { boardId: string; kind: PollKind }) {
       postered
       required={required}
     >
+      <PosterText variant="cardMeta" color={tokens.mutedForeground}>
+        {KIND_ABOUT[kind]}
+      </PosterText>
       <FormPoster
         boardId={boardId}
         ink={ink}
@@ -178,6 +188,7 @@ function PollFields({ boardId, kind }: { boardId: string; kind: PollKind }) {
         <ChoiceTile
           ink={ink}
           label="For a"
+          wide={kind === 'FIND'}
           choices={EventTypes.map((t) => ({ value: t, label: TYPE_LABEL[t] }))}
           value={eventType}
           onChange={setEventType}
@@ -226,46 +237,73 @@ function PollFields({ boardId, kind }: { boardId: string; kind: PollKind }) {
             </View>
           </FactTile>
         ) : null}
-        {kind === 'FIND' ? (
-          <DateTile
-            ink={ink}
-            label="From"
-            value={from}
-            onChange={(next) => {
-              setFrom(next);
-              setSkipped([]);
-            }}
-            clearable={false}
-            required
-            ref={fromRow}
-            error={required.error('from')}
-          />
-        ) : null}
-        {kind === 'FIND' ? (
-          <DateTile
-            ink={ink}
-            label="To"
-            value={to}
-            onChange={(next) => {
-              setTo(next);
-              setSkipped([]);
-            }}
-            clearable={false}
-            required
-            ref={toRow}
-            error={required.error('to') ?? findProblem}
-          />
-        ) : null}
       </FactGrid>
 
-      {kind === 'FIND' && span.length > 0 && !backwards && !tooLong ? (
-        <DayToggles
-          days={span}
-          off={skipped}
-          onToggle={(d) =>
-            setSkipped((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]))
-          }
-        />
+      {kind === 'FIND' ? (
+        <FactGrid>
+          <FactTile
+            ink={ink}
+            wide
+            label="Possible dates"
+            value=""
+            required
+            invalid={!!(required.error('from') || required.error('to') || findProblem)}
+            corner={<InfoButton topic="possibleDates" />}
+          >
+            <View style={{ flexDirection: 'row', gap: spacing.md }}>
+              <View style={{ flex: 1 }}>
+                <PosterText variant="cardMeta" color={tokens.mutedForeground}>
+                  From
+                </PosterText>
+                <DateField
+                  bare
+                  label="From"
+                  value={from}
+                  onChange={(next) => {
+                    setFrom(next);
+                    setSkipped([]);
+                  }}
+                  clearable={false}
+                  required
+                  ref={fromRow}
+                  error={required.error('from')}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <PosterText variant="cardMeta" color={tokens.mutedForeground}>
+                  To
+                </PosterText>
+                <DateField
+                  bare
+                  label="To"
+                  value={to}
+                  onChange={(next) => {
+                    setTo(next);
+                    setSkipped([]);
+                  }}
+                  clearable={false}
+                  required
+                  ref={toRow}
+                  error={required.error('to')}
+                />
+              </View>
+            </View>
+            {findProblem ? (
+              <PosterText variant="meta" color={tokens.destructive}>
+                {findProblem}
+              </PosterText>
+            ) : null}
+            {span.length > 0 && !backwards && !tooLong ? (
+              <DayToggles
+                days={span}
+                off={skipped}
+                onToggle={(d) =>
+                  setSkipped((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]))
+                }
+              />
+            ) : null}
+          </FactTile>
+        </FactGrid>
       ) : null}
 
       {kind === 'FIND' ? (

@@ -68,8 +68,13 @@ An admin asks some of the band when they're free. Two kinds:
   capsule, and Delete in the header.
 - **Your Availability** (`form/poll-answer?id=`). The poll's title, question
   and description, then its days as a calendar, all "not available" until tapped; with Find Time, time slots per
-  free day.
-- **Start a poll** (`form/poll?poll=CONFIRM|FIND`).
+  free day. A time with only a start or only an end (or an end before its
+  start) turns its day red at once and Save stays off. A tapped day whose time
+  is still empty only turns red when you tap Save.
+- **Start a poll** (`form/poll?poll=CONFIRM|FIND`). A one-line description of
+  the poll kind sits at the top. On Find, From and To share one "Possible
+  dates" box with an (i) (help topic `possibleDates`), and the calendar of days
+  to ask about sits inside it.
 
 ## Notifications
 

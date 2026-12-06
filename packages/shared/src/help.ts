@@ -130,7 +130,15 @@ export function showStatusLine(status: { name: string; category: ShowStatusCateg
   return SHOW_STATUS_LINES[status.name.trim().toLowerCase()] ?? SHOW_CATEGORY_LINES[status.category];
 }
 
-export const HelpTopicIds = ['roles', 'finances', 'shows', 'wall', 'bands', 'availability'] as const;
+export const HelpTopicIds = [
+  'roles',
+  'finances',
+  'shows',
+  'wall',
+  'bands',
+  'availability',
+  'possibleDates',
+] as const;
 export type HelpTopicId = (typeof HelpTopicIds)[number];
 
 export interface HelpSection {
@@ -162,6 +170,16 @@ export const HELP_TOPICS: Record<HelpTopicId, HelpTopic> = {
       {
         heading: 'With Find Time Toggled On',
         body: 'Members add the times they are free for each day, like 11 AM to 1 PM and 7 to 8 PM.'
+      },
+    ],
+  },
+  possibleDates: {
+    id: 'possibleDates',
+    title: 'Possible dates',
+    summary: 'The days a Find Availability poll asks about.',
+    sections: [
+      {
+        body: 'Select day(s) where the event could occur. Band members confirm the days they’re free from the chosen days.',
       },
     ],
   },
