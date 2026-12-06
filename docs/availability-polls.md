@@ -60,8 +60,8 @@ An admin asks some of the band when they're free. Two kinds:
   person; on a Find poll each person's "3/5 days" sits under their name, and
   your own row carries the Enter/Change availability button. Find polls add
   Recommended Meet Times once someone has answered (with the slider when Find
-  Time is on, and a "Tap a time to create a rehearsal" hint for admins) and
-  everyone's availability: a
+  Time is on, and a "Tap a time to create a rehearsal" hint for admins) and,
+  also once someone has answered, everyone's availability: a
   heat map two days at a time, times down the left, deeper green where more
   people are free; tap a half hour to see who. Days-only polls show a bar per
   day instead. Admins get Create event, Nudge and Close/Reopen in the bottom

@@ -301,13 +301,15 @@ export function PollDetailScreen({
               </View>
             </Section>
 
-            {p.kind === 'FIND' && p.findTime ? (
+            {/* Like Recommended Meet Times, hidden until someone answers: an
+                empty grid only says "the 0 who answered". */}
+            {p.kind === 'FIND' && p.findTime && answeredCount > 0 ? (
               <Section title="Everyone’s availability">
                 <HeatMap poll={p} />
               </Section>
             ) : null}
 
-            {p.kind === 'FIND' && !p.findTime ? (
+            {p.kind === 'FIND' && !p.findTime && answeredCount > 0 ? (
               <Section title="Everyone’s availability">
                 <DayTally poll={p} />
               </Section>
