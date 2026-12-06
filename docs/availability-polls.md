@@ -54,11 +54,14 @@ An admin asks some of the band when they're free. Two kinds:
   ones both get it (`DEFAULT_BOARD_LAYOUT`, `withShippedWidgets`).
 - **Availability spoke.** Admins get Confirm Availability and Find
   Availability buttons; below, open polls then closed ones.
-- **Poll screen** (`/board/:boardId/poll/:pollId`). The question, day(s),
-  time, type, answered count, location and description. If you were asked:
-  Yes/No buttons (Confirm) or Enter your availability (Find). "Who was asked"
-  with a tick, cross or clock per person. Find polls add Recommended Meet
-  Times (with the slider when Find Time is on) and everyone's availability: a
+- **Poll screen** (`/board/:boardId/poll/:pollId`). The day(s), time, type,
+  answered count, location and description. If you were asked a Confirm
+  poll: Yes/No buttons. "Who was asked" has a tick, cross or clock per
+  person; on a Find poll each person's "3/5 days" sits under their name, and
+  your own row carries the Enter/Change availability button. Find polls add
+  Recommended Meet Times once someone has answered (with the slider when Find
+  Time is on, and a "Tap a time to create a rehearsal" hint for admins) and
+  everyone's availability: a
   heat map two days at a time, times down the left, deeper green where more
   people are free; tap a half hour to see who. Days-only polls show a bar per
   day instead. Admins get Create event, Nudge and Close/Reopen in the bottom

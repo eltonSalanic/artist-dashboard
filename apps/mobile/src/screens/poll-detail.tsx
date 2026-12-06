@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
-import { router, Stack } from 'expo-router';
+import { useState } from "react";
+import { Alert, ScrollView, View } from "react-native";
+import { router, Stack } from "expo-router";
 import {
   notify,
   useAnswerPoll,
@@ -10,23 +10,22 @@ import {
   useNudgePoll,
   usePermissions,
   usePoll,
-} from '@artist/api-client';
+} from "@artist/api-client";
 import {
   NUDGE_WAIT_MINUTES,
   formatMinute,
   formatPollDay,
-  pollQuestion,
   pollTitle,
   type MeetOption,
   type PollDto,
   type PollInviteeDto,
-} from '@artist/shared';
-import { Button } from '@/components/button';
-import { Icon } from '@/components/icon';
-import { PosterText } from '@/components/poster-text';
-import { Row } from '@/components/row';
-import { Section, SectionCards } from '@/components/section';
-import { DetailLoading, DetailMissing } from '@/features/board/detail-poster';
+} from "@artist/shared";
+import { Button } from "@/components/button";
+import { Icon } from "@/components/icon";
+import { PosterText } from "@/components/poster-text";
+import { Row } from "@/components/row";
+import { Section, SectionCards } from "@/components/section";
+import { DetailLoading, DetailMissing } from "@/features/board/detail-poster";
 import {
   ActionCapsule,
   CAPSULE_ROOM,
@@ -34,15 +33,19 @@ import {
   FactGrid,
   FactTile,
   type CapsuleAction,
-} from '@/features/board/detail-tiles';
-import { pollDays } from '@/features/board/spokes/availability';
-import { useWidgetInk } from '@/features/board/spoke-header';
-import { HeatMap } from '@/features/polls/heat-map';
-import { MeetTimes } from '@/features/polls/meet-times';
-import { spacing, useScheme, useThemeColors, useTokens } from '@/theme';
-import { MONEY_COLORS } from '@/theme/money-colors';
+} from "@/features/board/detail-tiles";
+import { pollDays } from "@/features/board/spokes/availability";
+import { useWidgetInk } from "@/features/board/spoke-header";
+import { HeatMap } from "@/features/polls/heat-map";
+import { MeetTimes } from "@/features/polls/meet-times";
+import { spacing, useScheme, useThemeColors, useTokens } from "@/theme";
+import { MONEY_COLORS } from "@/theme/money-colors";
 
-const TYPE_LABEL = { SHOW: 'Show', REHEARSAL: 'Rehearsal', MEETING: 'Meeting' } as const;
+const TYPE_LABEL = {
+  SHOW: "Show",
+  REHEARSAL: "Rehearsal",
+  MEETING: "Meeting",
+} as const;
 
 /** The event form, filled in from the poll and a day (and maybe a time). */
 export function createEventHref(
@@ -52,9 +55,13 @@ export function createEventHref(
   start: number | null,
   end: number | null,
 ): string {
-  const params = new URLSearchParams({ type: poll.eventType, pollId: poll.id, day });
-  if (start !== null) params.set('start', String(start));
-  if (end !== null) params.set('end', String(end));
+  const params = new URLSearchParams({
+    type: poll.eventType,
+    pollId: poll.id,
+    day,
+  });
+  if (start !== null) params.set("start", String(start));
+  if (end !== null) params.set("end", String(end));
   return `/board/${boardId}/form/event?${params.toString()}`;
 }
 
@@ -63,7 +70,13 @@ export function createEventHref(
  * for a Find poll, the times that work and everyone's availability as a heat
  * map. Admins nudge, close, and turn it into an event from here.
  */
-export function PollDetailScreen({ boardId, pollId }: { boardId: string; pollId: string }) {
+export function PollDetailScreen({
+  boardId,
+  pollId,
+}: {
+  boardId: string;
+  pollId: string;
+}) {
   const colors = useThemeColors();
   const tokens = useTokens();
   const poll = usePoll(boardId, pollId);
@@ -73,25 +86,31 @@ export function PollDetailScreen({ boardId, pollId }: { boardId: string; pollId:
   const nudge = useNudgePoll(boardId);
   const close = useClosePoll(boardId);
   const remove = useDeletePoll(boardId);
-  const ink = useWidgetInk(boardId, 'AVAILABILITY');
+  const ink = useWidgetInk(boardId, "AVAILABILITY");
   // Read once when the screen opens: whether the last nudge was under an hour
   // ago. The server refuses an early one anyway.
   const [openedAt] = useState(() => Date.now());
 
   if (poll.isPending) return <DetailLoading />;
   if (poll.isError || !poll.data) {
-    return <DetailMissing what="Poll" reason="It may have been deleted, or belong to another band." />;
+    return (
+      <DetailMissing
+        what="Poll"
+        reason="It may have been deleted, or belong to another band."
+      />
+    );
   }
 
   const p = poll.data;
   const myId = me.data?.user.id;
   const mine = p.invitees.find((i) => i.userId === myId);
   const open = p.closedAt === null;
-  const manage = can('poll.manage');
+  const manage = can("poll.manage");
   const waiting = p.invitees.filter((i) => i.answeredAt === null);
   const answeredCount = p.invitees.length - waiting.length;
   const nudgedRecently =
-    p.nudgedAt !== null && openedAt - new Date(p.nudgedAt).getTime() < NUDGE_WAIT_MINUTES * 60_000;
+    p.nudgedAt !== null &&
+    openedAt - new Date(p.nudgedAt).getTime() < NUDGE_WAIT_MINUTES * 60_000;
 
   const makeEvent = (option?: MeetOption) => {
     const day = option?.day ?? p.days[0];
@@ -103,27 +122,30 @@ export function PollDetailScreen({ boardId, pollId }: { boardId: string; pollId:
   const doNudge = () =>
     nudge.mutate(p.id, {
       onSuccess: ({ nudged }) =>
-        notify.success(nudged === 1 ? 'Nudged 1 person.' : `Nudged ${nudged} people.`),
+        notify.success(
+          nudged === 1 ? "Nudged 1 person." : `Nudged ${nudged} people.`,
+        ),
     });
 
   const confirmDelete = () =>
-    Alert.alert('Delete this poll?', 'Everyone’s answers go with it.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert("Delete this poll?", "Everyone’s answers go with it.", [
+      { text: "Cancel", style: "cancel" },
       {
-        text: 'Delete',
-        style: 'destructive',
+        text: "Delete",
+        style: "destructive",
         onPress: () => remove.mutate(p.id, { onSuccess: () => router.back() }),
       },
     ]);
 
   const actions: CapsuleAction[] = manage
     ? [
-        ...(p.eventId === null && (p.kind === 'CONFIRM' || !open || answeredCount > 0)
+        ...(p.eventId === null &&
+        (p.kind === "CONFIRM" || !open || answeredCount > 0)
           ? [
               {
-                key: 'event',
-                label: 'Create event',
-                icon: { sf: 'calendar.badge.plus', md: 'event' },
+                key: "event",
+                label: "Create event",
+                icon: { sf: "calendar.badge.plus", md: "event" },
                 accessibilityLabel: `Create a ${TYPE_LABEL[p.eventType].toLowerCase()} for this`,
                 onPress: () => makeEvent(),
               } satisfies CapsuleAction,
@@ -132,21 +154,23 @@ export function PollDetailScreen({ boardId, pollId }: { boardId: string; pollId:
         ...(open && waiting.some((i) => i.userId !== myId)
           ? [
               {
-                key: 'nudge',
-                label: 'Nudge',
-                icon: { sf: 'bell.badge', md: 'notifications-active' },
+                key: "nudge",
+                label: "Nudge",
+                icon: { sf: "bell.badge", md: "notifications-active" },
                 disabled: nudgedRecently || nudge.isPending,
                 accessibilityHint: nudgedRecently
-                  ? 'You can nudge again an hour after the last one'
-                  : 'Pings everyone who hasn’t answered',
+                  ? "You can nudge again an hour after the last one"
+                  : "Pings everyone who hasn’t answered",
                 onPress: doNudge,
               } satisfies CapsuleAction,
             ]
           : []),
         {
-          key: 'close',
-          label: open ? 'Close' : 'Reopen',
-          icon: open ? { sf: 'lock', md: 'lock' } : { sf: 'lock.open', md: 'lock-open' },
+          key: "close",
+          label: open ? "Close" : "Reopen",
+          icon: open
+            ? { sf: "lock", md: "lock" }
+            : { sf: "lock.open", md: "lock-open" },
           disabled: close.isPending,
           onPress: () => close.mutate({ pollId: p.id, reopen: !open }),
         },
@@ -159,7 +183,12 @@ export function PollDetailScreen({ boardId, pollId }: { boardId: string; pollId:
         options={{
           headerRight: manage
             ? () => (
-                <Button title="Delete" variant="destructive" size="sm" onPress={confirmDelete} />
+                <Button
+                  title="Delete"
+                  variant="destructive"
+                  size="sm"
+                  onPress={confirmDelete}
+                />
               )
             : undefined,
         }}
@@ -177,26 +206,41 @@ export function PollDetailScreen({ boardId, pollId }: { boardId: string; pollId:
           <DetailHeader
             boardId={boardId}
             ink={ink}
-            label={p.kind === 'CONFIRM' ? 'Confirm availability' : 'Find availability'}
-            aside={open ? null : 'Closed'}
+            label={
+              p.kind === "CONFIRM"
+                ? "Confirm availability"
+                : "Find availability"
+            }
+            aside={open ? null : "Closed"}
             title={pollTitle(p)}
           />
 
-          <PosterText variant="title" color={tokens.foreground}>
-            {pollQuestion(p)}
-          </PosterText>
-
           <FactGrid>
-            <FactTile ink={ink} label={p.kind === 'CONFIRM' ? 'Day' : 'Days'} value={pollDays(p)}
-              sub={p.kind === 'FIND' ? `${p.days.length} ${p.days.length === 1 ? 'day' : 'days'}${p.findTime ? ' · with times' : ''}` : formatPollDay(p.days[0], { weekday: true }).split(',')[0]}
+            <FactTile
+              ink={ink}
+              label={p.kind === "CONFIRM" ? "Day" : "Days"}
+              value={pollDays(p)}
+              sub={
+                p.kind === "FIND"
+                  ? `${p.days.length} ${p.days.length === 1 ? "day" : "days"}${p.findTime ? " · with times" : ""}`
+                  : formatPollDay(p.days[0], { weekday: true }).split(",")[0]
+              }
             />
-            {p.kind === 'CONFIRM' ? (
+            {p.kind === "CONFIRM" ? (
               <FactTile
                 ink={ink}
                 label="Time"
-                value={p.startMinute === null ? 'Any time' : formatMinute(p.startMinute)}
+                value={
+                  p.startMinute === null
+                    ? "Any time"
+                    : formatMinute(p.startMinute)
+                }
                 empty={p.startMinute === null}
-                sub={p.endMinute !== null ? `until ${formatMinute(p.endMinute)}` : null}
+                sub={
+                  p.endMinute !== null
+                    ? `until ${formatMinute(p.endMinute)}`
+                    : null
+                }
               />
             ) : null}
             <FactTile ink={ink} label="For a" value={TYPE_LABEL[p.eventType]} />
@@ -204,14 +248,16 @@ export function PollDetailScreen({ boardId, pollId }: { boardId: string; pollId:
               ink={ink}
               label="Answered"
               value={`${answeredCount}/${p.invitees.length}`}
-              sub={waiting.length === 0 ? 'Everyone' : `${waiting.length} waiting`}
+              sub={
+                waiting.length === 0 ? "Everyone" : `${waiting.length} waiting`
+              }
             />
             {p.location || p.address ? (
               <FactTile
                 ink={ink}
                 wide
                 label="Location"
-                value={p.location ?? p.address ?? ''}
+                value={p.location ?? p.address ?? ""}
                 sub={p.location && p.address ? p.address : null}
               />
             ) : null}
@@ -221,7 +267,9 @@ export function PollDetailScreen({ boardId, pollId }: { boardId: string; pollId:
                 wide
                 label="Event"
                 value={`${TYPE_LABEL[p.eventType]} created`}
-                onPress={() => router.push(`/board/${boardId}/event/${p.eventId}`)}
+                onPress={() =>
+                  router.push(`/board/${boardId}/event/${p.eventId}`)
+                }
                 accessibilityHint="Opens the event made from this poll"
               />
             ) : null}
@@ -233,20 +281,24 @@ export function PollDetailScreen({ boardId, pollId }: { boardId: string; pollId:
             </PosterText>
           ) : null}
 
-          {mine && open ? (
+          {mine && open && p.kind === "CONFIRM" ? (
             <YourAnswer
               poll={p}
               mine={mine}
               pending={answer.isPending}
-              onAnswer={(available) => answer.mutate({ pollId: p.id, dto: { available } })}
-              onOpenSheet={() => router.push(`/board/${boardId}/form/poll-answer?id=${p.id}`)}
+              onAnswer={(available) =>
+                answer.mutate({ pollId: p.id, dto: { available } })
+              }
             />
           ) : null}
 
           <SectionCards>
-            {p.kind === 'FIND' ? (
+            {p.kind === "FIND" && answeredCount > 0 ? (
               <Section title="Recommended Meet Times">
-                <MeetTimes poll={p} onPick={manage && p.eventId === null ? makeEvent : undefined} />
+                <MeetTimes
+                  poll={p}
+                  onPick={manage && p.eventId === null ? makeEvent : undefined}
+                />
               </Section>
             ) : null}
 
@@ -256,22 +308,55 @@ export function PollDetailScreen({ boardId, pollId }: { boardId: string; pollId:
                   <Row
                     key={invitee.userId}
                     first={index === 0}
-                    title={invitee.userId === myId ? `${invitee.displayName} (you)` : invitee.displayName}
-                    meta={invitee.answeredAt ? null : 'Hasn’t answered'}
+                    title={
+                      invitee.userId === myId
+                        ? `${invitee.displayName} (you)`
+                        : invitee.displayName
+                    }
+                    meta={
+                      p.kind === "FIND" && invitee.answeredAt
+                        ? `${invitee.days?.length ?? 0}/${p.days.length} days`
+                        : invitee.answeredAt
+                          ? null
+                          : "Hasn’t answered"
+                    }
                     lead={<Marker poll={p} invitee={invitee} />}
-                    trailing={<AnswerText poll={p} invitee={invitee} />}
+                    trailing={
+                      p.kind === "FIND" ? (
+                        invitee.userId === myId && open ? (
+                          <Button
+                            title={
+                              invitee.answeredAt
+                                ? "Change availability"
+                                : "Enter availability"
+                            }
+                            variant={
+                              invitee.answeredAt ? "secondary" : "primary"
+                            }
+                            size="sm"
+                            onPress={() =>
+                              router.push(
+                                `/board/${boardId}/form/poll-answer?id=${p.id}`,
+                              )
+                            }
+                          />
+                        ) : null
+                      ) : (
+                        <AnswerText poll={p} invitee={invitee} />
+                      )
+                    }
                   />
                 ))}
               </View>
             </Section>
 
-            {p.kind === 'FIND' && p.findTime ? (
+            {p.kind === "FIND" && p.findTime ? (
               <Section title="Everyone’s availability">
                 <HeatMap poll={p} />
               </Section>
             ) : null}
 
-            {p.kind === 'FIND' && !p.findTime ? (
+            {p.kind === "FIND" && !p.findTime ? (
               <Section title="Everyone’s availability">
                 <DayTally poll={p} />
               </Section>
@@ -284,55 +369,36 @@ export function PollDetailScreen({ boardId, pollId }: { boardId: string; pollId:
   );
 }
 
-/** Answering, for whoever was asked: Yes or No, or the availability sheet. */
+/** Answering a Confirm poll: Yes or No. A Find poll is answered from your row under Who was asked. */
 function YourAnswer({
   poll,
   mine,
   pending,
   onAnswer,
-  onOpenSheet,
 }: {
   poll: PollDto;
   mine: PollInviteeDto;
   pending: boolean;
   onAnswer: (available: boolean) => void;
-  onOpenSheet: () => void;
 }) {
   const tokens = useTokens();
-  if (poll.kind === 'FIND') {
-    const free = mine.days?.length ?? 0;
-    return (
-      <View style={{ gap: spacing.sm }}>
-        {mine.answeredAt ? (
-          <PosterText variant="cardMeta" color={tokens.mutedForeground}>
-            {free === 0 ? 'You said none of these days work.' : `You’re free on ${free} ${free === 1 ? 'day' : 'days'}.`}
-          </PosterText>
-        ) : null}
-        <Button
-          title={mine.answeredAt ? 'Change your availability' : 'Enter your availability'}
-          variant={mine.answeredAt ? 'secondary' : 'primary'}
-          onPress={onOpenSheet}
-        />
-      </View>
-    );
-  }
   const current = mine.answeredAt ? mine.available : null;
   return (
     <View style={{ gap: spacing.sm }}>
       <PosterText variant="caption" color={tokens.foreground}>
-        {current === null ? 'Are you available?' : 'Your answer'}
+        {current === null ? "Are you available?" : "Your answer"}
       </PosterText>
-      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+      <View style={{ flexDirection: "row", gap: spacing.sm }}>
         <Button
-          title={current === true ? '✓ Yes' : 'Yes'}
-          variant={current === true ? 'primary' : 'secondary'}
+          title={current === true ? "✓ Yes" : "Yes"}
+          variant={current === true ? "primary" : "secondary"}
           disabled={pending}
           style={{ flex: 1 }}
           onPress={() => onAnswer(true)}
         />
         <Button
-          title={current === false ? '✓ No' : 'No'}
-          variant={current === false ? 'primary' : 'secondary'}
+          title={current === false ? "✓ No" : "No"}
+          variant={current === false ? "primary" : "secondary"}
           disabled={pending}
           style={{ flex: 1 }}
           onPress={() => onAnswer(false)}
@@ -347,23 +413,45 @@ function Marker({ poll, invitee }: { poll: PollDto; invitee: PollInviteeDto }) {
   const tokens = useTokens();
   const money = MONEY_COLORS[useScheme()];
   if (!invitee.answeredAt) {
-    return <Icon name={{ sf: 'clock', md: 'schedule' }} size={18} color={tokens.mutedForeground} />;
+    return (
+      <Icon
+        name={{ sf: "clock", md: "schedule" }}
+        size={18}
+        color={tokens.mutedForeground}
+      />
+    );
   }
-  if (poll.kind === 'CONFIRM' && invitee.available === false) {
-    return <Icon name={{ sf: 'xmark.circle.fill', md: 'cancel' }} size={18} color={money.negative} />;
+  if (poll.kind === "CONFIRM" && invitee.available === false) {
+    return (
+      <Icon
+        name={{ sf: "xmark.circle.fill", md: "cancel" }}
+        size={18}
+        color={money.negative}
+      />
+    );
   }
-  return <Icon name={{ sf: 'checkmark.circle.fill', md: 'check-circle' }} size={18} color={money.positive} />;
+  return (
+    <Icon
+      name={{ sf: "checkmark.circle.fill", md: "check-circle" }}
+      size={18}
+      color={money.positive}
+    />
+  );
 }
 
-function AnswerText({ poll, invitee }: { poll: PollDto; invitee: PollInviteeDto }) {
+function AnswerText({
+  poll,
+  invitee,
+}: {
+  poll: PollDto;
+  invitee: PollInviteeDto;
+}) {
   const tokens = useTokens();
   const text = !invitee.answeredAt
-    ? 'Waiting'
-    : poll.kind === 'CONFIRM'
-      ? invitee.available
-        ? 'Yes'
-        : 'No'
-      : `${invitee.days?.length ?? 0}/${poll.days.length} days`;
+    ? "Waiting"
+    : invitee.available
+      ? "Yes"
+      : "No";
   return (
     <PosterText variant="meta" color={tokens.mutedForeground}>
       {text}
@@ -383,7 +471,9 @@ function DayTally({ poll }: { poll: PollDto }) {
         const share = answered.length === 0 ? 0 : free.length / answered.length;
         return (
           <View key={day} style={{ gap: 3 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <View
+              style={{ flexDirection: "row", justifyContent: "space-between" }}
+            >
               <PosterText variant="body" color={tokens.foreground}>
                 {formatPollDay(day, { weekday: true })}
               </PosterText>
@@ -391,12 +481,25 @@ function DayTally({ poll }: { poll: PollDto }) {
                 {`${free.length}/${answered.length}`}
               </PosterText>
             </View>
-            <View style={{ height: 8, borderRadius: 4, backgroundColor: tokens.muted, overflow: 'hidden' }}>
-              <View style={{ width: `${share * 100}%`, height: 8, backgroundColor: money.positive }} />
+            <View
+              style={{
+                height: 8,
+                borderRadius: 4,
+                backgroundColor: tokens.muted,
+                overflow: "hidden",
+              }}
+            >
+              <View
+                style={{
+                  width: `${share * 100}%`,
+                  height: 8,
+                  backgroundColor: money.positive,
+                }}
+              />
             </View>
             {free.length > 0 ? (
               <PosterText variant="meta" color={tokens.mutedForeground}>
-                {free.map((i) => i.displayName).join(', ')}
+                {free.map((i) => i.displayName).join(", ")}
               </PosterText>
             ) : null}
           </View>

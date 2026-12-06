@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { useState } from "react";
+import { Pressable, View } from "react-native";
 import {
   formatDuration,
   formatPollDay,
@@ -7,15 +7,20 @@ import {
   recommendMeetTimes,
   type MeetOption,
   type PollDto,
-} from '@artist/shared';
-import { Icon } from '@/components/icon';
-import { PosterText } from '@/components/poster-text';
-import { AmountSlider } from '@/features/billing/amount-slider';
-import { posterRadius, spacing, useTokens } from '@/theme';
+} from "@artist/shared";
+import { Icon } from "@/components/icon";
+import { PosterText } from "@/components/poster-text";
+import { AmountSlider } from "@/features/billing/amount-slider";
+import { posterRadius, spacing, useTokens } from "@/theme";
 
 /** The slider's stops: how long a time has to be to count. */
 const SPANS = [30, 60, 90, 120, 180, 240];
-const SPAN_LABELS = ['30m', '1h', '1.5h', '2h', '3h', '4h'];
+const EVENT_WORD = {
+  SHOW: "show",
+  REHEARSAL: "rehearsal",
+  MEETING: "meeting",
+} as const;
+const SPAN_LABELS = ["30m", "1h", "1.5h", "2h", "3h", "4h"];
 
 /**
  * "Recommended Meet Times": when everyone who answered is free. With Find
@@ -32,7 +37,11 @@ export function MeetTimes({
 }) {
   const tokens = useTokens();
   const [span, setSpan] = useState(1);
-  const result = recommendMeetTimes(poll, poll.invitees, poll.findTime ? SPANS[span] : undefined);
+  const result = recommendMeetTimes(
+    poll,
+    poll.invitees,
+    poll.findTime ? SPANS[span] : undefined,
+  );
   const everyone = result.free === result.answered;
 
   return (
@@ -60,28 +69,50 @@ export function MeetTimes({
       ) : result.options.length === 0 ? (
         <PosterText variant="body" color={tokens.mutedForeground}>
           {poll.findTime
-            ? 'No time that long works for anyone yet. Try a shorter one.'
-            : 'Nobody is free on any of these days yet.'}
+            ? "No time that long works for anyone yet. Try a shorter one."
+            : "Nobody is free on any of these days yet."}
         </PosterText>
       ) : (
         <>
           <PosterText variant="cardMeta" color={tokens.mutedForeground}>
             {[
               everyone
-                ? 'Everyone who answered is free.'
+                ? "Everyone who answered is free."
                 : `Nothing works for everyone. These work for ${result.free} of ${result.answered}.`,
               result.answered < result.invited
                 ? `${result.invited - result.answered} still to answer.`
                 : null,
             ]
               .filter(Boolean)
-              .join(' ')}
+              .join(" ")}
           </PosterText>
+          {onPick ? (
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: spacing.xs,
+              }}
+            >
+              <Icon
+                name={{ sf: "hand.tap", md: "touch-app" }}
+                size={16}
+                color={tokens.primary}
+              />
+              <PosterText variant="cardMeta" color={tokens.primary}>
+                {`Tap a time to create a ${EVENT_WORD[poll.eventType]} for it.`}
+              </PosterText>
+            </View>
+          ) : null}
           {result.options.map((option) => (
             <Option
               key={`${option.day}-${option.start}`}
               option={option}
-              tag={everyone ? 'Everyone' : `${option.userIds.length} of ${result.answered}`}
+              tag={
+                everyone
+                  ? "Everyone"
+                  : `${option.userIds.length} of ${result.answered}`
+              }
               onPress={onPick ? () => onPick(option) : undefined}
             />
           ))}
@@ -103,22 +134,22 @@ function Option({
   const tokens = useTokens();
   const when =
     option.start === null || option.end === null
-      ? 'Any time'
+      ? "Any time"
       : formatSlot({ start: option.start, end: option.end });
   return (
     <Pressable
-      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={`${formatPollDay(option.day, { weekday: true })}, ${when}, ${tag}`}
-      accessibilityHint={onPress ? 'Creates an event at this time' : undefined}
+      accessibilityHint={onPress ? "Creates an event at this time" : undefined}
       disabled={!onPress}
       onPress={onPress}
       style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
+        flexDirection: "row",
+        alignItems: "center",
         gap: spacing.sm,
         padding: spacing.sm + 2,
         borderRadius: posterRadius.block,
-        borderCurve: 'continuous',
+        borderCurve: "continuous",
         backgroundColor: tokens.muted,
         opacity: pressed ? 0.7 : 1,
       })}
@@ -135,7 +166,11 @@ function Option({
         {tag}
       </PosterText>
       {onPress ? (
-        <Icon name={{ sf: 'plus.circle.fill', md: 'add-circle' }} size={22} color={tokens.primary} />
+        <Icon
+          name={{ sf: "plus.circle.fill", md: "add-circle" }}
+          size={22}
+          color={tokens.primary}
+        />
       ) : null}
     </Pressable>
   );
