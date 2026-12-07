@@ -25,7 +25,9 @@ export function MentionsIndicator({ boardId }: { boardId: string }) {
   const dismiss = useDismissMention(boardId);
   const clearAll = useClearMentions(boardId);
 
-  const items = mentions.data ?? [];
+  // Availability polls are answered on the phone (web has no poll screen
+  // yet), so their rows stay out of the web bell rather than lead nowhere.
+  const items = (mentions.data ?? []).filter((item) => item.kind !== "POLL");
   // The indicator only "comes up" once there's something to show.
   if (items.length === 0) return null;
 

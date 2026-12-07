@@ -40,5 +40,7 @@ export * from './dto/notification.dto';
 export * from './dto/note.dto';
 export * from './dto/item-link.dto';
 export * from './dto/finance.dto';
+export * from './dto/poll.dto';
+export * from './availability';
 
 export * from './finance-view';

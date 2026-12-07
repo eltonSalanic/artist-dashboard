@@ -25,6 +25,9 @@ export const Actions = [
   'finance.view',
   'finance.create',
   'finance.manage',
+  // Starting, nudging and closing availability polls. Answering one is open to
+  // whoever was asked; the service checks that, not this map.
+  'poll.manage',
 ] as const;
 export type Action = (typeof Actions)[number];
 

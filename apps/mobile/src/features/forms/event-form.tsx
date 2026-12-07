@@ -15,7 +15,9 @@ import {
   useSetEventReminder,
   useDeleteEvent,
   useEvent,
+  useLinkPollEvent,
   usePermissions,
+  usePoll,
   useUpdateEvent,
   type EventDto,
 } from '@artist/api-client';
@@ -33,6 +35,18 @@ import { NoteTile } from './note-tile';
 import { NoteToolbar, useNoteEditor, useNoteLinkSheet } from './note-editor';
 import { ShowStatusTile } from './show-status-tile';
 import { followUpFailureNotice, settleFollowUps, type FollowUp } from './create-follow-ups';
+import { pollDate } from '@/features/polls/poll-time';
+
+/** A new event made from an availability poll: the poll, and the day and time picked. */
+export interface FromPoll {
+  pollId: string;
+  day: string;
+  start: number | null;
+  end: number | null;
+}
+
+/** With no time picked on the poll, a new event starts at 7 PM: bands meet in the evening. */
+const POLL_DEFAULT_START = 19 * 60;
 
 const TYPE_LABEL: Record<EventType, string> = {
   SHOW: 'Show',
@@ -58,23 +72,46 @@ export function EventForm({
   boardId,
   eventId,
   type,
+  fromPoll,
 }: {
   boardId: string;
   eventId?: string;
   /** The type a new event starts as — the spoke it was created from. */
   type?: EventType;
+  /** Filled in from an availability poll, and linked to it once saved. */
+  fromPoll?: FromPoll;
 }) {
   const { can } = usePermissions();
   const event = useEvent(boardId, eventId ?? null);
+  const poll = usePoll(boardId, fromPoll && !eventId ? fromPoll.pollId : null);
+
+  const prefill =
+    fromPoll && poll.data
+      ? {
+          pollId: fromPoll.pollId,
+          type: poll.data.eventType,
+          title: poll.data.title ?? '',
+          location: poll.data.location ?? '',
+          address: poll.data.address ?? '',
+          note: poll.data.description ?? '',
+          startsAt: pollDate(fromPoll.day, fromPoll.start ?? POLL_DEFAULT_START),
+          endsAt: fromPoll.start !== null && fromPoll.end !== null ? pollDate(fromPoll.day, fromPoll.end) : null,
+        }
+      : undefined;
 
   return (
     <FormGate
       allowed={can('event.manage')}
-      pending={!!eventId && event.isPending}
+      pending={(!!eventId && event.isPending) || (!!fromPoll && !eventId && poll.isPending)}
       missing={!!eventId && !event.data}
       what={TYPE_LABEL[event.data?.type ?? type ?? 'SHOW'].toLowerCase()}
     >
-      <EventFields boardId={boardId} event={event.data ?? null} initialType={type} />
+      <EventFields
+        boardId={boardId}
+        event={event.data ?? null}
+        initialType={prefill?.type ?? type}
+        prefill={prefill}
+      />
     </FormGate>
   );
 }
@@ -83,10 +120,20 @@ function EventFields({
   boardId,
   event,
   initialType,
+  prefill,
 }: {
   boardId: string;
   event: EventDto | null;
   initialType?: EventType;
+  prefill?: {
+    pollId: string;
+    title: string;
+    location: string;
+    address: string;
+    note: string;
+    startsAt: Date;
+    endsAt: Date | null;
+  };
 }) {
   const create = useCreateEvent(boardId);
   const update = useUpdateEvent(boardId);
@@ -94,16 +141,17 @@ function EventFields({
   const myReminders = useMyEventReminders(boardId);
   const setReminder = useSetEventReminder(boardId);
   const addNote = useAddNote(boardId);
+  const linkPoll = useLinkPollEvent(boardId);
   const board = useBoard(boardId);
   const { can } = usePermissions();
 
   const initial = {
     type: event?.type ?? initialType ?? ('SHOW' as EventType),
-    title: event?.title ?? '',
-    location: event?.location ?? '',
-    address: event?.address ?? '',
-    startsAt: event ? new Date(event.startsAt) : null,
-    endsAt: event?.endsAt ? new Date(event.endsAt) : null,
+    title: event?.title ?? prefill?.title ?? '',
+    location: event?.location ?? prefill?.location ?? '',
+    address: event?.address ?? prefill?.address ?? '',
+    startsAt: event ? new Date(event.startsAt) : (prefill?.startsAt ?? null),
+    endsAt: event?.endsAt ? new Date(event.endsAt) : (prefill?.endsAt ?? null),
   };
   const [type, setType] = useState<EventType>(initial.type);
   const [title, setTitle] = useState(initial.title);
@@ -141,8 +189,8 @@ function EventFields({
   // The first note, written while creating; saved as a titled note once the
   // event exists. Later notes are added from the event's own screen.
   const canAddNote = !event && can(NOTE_EDIT_ACTION.EVENT);
-  const [noteBody, setNoteBody] = useState('');
-  const noteEditor = useNoteEditor('', setNoteBody, 'Setlist, gear, load-in…');
+  const [noteBody, setNoteBody] = useState(prefill?.note ?? '');
+  const noteEditor = useNoteEditor(prefill?.note ?? '', setNoteBody, 'Setlist, gear, load-in…');
   const noteLink = useNoteLinkSheet(noteEditor);
 
   const iso = (d: Date | null) => d?.toISOString() ?? null;
@@ -197,6 +245,13 @@ function EventFields({
               title: FIRST_NOTE_TITLE,
               body: note,
             }),
+        });
+      }
+      if (prefill) {
+        // Closes the poll and points it at the event.
+        followUps.push({
+          kind: 'poll',
+          run: () => linkPoll.mutateAsync({ pollId: prefill.pollId, eventId: created.id }),
         });
       }
       if (remindAt) {

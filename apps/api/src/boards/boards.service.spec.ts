@@ -19,6 +19,7 @@ describe('BoardsService.removeMember', () => {
     userLayout: { deleteMany: vi.fn() },
     taskAssignee: { deleteMany: vi.fn() },
     mentionNotification: { deleteMany: vi.fn() },
+    pollInvitee: { deleteMany: vi.fn() },
     notificationPreference: { deleteMany: vi.fn() },
     financeEntry: { findMany: vi.fn(), updateMany: vi.fn() },
     board: { findUnique: vi.fn() },

@@ -22,7 +22,7 @@ import * as Sentry from '@sentry/nestjs';
  * and can hold a comment excerpt or a task title, none of which belongs in a
  * push payload that the OS logs.
  */
-const DEEP_LINK_KEYS = ['taskId', 'eventId', 'entryId'] as const;
+const DEEP_LINK_KEYS = ['taskId', 'eventId', 'entryId', 'pollId'] as const;
 
 function deepLinkData(row: NotificationDelivery): Record<string, string> {
   const payload = (row.payload ?? {}) as Record<string, unknown>;

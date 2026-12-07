@@ -53,6 +53,8 @@ model User {
   monthlySupportCharges  MonthlySupportCharge[]
   ownedBoards            Board[]                  @relation("BoardOwner")
   links                  ItemLink[]
+  pollsCreated           AvailabilityPoll[]
+  pollInvites            PollInvitee[]
   /// When the "Just kidding" welcome (Band Wall is free, pay what you want)
   /// was shown. Null until then, so it shows once per person.
   supportIntroSeenAt     DateTime?
@@ -92,6 +94,7 @@ model Board {
   financeEntries    FinanceEntry[]
   financeCategories FinanceCustomCategory[]
   links             ItemLink[]
+  polls             AvailabilityPoll[]
   /// Whose subscription keeps this band open. Separate from the ADMIN role:
   /// there can be several admins, but one owner. Null once that account is
   /// gone, which locks the band; its data stays.
@@ -278,6 +281,8 @@ model Event {
   financeEntries FinanceEntry[]
   links          ItemLink[]
   reminders      EventReminder[]
+  /// The availability polls this event was made from.
+  polls          AvailabilityPoll[]
 
   @@index([boardId, startsAt])
   @@index([boardId, archivedAt])
@@ -524,9 +529,14 @@ model MentionNotification {
   board     Board         @relation(fields: [boardId], references: [id], onDelete: Cascade)
   user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   entry     FinanceEntry? @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  /// The availability poll a POLL row asks about. Cascade: the row goes with
+  /// the poll.
+  pollId    String?           @db.Uuid
+  poll      AvailabilityPoll? @relation(fields: [pollId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
   @@index([entryId])
+  @@index([pollId])
 }
 
 model UserLayout {
@@ -577,6 +587,8 @@ enum InboxKind {
   PAYBACK
   /// To the member: an admin paid them back for an expense.
   PAID_BACK
+  /// To an invitee: an admin asked when they are free (an availability poll).
+  POLL
 }
 
 /// How a notification reaches someone. One outbox serves both: the claim,
@@ -994,5 +1006,76 @@ model MonthlySupportCharge {
   createdAt          DateTime          @default(now())
   user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId])
+}
+
+/// CONFIRM asks "are you free on this day?"; FIND asks "which of these days
+/// (and times) are you free?".
+enum PollKind {
+  CONFIRM
+  FIND
+}
+
+/// An admin asking the band when they are free. Days are calendar days in the
+/// board's timezone ("2026-12-10") and times are minutes after midnight on
+/// that day, so a poll never shifts when someone reads it in another zone.
+model AvailabilityPoll {
+  id          String        @id @default(uuid()) @db.Uuid
+  boardId     String        @db.Uuid
+  kind        PollKind
+  /// What the poll is for: decides which form "Create an event" opens.
+  eventType   EventType
+  /// Optional; the app falls back to "Rehearsal availability" and the like.
+  title       String?
+  description String?
+  location    String?
+  address     String?
+  /// CONFIRM: exactly one day. FIND: the days asked about, sorted (a span
+  /// with the untapped days left out).
+  days        String[]
+  /// CONFIRM only: the time asked about, minutes after midnight. End needs
+  /// start; 1440 is midnight at the end of the day.
+  startMinute Int?
+  endMinute   Int?
+  /// FIND only: members enter time slots for each day they are free.
+  findTime    Boolean       @default(false)
+  /// Null while open. Only an admin closes a poll.
+  closedAt    DateTime?
+  /// The event made from this poll, once one is.
+  eventId     String?       @db.Uuid
+  /// Last nudge, so a double-tap can't ping the band twice.
+  nudgedAt    DateTime?
+  /// When the "everyone has answered" push went out, so it goes once.
+  completedAt DateTime?
+  createdById String?       @db.Uuid
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  board       Board         @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  createdBy   User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  event       Event?        @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  invitees    PollInvitee[]
+  inboxRows   MentionNotification[]
+
+  @@index([boardId, closedAt])
+  @@index([eventId])
+}
+
+/// Someone asked to answer a poll, and their answer.
+model PollInvitee {
+  id          String           @id @default(uuid()) @db.Uuid
+  pollId      String           @db.Uuid
+  userId      String           @db.Uuid
+  /// Null until they answer.
+  answeredAt  DateTime?
+  /// CONFIRM: yes or no.
+  available   Boolean?
+  /// FIND: `[{ day, slots: [{ start, end }] }]`, one entry per day they are
+  /// free; days left out are "not available". Slots are empty when the poll
+  /// does not ask for times.
+  days        Json?
+  poll        AvailabilityPoll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([pollId, userId])
   @@index([userId])
 }

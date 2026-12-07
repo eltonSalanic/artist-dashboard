@@ -29,6 +29,7 @@ const ABILITIES: readonly Ability[] = [
   { action: 'archive.view', label: 'Look through the archive' },
   { action: 'task.create', label: 'Add, edit and assign tasks' },
   { action: 'event.manage', label: 'Add and edit shows, rehearsals and meetings' },
+  { action: 'poll.manage', label: 'Ask the band when they’re free, nudge and close polls' },
   { action: 'goal.manage', label: 'Set goals, reminders and the focus' },
   { action: 'finance.manage', label: 'Pay members back, and change anyone’s entries' },
   { action: 'member.invite', label: 'Invite people, remove them and change their role' },
@@ -129,7 +130,15 @@ export function showStatusLine(status: { name: string; category: ShowStatusCateg
   return SHOW_STATUS_LINES[status.name.trim().toLowerCase()] ?? SHOW_CATEGORY_LINES[status.category];
 }
 
-export const HelpTopicIds = ['roles', 'finances', 'shows', 'wall', 'bands'] as const;
+export const HelpTopicIds = [
+  'roles',
+  'finances',
+  'shows',
+  'wall',
+  'bands',
+  'availability',
+  'possibleDates',
+] as const;
 export type HelpTopicId = (typeof HelpTopicIds)[number];
 
 export interface HelpSection {
@@ -149,6 +158,31 @@ export interface HelpTopic {
 }
 
 export const HELP_TOPICS: Record<HelpTopicId, HelpTopic> = {
+  availability: {
+    id: 'availability',
+    title: 'Finding a time',
+    summary: 'How Find Availability works, with and without Find Time.',
+    sections: [
+      {
+        heading: 'With Find Time Toggled Off',
+        body: 'Everyone you ask marks only the days they’re free.',
+      },
+      {
+        heading: 'With Find Time Toggled On',
+        body: 'Members add the times they are free for each day, like 11 AM to 1 PM and 7 to 8 PM.'
+      },
+    ],
+  },
+  possibleDates: {
+    id: 'possibleDates',
+    title: 'Possible dates',
+    summary: 'The days a Find Availability poll asks about.',
+    sections: [
+      {
+        body: 'Select day(s) where the event could occur. Band members confirm the days they’re free from the chosen days.',
+      },
+    ],
+  },
   roles: {
     id: 'roles',
     title: 'Owner, admins and members',

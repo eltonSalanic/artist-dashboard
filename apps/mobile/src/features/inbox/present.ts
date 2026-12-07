@@ -11,7 +11,7 @@ import { shortAgo, shortDate } from '../board/format';
  */
 export interface InboxCardContent {
   /** Small caps over the card: what kind of thing this is. */
-  kind: 'Mention' | 'Paid back' | 'Owed';
+  kind: 'Mention' | 'Paid back' | 'Owed' | 'Availability';
   /** The card's main text: the comment, or what the money was for. */
   lead: string;
   /** A money note's figure, as the server formatted it ("$86.00"). */
@@ -56,6 +56,26 @@ export function inboxCardContent(item: MentionNotificationDto): InboxCardContent
       detail: null,
       task: excerpt === '' ? null : item.taskTitle,
       sentence: [sentence, excerpt].filter(Boolean).join('. '),
+    };
+  }
+
+  if (item.kind === 'POLL') {
+    // The question is the lead ("Are you available on December 10?"); the
+    // poll's title sits under it where a mention's task would.
+    const status = item.pollClosed
+      ? 'Closed'
+      : item.pollAnswered
+        ? 'You answered. Tap to change it.'
+        : 'Tap to answer.';
+    return {
+      kind: 'Availability',
+      lead: excerpt === '' ? item.taskTitle : excerpt,
+      amount: null,
+      detail: status,
+      task: excerpt === '' ? null : item.taskTitle,
+      sentence: [`${item.actorName} asked: ${item.taskTitle}`, excerpt, status]
+        .filter(Boolean)
+        .join('. '),
     };
   }
 

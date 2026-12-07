@@ -170,14 +170,21 @@ export function QuickFilters({
           hitSlop={4}
           style={({ pressed }) => ({
             minHeight: 36,
-            justifyContent: 'center',
-            paddingHorizontal: spacing.md - 2,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.xs,
+            paddingLeft: chip.selected ? spacing.sm + 2 : spacing.md - 2,
+            paddingRight: spacing.md - 2,
             borderRadius: posterRadius.chip,
             borderCurve: 'continuous',
             backgroundColor: chip.selected ? tokens.foreground : tokens.muted,
             opacity: pressed ? 0.7 : 1,
           })}
         >
+          {/* A tick as well as the fill, so picked never rests on colour. */}
+          {chip.selected ? (
+            <Icon name={{ sf: 'checkmark', md: 'check' }} size={14} color={tokens.background} />
+          ) : null}
           <PosterText
             variant="chip"
             numberOfLines={1}

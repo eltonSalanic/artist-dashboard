@@ -114,9 +114,9 @@ export function sampleInput(now = new Date(), palette: BoardPalette = 'playful')
     owed: [],
   };
   const inbox: MentionNotificationDto[] = [
-    { id: 'i1', kind: 'MENTION', taskId: 't1', entryId: null, boardId: BOARD, boardName: 'Neon Harbor', actorName: 'Maya Chen', taskTitle: 'Send stage plot to The Lantern', excerpt: '@you can you add the second vocal mic before Thursday?', createdAt: ago(now, 25) },
-    { id: 'i2', kind: 'PAID_BACK', taskId: null, entryId: 'f1', boardId: BOARD, boardName: 'Neon Harbor', actorName: 'Theo Park', taskTitle: 'Strings · $42.00', excerpt: 'Paid you back for strings', createdAt: ago(now, 190) },
-    { id: 'i3', kind: 'MENTION', taskId: 't5', entryId: null, boardId: BOARD, boardName: 'Neon Harbor', actorName: 'Jules Ortiz', taskTitle: 'Post the festival announcement', excerpt: '@you poster is in the drive, caption ideas welcome', createdAt: ago(now, 600) },
+    { id: 'i1', kind: 'MENTION', taskId: 't1', entryId: null, pollId: null, pollAnswered: null, pollClosed: null, boardId: BOARD, boardName: 'Neon Harbor', actorName: 'Maya Chen', taskTitle: 'Send stage plot to The Lantern', excerpt: '@you can you add the second vocal mic before Thursday?', createdAt: ago(now, 25) },
+    { id: 'i2', kind: 'PAID_BACK', taskId: null, entryId: 'f1', pollId: null, pollAnswered: null, pollClosed: null, boardId: BOARD, boardName: 'Neon Harbor', actorName: 'Theo Park', taskTitle: 'Strings · $42.00', excerpt: 'Paid you back for strings', createdAt: ago(now, 190) },
+    { id: 'i3', kind: 'MENTION', taskId: 't5', entryId: null, pollId: null, pollAnswered: null, pollClosed: null, boardId: BOARD, boardName: 'Neon Harbor', actorName: 'Jules Ortiz', taskTitle: 'Post the festival announcement', excerpt: '@you poster is in the drive, caption ideas welcome', createdAt: ago(now, 600) },
   ];
   const notes: NoteDto[] = [
     { id: 'n1', title: 'Setlist: The Lantern', body: 'Open with Low Tide, then Glasshouse, Paper Moon. Slow one in the middle (Salt). Close on Neon Harbor, encore Night Bus if the room is up for it.', createdAt: ago(now, 3000), updatedAt: ago(now, 45) },

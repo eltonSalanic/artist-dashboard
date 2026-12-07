@@ -74,7 +74,9 @@ export function NotificationCard({
   const href =
     item.kind === 'MENTION' && item.taskId
       ? `/board/${item.boardId}/task/${item.taskId}`
-      : item.entryId
+      : item.kind === 'POLL' && item.pollId
+        ? `/board/${item.boardId}/poll/${item.pollId}${item.pollAnswered || item.pollClosed ? '' : '?answer=1'}`
+        : item.entryId
         ? `/board/${item.boardId}/form/finance?id=${item.entryId}`
         : `/board/${item.boardId}/w/FINANCES`;
 
@@ -210,7 +212,9 @@ export function NotificationCard({
         accessibilityLabel={
           item.kind === 'MENTION'
             ? `Dismiss mention from ${item.actorName}`
-            : `Dismiss ${item.kind === 'PAYBACK' ? 'payback reminder' : 'paid back note'} from ${item.actorName}`
+            : item.kind === 'POLL'
+              ? `Dismiss availability poll from ${item.actorName}`
+              : `Dismiss ${item.kind === 'PAYBACK' ? 'payback reminder' : 'paid back note'} from ${item.actorName}`
         }
         // 28 + 8 either side: a 44pt target without a 44pt hole in the card.
         hitSlop={(44 - DISMISS) / 2}

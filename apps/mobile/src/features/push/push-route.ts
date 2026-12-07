@@ -46,6 +46,18 @@ export function pushDestination(data: unknown): PushDestination | null {
     return { boardId, href: `${board}/event/${encodeURIComponent(eventId)}` };
   }
 
+  const pollId = field(payload, 'pollId');
+  if (pollId !== null) {
+    // The ask and the nudge both say "enter your availability": they open the
+    // poll with `answer=1`, which goes on to the answer sheet when it is a Find
+    // poll you can still answer. "Everyone answered" just opens the poll.
+    const asks = field(payload, 'template') !== 'poll-complete';
+    return {
+      boardId,
+      href: `${board}/poll/${encodeURIComponent(pollId)}${asks ? '?answer=1' : ''}`,
+    };
+  }
+
   const template = field(payload, 'template') ?? '';
   if (template === 'reminder-due') {
     return { boardId, href: `${board}/w/REMINDERS` };

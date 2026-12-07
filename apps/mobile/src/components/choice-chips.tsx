@@ -1,6 +1,7 @@
 import { Pressable, View } from 'react-native';
 import { posterRadius, spacing, useTokens } from '@/theme';
 import { FieldLabel } from './field-label';
+import { Icon } from './icon';
 import { PosterText } from './poster-text';
 
 export interface Choice<T extends string> {
@@ -15,8 +16,9 @@ export interface Choice<T extends string> {
  *
  * Single choice by default; `multiple` turns it into a set (assignees).
  *
- * Set as the band filter and the widget pills are: Spotify's chips, grey until
- * chosen, then filled with the page's ink.
+ * Grey until chosen, then filled with ink and carrying a tick. The tick is
+ * the cue that doesn't depend on telling two colours apart: "white" and
+ * "grey" alone left people guessing which meant picked.
  */
 export function ChoiceChips<T extends string>({
   label,
@@ -68,16 +70,20 @@ export function ChoiceChips<T extends string>({
               hitSlop={4}
               style={({ pressed }) => ({
                 minHeight: 36,
-                justifyContent: 'center',
-                paddingHorizontal: spacing.md - 2,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: spacing.xs,
+                paddingLeft: selected ? spacing.sm + 2 : spacing.md - 2,
+                paddingRight: spacing.md - 2,
                 borderRadius: posterRadius.chip,
                 borderCurve: 'continuous',
-                // Filled, not just tinted, when chosen — the same rule as the
-                // band filter, so selection never rests on a hue difference.
                 backgroundColor: selected ? tokens.foreground : tokens.muted,
                 opacity: pressed ? 0.7 : 1,
               })}
             >
+              {selected ? (
+                <Icon name={{ sf: 'checkmark', md: 'check' }} size={14} color={tokens.background} />
+              ) : null}
               {/* One line at the chip style's fixed line height, or iOS sizes
                   the box shorter than the letters and clips them. */}
               <PosterText

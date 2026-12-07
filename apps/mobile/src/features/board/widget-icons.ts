@@ -21,5 +21,6 @@ export const WIDGET_ICONS: Record<WidgetType, IconName> = {
   ACTIVITY_FEED: { sf: 'waveform.path.ecg', md: 'timeline' },
   CUSTOM: { sf: 'square.and.pencil', md: 'edit-note' },
   FINANCES: { sf: 'dollarsign.circle.fill', md: 'account-balance-wallet' },
+  AVAILABILITY: { sf: 'calendar.badge.checkmark', md: 'event-available' },
   CALENDAR: { sf: 'calendar', md: 'calendar-month' },
 };

@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import type { WidgetType } from '@artist/shared';
 import { ActivitySpoke } from './spokes/activity';
+import { AvailabilitySpoke } from './spokes/availability';
 import { makeEventsSpoke } from './spokes/events';
 import { FinancesSpoke } from './spokes/finances';
 import { FocusSpoke } from './spokes/focus';
@@ -32,4 +33,5 @@ export const SPOKES: Partial<Record<WidgetType, ComponentType<SpokeProps>>> = {
   ACTIVITY_FEED: ActivitySpoke,
   CUSTOM: NoteSpoke,
   FINANCES: FinancesSpoke,
+  AVAILABILITY: AvailabilitySpoke,
 };

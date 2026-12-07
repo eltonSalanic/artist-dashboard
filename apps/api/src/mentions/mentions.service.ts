@@ -4,11 +4,19 @@ import { PrismaService } from '../prisma/prisma.service.js';
 export interface MentionNotificationDto {
   id: string;
   /** What the row is about; decides what it says and where a tap goes. */
-  kind: 'MENTION' | 'PAYBACK' | 'PAID_BACK';
+  kind: 'MENTION' | 'PAYBACK' | 'PAID_BACK' | 'POLL';
   /** The task a MENTION lives on; null for the finance kinds. */
   taskId: string | null;
   /** The ledger entry a PAYBACK or PAID_BACK row is about; null for a mention, or for one payback that covered several entries. */
   entryId: string | null;
+  /** The availability poll a POLL row asks about; null for the other kinds. */
+  pollId: string | null;
+  /**
+   * POLL rows: whether the recipient has answered, and whether an admin has
+   * closed the poll. Null for the other kinds.
+   */
+  pollAnswered: boolean | null;
+  pollClosed: boolean | null;
   /**
    * Which board the mention happened on. Needed to open the task — every
    * click-through is board-scoped — and to label the row when the inbox is
@@ -59,13 +67,26 @@ export class MentionsService {
     const rows = await this.prisma.mentionNotification.findMany({
       where: { userId, boardId: { in: boardIds } },
       orderBy: { createdAt: 'desc' },
-      include: { board: { select: { name: true } } },
+      include: {
+        board: { select: { name: true } },
+        poll: {
+          select: {
+            closedAt: true,
+            invitees: { where: { userId }, select: { answeredAt: true } },
+          },
+        },
+      },
     });
     return rows.map((row) => ({
       id: row.id,
       kind: row.kind,
       taskId: row.taskId,
       entryId: row.entryId,
+      pollId: row.pollId,
+      pollAnswered: row.poll
+        ? row.poll.invitees.some((i) => i.answeredAt !== null)
+        : null,
+      pollClosed: row.poll ? row.poll.closedAt !== null : null,
       boardId: row.boardId,
       boardName: row.board.name,
       actorName: row.actorName,

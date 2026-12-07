@@ -333,6 +333,9 @@ export class BoardsService {
       // and leaving them would have made this board's text readable to someone
       // removed from it.
       await tx.mentionNotification.deleteMany({ where: { boardId, userId } });
+      // Their place on this band's availability polls: a poll should not wait
+      // on someone who can no longer answer it.
+      await tx.pollInvitee.deleteMany({ where: { userId, poll: { boardId } } });
       // Their mute settings for this board, which they can no longer
       // receive. Harmless if left, but they would silently resurrect if the
       // person were ever re-invited.
