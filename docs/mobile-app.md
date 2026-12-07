@@ -1558,10 +1558,10 @@ Traps:
   P2 passed the dedupe key as `collapseId`; a reminder's is 96 characters, so
   Apple refused every one (`InvalidCollapseId`) while Expo's *ticket* said
   "ok" and the row was stamped SENT. The error shows only in the *receipt*
-  (`/push/getReceipts`), which nothing reads yet. The key is now hashed
+  (`/push/getReceipts`), which nothing read at the time. The key is now hashed
   (`collapseIdFor`, 43 chars). Diagnosed by sending by hand with and without
-  the key and reading both receipts. Reading receipts in the dispatcher would
-  have surfaced it — worth doing before P14.
+  the key and reading both receipts. Receipts are read since 2026-12-05
+  (`PushReceiptsJob`, every 15 minutes), which would have surfaced it.
 - **Signing asks for the keychain once per binary.** The first signed build
   prompts "codesign wants to access key …" for the app and every embedded
   framework; **Always Allow** (with the Mac login password) ends it.
@@ -1587,9 +1587,10 @@ run in CI.
 The release flow this phase sets up, and what's missing today, is in
 [release-workflow.md](release-workflow.md).
 
-**Hosting prerequisite, inherited from email notifications:** the dispatcher
-and reminder job are in-process `@Interval`s and will never fire on a
-serverless host that sleeps. The API must be on a long-running host
+**Hosting prerequisite, inherited from email notifications:** the dispatcher,
+reminder job, push receipt check and notification cleanup are in-process
+timers (`@Interval` / `@Cron`) and will never fire on a serverless host that
+sleeps. The API must be on a long-running host
 (Railway/Render/Fly, **not** Vercel), and a phone needs to reach it over the
 network — `NEXT_PUBLIC_API_URL` currently points at `localhost:3001`. Required
 for P5 on-device testing, not just for release.
