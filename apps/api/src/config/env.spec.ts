@@ -35,6 +35,18 @@ describe('validateEnv', () => {
     ).not.toThrow();
   });
 
+  it('accepts a pool size and rejects one that is not a whole number', () => {
+    expect(() =>
+      validateEnv({ ...minimal, DATABASE_POOL_MAX: '10' }),
+    ).not.toThrow();
+    expect(() => validateEnv({ ...minimal, DATABASE_POOL_MAX: '0' })).toThrow(
+      /DATABASE_POOL_MAX/,
+    );
+    expect(() =>
+      validateEnv({ ...minimal, DATABASE_POOL_MAX: 'lots' }),
+    ).toThrow(/DATABASE_POOL_MAX/);
+  });
+
   it('requires public URLs on staging and production', () => {
     expect(() => validateEnv({ ...minimal, APP_ENV: 'staging' })).toThrow(
       /WEB_URL[\s\S]*API_URL/,

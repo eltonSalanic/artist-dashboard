@@ -76,6 +76,8 @@ npx prisma migrate status                     # check for drift
 npx prisma studio                             # browse data
 ```
 
+Locally the CLI and the API share `DATABASE_URL`. On staging and prod the API uses Supabase's transaction pooler and the CLI uses `DIRECT_URL`: see [docs/database.md](docs/database.md).
+
 `npx prisma generate` regenerates the client into `apps/api/generated/prisma` (gitignored) — rerun it after pulling schema changes.
 
 ### Demo data
