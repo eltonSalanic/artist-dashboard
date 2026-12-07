@@ -54,7 +54,7 @@ Org `elton-salanic`, one project per app: `band-wall-api`, `band-wall-web`, `ban
 - **Privacy:** the API sends no request bodies, cookies or auto-collected user info (`dataCollection` in `instrument.ts`). Replays mask all text and media.
 - **Tracing:** on in all three apps at full sampling (fine for the free plan's 5M spans at current traffic). A web page load and its API calls share one trace. `/health` is excluded.
 - **Replays:** web and mobile record only sessions that hit an error (free plan: 50 a month).
-- **Cron monitor:** the 5-minute reminder job checks in as `reminder-due` from staging and production only, so a missed or failing run raises an issue. The 10-second dispatcher isn't monitored (too frequent).
+- **Cron monitor:** the reminder job (top of every minute) checks in as `reminder-due` from staging and production only, so a missed or failing run raises an issue. The 10-second dispatcher isn't monitored (too frequent). The 15-minute push receipt check and the nightly notification cleanup have no monitor either; a failed run is reported as an error, and receipt errors from Expo (other than a deleted app) are reported once per run ([notifications](notifications.md#delivery-retries-and-failure)).
 - **Feedback:** the phone's You tab has "Report a problem", which opens Sentry's form linked to recent errors.
 - **Alerts:** each project has Sentry's default "high priority issues" email alert.
 - **Mobile** needs a native build made after the `@sentry/react-native` plugin was added. The SDK loads lazily, so older dev builds keep working without it. The SDK is 7.11 (pinned by Expo SDK 57); 8.x features come with the next Expo SDK.
