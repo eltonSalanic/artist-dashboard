@@ -1,9 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { betterAuth } from 'better-auth';
+import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { bearer, emailOTP } from 'better-auth/plugins';
 import type { PrismaClient } from '../../generated/prisma/client.js';
+import { CLIENT_IP_HEADER, clientIp } from '../common/client-ip.js';
 import { AUTH_BASE_PATH } from './auth.tokens.js';
+import {
+  TOO_MANY_CODE_REQUESTS,
+  type CodeSendAttempt,
+  type CodeSendVerdict,
+} from './code-send-limiter.js';
 import { verifyAnyPassword } from './password.js';
 import { socialProviders, type SocialOptions } from './social-providers.js';
 
@@ -24,6 +31,8 @@ export interface AuthOptions extends SocialOptions {
   sendInviteCode(email: string, code: string): Promise<void>;
   /** Mails the 6-digit code that confirms a new account's email. */
   sendVerifyEmailCode(email: string, code: string): Promise<void>;
+  /** Per-IP and per-address cap on code emails (CodeSendLimiter.check). */
+  limitCodeSends?(attempt: CodeSendAttempt): Promise<CodeSendVerdict>;
 }
 
 /**
@@ -77,6 +86,35 @@ export function createAuth(options: AuthOptions) {
     advanced: {
       // AuthUser.id doubles as User.id, which is a Postgres uuid.
       database: { generateId: () => randomUUID() },
+      // Better Auth's own per-path limits (3 sign-ins per 10 s, 3 code
+      // requests a minute) tell visitors apart by this header, which Railway's
+      // edge sets; X-Forwarded-For can be a chain of proxies (client-ip.ts).
+      ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
+    },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (!options.limitCodeSends) return;
+        // A server-side call (InviteMailer) has no request: no IP to count,
+        // but the address still is.
+        const ip = ctx.request
+          ? clientIp(ctx.headers ?? new Headers(), undefined)
+          : undefined;
+        const verdict = await options.limitCodeSends({
+          path: ctx.path,
+          email: (ctx.body as { email?: unknown } | undefined)?.email,
+          ip,
+        });
+        if (!verdict.allowed) {
+          throw new APIError(
+            'TOO_MANY_REQUESTS',
+            {
+              code: TOO_MANY_CODE_REQUESTS,
+              message: 'Too many codes asked for. Wait a minute and try again.',
+            },
+            { 'Retry-After': String(verdict.retryAfterSeconds) },
+          );
+        }
+      }),
     },
     plugins: [
       bearer(),

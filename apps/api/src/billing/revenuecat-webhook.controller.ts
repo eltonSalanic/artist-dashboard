@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { timingSafeEqual } from 'node:crypto';
+import { SkipThrottle } from '@nestjs/throttler';
 import { Public } from '../auth/public.decorator.js';
 import { BillingService } from './billing.service.js';
 import { revenueCatWebhookSchema } from './revenuecat-event.js';
@@ -23,6 +24,9 @@ import { revenueCatWebhookSchema } from './revenuecat-event.js';
  */
 @Controller('billing/revenuecat/webhook')
 @Public()
+// Called by a provider (or Railway's health check) from a few shared
+// addresses, which the per-visitor limit would wrongly lump together.
+@SkipThrottle()
 export class RevenueCatWebhookController {
   private readonly logger = new Logger(RevenueCatWebhookController.name);
 

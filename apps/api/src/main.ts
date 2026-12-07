@@ -6,6 +6,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { toNodeHandler } from 'better-auth/node';
 import { AppModule } from './app.module.js';
 import { AUTH_BASE_PATH, BETTER_AUTH, type Auth } from './auth/auth.tokens.js';
+import { CLIENT_IP_HEADER } from './common/client-ip.js';
 import { createLogger } from './config/logger.js';
 
 async function bootstrap() {
@@ -30,6 +31,7 @@ async function bootstrap() {
   app.use(
     `${AUTH_BASE_PATH}/*splat`,
     dropCookies,
+    fillClientIp,
     toNodeHandler(app.get<Auth>(BETTER_AUTH)),
   );
   await app.listen(process.env.PORT ?? 3001);
@@ -44,6 +46,19 @@ async function bootstrap() {
  */
 function dropCookies(req: Request, _res: Response, next: NextFunction) {
   delete req.headers.cookie;
+  next();
+}
+
+/**
+ * Better Auth reads the visitor's address from X-Real-IP only (see
+ * `advanced.ipAddress` in better-auth.ts); Railway's edge always sets it.
+ * Where nothing in front does (local dev), the socket's address stands in,
+ * so its per-IP limits still count per visitor.
+ */
+function fillClientIp(req: Request, _res: Response, next: NextFunction) {
+  if (!req.headers[CLIENT_IP_HEADER] && req.socket.remoteAddress) {
+    req.headers[CLIENT_IP_HEADER] = req.socket.remoteAddress;
+  }
   next();
 }
 

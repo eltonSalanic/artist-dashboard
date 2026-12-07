@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { BETTER_AUTH, type Auth } from '../auth/auth.tokens.js';
+import { TOO_MANY_CODE_REQUESTS } from '../auth/code-send-limiter.js';
 
 /**
  * Starts the invite email. Kept apart from InvitesService so the domain logic
@@ -42,6 +43,17 @@ export class InviteMailer {
         body: { email, type: 'sign-in' },
       });
     } catch (error) {
+      if (isTooManyCodes(error)) {
+        // CodeSendLimiter: this address was sent 5 codes in 10 minutes.
+        throw new HttpException(
+          {
+            message:
+              'That email was just sent a few codes. Wait 10 minutes and invite them again.',
+            code: TOO_MANY_CODE_REQUESTS,
+          },
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
       // Rate limits and mail failures would otherwise be a bare 500. Log the
       // cause (no address: it's personal data) and tell the admin instead.
       this.logger.error(
@@ -58,4 +70,13 @@ export class InviteMailer {
     }
     return 'sent';
   }
+}
+
+function isTooManyCodes(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    (error as { body?: { code?: unknown } }).body?.code ===
+      TOO_MANY_CODE_REQUESTS
+  );
 }
