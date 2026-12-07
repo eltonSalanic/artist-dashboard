@@ -2,7 +2,7 @@
 
 How the API and the Prisma CLI reach Postgres, and what to set on each host.
 
-Status: built on `chore/db-pool-config` (2026-12-07). Not yet on staging; prod
+Status: merged into `main` (2026-12-07). Not yet on staging; prod
 will start on this setup.
 
 ## Two connection strings
