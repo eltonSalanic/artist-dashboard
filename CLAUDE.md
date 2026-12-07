@@ -100,11 +100,12 @@ One Postgres database, multiple schemas with different owners. **They never over
 - **`apps/api/prisma/seed.ts` is DEMO data** (board "Neon Harbor" + synthetic bandmates) and is **destructive to that board's content** on every run. Never run it in prod. It is *not* wired into `prisma migrate` — it's a manual `npm run db:seed`.
 - Seeding does **not** create attachments or auth users; the one `FILE_UPLOADED` feed entry is display text only.
 
-### Connection strings for prod (Supabase)
-Currently a single `DATABASE_URL` serves both runtime and migrations (fine for local). For a Supabase prod deploy, split them:
+### Connection strings (Supabase)
+Locally one `DATABASE_URL` serves both the API and migrations. On staging and prod they're split ([docs/database.md](docs/database.md)):
 
-- `DATABASE_URL` → **pooled** (Supavisor, port 6543) for the running API (the driver adapter).
-- `DIRECT_URL` → **direct** (port 5432) for `prisma migrate deploy` (advisory lock + DDL need a real session). Point [apps/api/prisma.config.ts](apps/api/prisma.config.ts) at `DIRECT_URL`.
+- `DATABASE_URL` → **transaction pooler** (Supavisor, port 6543, `?pgbouncer=true`) for the running API (the driver adapter). Safe because `PrismaPg` sends unnamed statements; never give it a `statementNameGenerator`.
+- `DIRECT_URL` → **session** connection (the session pooler, port 5432; the direct host is IPv6-only) for `prisma migrate deploy`: advisory lock + DDL need a real session. [apps/api/prisma.config.ts](apps/api/prisma.config.ts) uses it when set and falls back to `DATABASE_URL`.
+- `DATABASE_POOL_MAX` → pool size per process: 10 for the API, 5 for a future worker.
 
 Neither Prisma nor Supabase deploys the NestJS/Next.js *code* — those need their own hosts (e.g. Railway/Render for the API, Vercel for web) pointed at Supabase's connection strings + keys. Server-only secrets: `SUPABASE_SERVICE_ROLE_KEY` (Storage), `BETTER_AUTH_SECRET` (sessions and invite codes; rotating it signs everyone out) and `REVENUECAT_WEBHOOK_AUTH` (the RevenueCat webhook's shared Authorization value). The web and phone apps only get the API's URL; they hold no Supabase key.
 

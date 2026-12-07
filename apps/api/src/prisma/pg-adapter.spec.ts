@@ -1,5 +1,9 @@
 import type { PoolClient } from 'pg';
-import { serializeQueries } from './pg-adapter.js';
+import {
+  DEFAULT_POOL_MAX,
+  poolMaxFrom,
+  serializeQueries,
+} from './pg-adapter.js';
 
 /** Let every already-scheduled microtask and promise callback run. */
 const flush = () => new Promise((resolve) => setImmediate(resolve));
@@ -120,5 +124,22 @@ describe('serializeQueries', () => {
       cb,
     );
     expect(underlying).toHaveBeenCalledWith('select 1', cb);
+  });
+});
+
+describe('poolMaxFrom', () => {
+  it("uses pg's default of 10 when DATABASE_POOL_MAX is unset or empty", () => {
+    expect(poolMaxFrom(undefined)).toBe(DEFAULT_POOL_MAX);
+    expect(poolMaxFrom('')).toBe(10);
+  });
+
+  it('reads a whole number', () => {
+    expect(poolMaxFrom('5')).toBe(5);
+  });
+
+  it('refuses anything that is not a whole number of 1 or more', () => {
+    for (const bad of ['0', '-3', '2.5', 'ten']) {
+      expect(() => poolMaxFrom(bad)).toThrow(/DATABASE_POOL_MAX/);
+    }
   });
 });

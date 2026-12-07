@@ -205,7 +205,9 @@ Checked against the repo and the hosted services on 2026-11-16.
   ([billing.md → Staging today](billing.md#staging-today)). `API_URL` must match the custom
   domain, because Better Auth builds its links from it.
   - Build: `npm ci --include=dev && cd apps/api && npx prisma generate && npm run build`
-  - Pre-deploy: `cd apps/api && npx prisma migrate deploy`
+  - Pre-deploy: `cd apps/api && npx prisma migrate deploy` (reads
+    `DIRECT_URL` when set; see [database.md](database.md) for moving staging
+    to the transaction pooler)
   - Start: `cd apps/api && npm run start:prod` (`node --enable-source-maps`)
   - Deploys are started by hand ("Deploy latest commit" in the Railway
     dashboard). Auto-deploy from GitHub is off. A variable added in the

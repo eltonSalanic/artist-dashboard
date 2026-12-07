@@ -19,6 +19,10 @@ const base = z
     LOG_LEVEL: z.enum(LOG_LEVELS).optional(),
     LOG_FORMAT: z.enum(['pretty', 'json']).optional(),
     DATABASE_URL: z.string().min(1),
+    // Only the Prisma CLI reads DIRECT_URL (prisma.config.ts); listed so a
+    // typo'd value is caught. Pool size per process (docs/database.md).
+    DIRECT_URL: z.string().min(1).optional(),
+    DATABASE_POOL_MAX: z.coerce.number().int().min(1).optional(),
     // Where attachments live (docs/storage.md). Supabase is the default and
     // what local dev runs on; r2 needs the four R2_* variables below.
     STORAGE_PROVIDER: z.enum(['supabase', 'r2']).optional(),
