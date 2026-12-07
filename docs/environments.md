@@ -78,6 +78,7 @@ The API never sets `NODE_ENV` itself. `npm run dev` leaves it unset, Vitest sets
 | Email | Mailpit over SMTP (`SMTP_HOST`, `SMTP_PORT`, default `127.0.0.1:54325`); nothing reaches a real inbox | Dropped | Resend; `RESEND_API_KEY` and `MAIL_FROM` are required or the API fails to start | `src/notifications/notifications.module.ts` |
 | Push | Dropped, unless `PUSH_IN_DEV=true` | Always dropped | Expo push, always | `src/notifications/push/push-transport.factory.ts` |
 | Sign-in rate limiting | Off | Off | On (Better Auth's default) | Better Auth, configured in `src/auth/better-auth.ts` |
+| Global and code-email rate limits | On | On | On | `@nestjs/throttler` and `src/auth/code-send-limiter.ts`; see [rate-limits.md](rate-limits.md) |
 
 That covers every email the API sends: notifications, invites and sign-up
 codes all leave through the same transport.
