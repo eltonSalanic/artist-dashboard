@@ -204,6 +204,9 @@ Checked against the repo and the hosted services on 2026-11-16.
   RevenueCat webhook value and secret key set
   ([billing.md → Staging today](billing.md#staging-today)). `API_URL` must match the custom
   domain, because Better Auth builds its links from it.
+  Rate limits tell visitors apart by the `X-Real-IP` header Railway's edge
+  sets, so the API must only be reached through that public domain, never a
+  private-network or TCP-proxy path ([rate-limits.md](rate-limits.md)).
   - Build: `npm ci --include=dev && cd apps/api && npx prisma generate && npm run build`
   - Pre-deploy: `cd apps/api && npx prisma migrate deploy`
   - Start: `cd apps/api && npm run start:prod` (`node --enable-source-maps`)

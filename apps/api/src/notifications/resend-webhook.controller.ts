@@ -10,6 +10,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import * as express from 'express';
 import { Webhook } from 'standardwebhooks';
+import { SkipThrottle } from '@nestjs/throttler';
 import { Public } from '../auth/public.decorator.js';
 import {
   SuppressionsService,
@@ -50,6 +51,9 @@ const svixHeaders = (headers: IncomingHeaders) => ({
  */
 @Controller('webhooks/resend')
 @Public()
+// Called by a provider (or Railway's health check) from a few shared
+// addresses, which the per-visitor limit would wrongly lump together.
+@SkipThrottle()
 export class ResendWebhookController {
   private readonly logger = new Logger(ResendWebhookController.name);
 

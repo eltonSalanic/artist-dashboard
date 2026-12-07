@@ -2,6 +2,7 @@ import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { SentryModule } from '@sentry/nestjs/setup';
 import { ScheduleModule } from '@nestjs/schedule';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { AllExceptionsFilter } from './common/all-exceptions.filter.js';
 import { RequestContextMiddleware } from './common/request-context.middleware.js';
@@ -10,6 +11,8 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { HealthController } from './health/health.controller.js';
 import { AuthModule } from './auth/auth.module.js';
 import { SessionAuthGuard } from './auth/session-auth.guard.js';
+import { ClientIpThrottlerGuard } from './common/client-ip-throttler.guard.js';
+import { GLOBAL_THROTTLE } from './common/throttle.js';
 import { BoardRolesGuard } from './common/board-roles.guard.js';
 import { UsersModule } from './users/users.module.js';
 import { BoardsModule } from './boards/boards.module.js';
@@ -44,6 +47,9 @@ import { PollsModule } from './polls/polls.module.js';
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
     // Drives the notification dispatcher and the wall-clock email jobs.
     ScheduleModule.forRoot(),
+    // A generous per-visitor ceiling on every Nest route (common/throttle.ts).
+    // Global, so AuthModule's code-email limits share its storage.
+    ThrottlerModule.forRoot({ throttlers: [GLOBAL_THROTTLE] }),
     PrismaModule,
     // Global, and imported early so every domain module can log to the feed.
     ActivityModule,
@@ -74,8 +80,10 @@ import { PollsModule } from './polls/polls.module.js';
   ],
   controllers: [HealthController],
   providers: [
-    // Order matters: authentication must populate request.user before the
-    // board-role guard reads it.
+    // Order matters: the rate limit runs first, so a flood is turned away
+    // before each request costs a session lookup; authentication must then
+    // populate request.user before the board-role guard reads it.
+    { provide: APP_GUARD, useClass: ClientIpThrottlerGuard },
     { provide: APP_GUARD, useClass: SessionAuthGuard },
     { provide: APP_GUARD, useClass: BoardRolesGuard },
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

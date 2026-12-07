@@ -37,4 +37,19 @@ describe('InviteMailer', () => {
     );
     expect(sendVerificationOTP).not.toHaveBeenCalled();
   });
+
+  it('says to wait when the address was just sent too many codes', async () => {
+    prisma.authUser.findUnique.mockResolvedValue(null);
+    sendVerificationOTP.mockRejectedValue(
+      Object.assign(new Error('Too many'), {
+        status: 'TOO_MANY_REQUESTS',
+        body: { code: 'TOO_MANY_CODE_REQUESTS' },
+      }),
+    );
+
+    await expect(mailer.inviteByEmail('mia@band.com')).rejects.toMatchObject({
+      status: 429,
+      response: { code: 'TOO_MANY_CODE_REQUESTS' },
+    });
+  });
 });
