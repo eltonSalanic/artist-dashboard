@@ -1,29 +1,37 @@
 # File storage
 
-> **Status:** Done and on `main`: the storage interface, both providers, the
-> per-type caps, photo compression and thumbnails. Local dev runs on Supabase
-> Storage; R2 buckets and tokens are set up, and the dev bucket has its CORS
-> policy. CORS on the staging and prod buckets is still to add, and copying
+> **Status:** Done and on `main`: the storage interface, the R2 provider, the
+> per-type caps, photo compression and thumbnails. Every environment runs on
+> R2, local dev included (its own dev bucket; the Supabase Storage provider was
+> removed 2026-12-08). R2 buckets and tokens are set up, and the dev bucket has
+> its CORS policy. CORS on the staging and prod buckets is still to add, and copying
 > existing files over waits until a hosted environment has files.
 
 Attachments (task and comment files, show files, receipts) live in one private
 bucket. The apps never hold storage credentials: they ask the API for a signed
 URL, PUT the bytes straight to storage, then ask the API to save the row.
 
-## Providers
+## Provider
 
-`STORAGE_PROVIDER` picks where files live. Nothing outside `apps/api/src/storage/`
-names a provider; everything else injects `StorageService`, which sits on the
-`ObjectStorage` interface (`object-storage.ts`).
+Files live on Cloudflare R2, through its S3 API, in every environment. Each
+environment has its own bucket and token:
 
-| Provider | Used for | Env vars |
-|---|---|---|
-| `supabase` (default) | Local dev, on the free local stack from `npx supabase start` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` |
-| `r2` | Staging and prod (Cloudflare R2, through its S3 API) | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` |
+| Environment | Bucket |
+|---|---|
+| Your Mac | `bandwall-attachments-dev` |
+| Staging | its own bucket |
+| Prod | its own bucket |
 
-The API refuses to start if the chosen provider's variables are missing.
-Adding a provider means a new class implementing `ObjectStorage` and a case in
-`createObjectStorage()` in `storage.module.ts`.
+The API needs `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and
+`R2_BUCKET`, and refuses to start without them. `STORAGE_PROVIDER` is gone; a
+leftover value is ignored. Nothing outside `apps/api/src/storage/` names the
+provider; everything else injects `StorageService`, which sits on the
+`ObjectStorage` interface (`object-storage.ts`), so swapping providers is a new
+class there and one line in `storage.module.ts`.
+
+Locally that means uploads need internet (Cloudflare's local R2 emulator only
+works inside Workers), and a phone reaches the signed links directly, on any
+network, with no tunnel.
 
 Why R2 and not Cloudflare Images: the bucket holds PDFs, audio and video as
 well as photos, and Images only stores images. R2 also charges nothing for
@@ -39,8 +47,7 @@ downloads, which are the main storage cost as bands grow.
   client's number.
 - **Signed URLs:** view and download URLs last 60 seconds. R2 upload URLs last
   15 minutes and sign `Content-Type`, `Content-Length` and `Cache-Control`, so a
-  body of a different size is refused. Supabase upload URLs last 2 hours and
-  can't sign the size; its bucket limit and the check on save cover that.
+  body of a different size is refused.
 - **Uploads are cached for a year** on R2 (`private, max-age=31536000, immutable`):
   attachments never change once uploaded.
 - **Deletes are best effort.** The row is the source of truth; a failed object
@@ -59,9 +66,7 @@ before upload, by the upload-URL schema and again by `StorageService`.
 | Video | 100 MB |
 | Anything else | 25 MB |
 
-`MAX_ATTACHMENT_BYTES` is the largest of these (100 MB). The local bucket's
-`file_size_limit` in `supabase/config.toml` matches it, so local dev never
-refuses a file prod would take.
+`MAX_ATTACHMENT_BYTES` is the largest of these (100 MB).
 
 ## Photos and thumbnails
 
@@ -117,18 +122,14 @@ apply them before upload.
    open the web app on it); staging uses its own web URL. The web app's
    Content Security Policy (`apps/web/security-headers.ts`) already allows
    `https://*.r2.cloudflarestorage.com`, where presigned R2 URLs point.
-4. Set `STORAGE_PROVIDER=r2` and deploy the API. The order on staging and prod
-   is in [release-workflow.md](release-workflow.md#shipping-a-change).
-
-To try R2 from your Mac, point a local API at a separate dev bucket (add
-`http://localhost:3000` to its CORS origins). It needs internet; Cloudflare's
-local R2 emulator only works inside Workers.
+4. Set the four `R2_*` variables and deploy the API. The order on staging and
+   prod is in [release-workflow.md](release-workflow.md#shipping-a-change).
 
 ## Moving existing files
 
 Copy every object to R2 under the same key, then switch: `rclone sync` from the
 old bucket's S3 endpoint to the R2 bucket, check every `Attachment.storagePath`
-exists in R2, set `STORAGE_PROVIDER=r2`, redeploy, and sync once more to catch
+exists in R2, point the `R2_*` variables at it, redeploy, and sync once more to catch
 uploads made in between. Keep the old bucket for 30 days so rolling back is
 switching the variable back. The steps are in
 [plans/storage-r2.md](plans/storage-r2.md).

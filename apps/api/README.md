@@ -2,14 +2,15 @@
 
 NestJS 11 + Prisma 7 (the `prisma-client` generator with the `@prisma/adapter-pg`
 driver adapter). It owns the `public` schema, including Better Auth's `Auth*`
-tables. Supabase's own `auth` schema is unused, and its `storage` schema only
-matters locally, where files go to Supabase Storage (R2 on staging and prod). Setup, commands and the migration rules are in the root
+tables. Files go to Cloudflare R2 in every environment (a dev bucket locally),
+and the local database is Postgres 18 from `docker-compose.yml`. Setup, commands and the migration rules are in the root
 [README.md](../../README.md) and [CLAUDE.md](../../CLAUDE.md).
 
 ## Running it
 
 ```bash
-cp .env.example .env     # fill in from `npx supabase status`
+cp .env.example .env     # BETTER_AUTH_SECRET + the dev R2 bucket's keys
+npm run db:up            # from the repo root: Postgres + Mailpit
 npm run dev              # watch mode on PORT (3001), or `npm run dev` from the repo root for api + web
 ```
 

@@ -5,26 +5,25 @@
  * one has to be referenced by its literal name — `process.env[name]` reads
  * nothing. That is why this file repeats itself rather than looping.
  *
- * Both are public by nature (they ship inside the bundle): the API URL, and the
- * Supabase project URL, which only rewrites signed file links so a phone can
- * reach local Storage. Server-only secrets never appear here.
+ * Everything here is public by nature (it ships inside the bundle). Server-only
+ * secrets never appear here; files come from short-lived signed R2 links the API
+ * hands out, which a phone reaches directly on any network.
  */
 
 import Constants from 'expo-constants';
 import { parseAppEnv } from '@artist/shared';
 import { urlOnDevHost } from './dev-host';
 
-/** The ports `npm run dev` and `npx supabase start` listen on. */
+/** The port `npm run dev` serves the API on. */
 const API_PORT = 3001;
-const SUPABASE_PORT = 54321;
 const metroHost = __DEV__ ? Constants.expoConfig?.hostUri : undefined;
 
 function required(name: string, value: string | undefined): string {
   if (!value) {
     throw new Error(
       `Missing ${name}. Copy apps/mobile/.env.example to apps/mobile/.env and ` +
-        `fill it in — a phone cannot reach localhost, so these must be your ` +
-        `machine's LAN address (in a dev build they default to Metro's).`,
+        `fill it in — a phone cannot reach localhost, so this must be your ` +
+        `machine's LAN address (in a dev build it defaults to Metro's).`,
     );
   }
   return value;
@@ -44,10 +43,6 @@ export const env = {
   apiUrl: origin(
     'EXPO_PUBLIC_API_URL',
     process.env.EXPO_PUBLIC_API_URL || urlOnDevHost(metroHost, API_PORT),
-  ),
-  supabaseUrl: origin(
-    'EXPO_PUBLIC_SUPABASE_URL',
-    process.env.EXPO_PUBLIC_SUPABASE_URL || urlOnDevHost(metroHost, SUPABASE_PORT),
   ),
   /**
    * development | staging | production, set per build profile in eas.json.

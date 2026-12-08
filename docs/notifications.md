@@ -353,12 +353,11 @@ abbreviation shown, so nobody has to do the maths.
 
 ## Local development
 
-Account mail is routed to **Mailpit**, the local Supabase stack's mail catcher,
-instead of Resend whenever `NODE_ENV !== 'production'`. The web UI is at
-`127.0.0.1:54324`. Mailpit's SMTP port is published via `smtp_port = 54325`
-under `[inbucket]` in [supabase/config.toml](../supabase/config.toml); it ships
-commented out upstream, so a fresh clone needs `npx supabase stop && npx
-supabase start` after checking out that change.
+Account mail is routed to **Mailpit** from
+[docker-compose.yml](../docker-compose.yml) instead of Resend whenever
+`NODE_ENV !== 'production'`. `npm run db:up` starts it with the database; the
+inbox is at http://localhost:8025 and the API sends to SMTP `127.0.0.1:1025`
+(`SMTP_HOST`, `SMTP_PORT`).
 
 `npm run push:test -w apps/api` queues a diagnostic push to `PUSH_TEST_EMAIL`'s
 phone (needs the API running and, locally, `PUSH_IN_DEV=true`) — the fastest way

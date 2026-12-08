@@ -10,7 +10,7 @@ apps/web            Next.js 16 (CLIENT-ONLY — routing/SEO only, no RSC/server 
 apps/mobile         Expo 57 / React Native (P14 store builds and P18 join links still open — see docs/mobile-app.md)
 packages/shared     Zod DTOs + permission map + layout logic, consumed as TS source
 packages/api-client apiFetch + React Query hooks — platform-agnostic, shared by web + mobile
-supabase/           local stack (config.toml, seed.sql) — Postgres, Storage, Mailpit
+docker-compose.yml  local stack: Postgres 18 (port 5434) + Mailpit; files go to the dev R2 bucket
 ```
 
 Scoped instructions also live in [apps/web/CLAUDE.md](apps/web/CLAUDE.md) → [apps/web/AGENTS.md](apps/web/AGENTS.md). Read those when touching the web app.
@@ -32,7 +32,7 @@ Prisma skills are installed under `apps/api/.claude/skills/` and are **scoped to
 - **`nestjs-best-practices`** — modules, DI, guards, validation. Use when adding or refactoring API modules.
 
 ### Database / platform — Supabase & Postgres
-- **`supabase`** — anything touching Supabase: Storage (the private `attachments` bucket, which is the local-dev provider; staging and prod store files on Cloudflare R2 behind `apps/api/src/storage/`, see [docs/storage.md](docs/storage.md)), RLS, the CLI/local stack, or a schema change on the Supabase side. Sign-in is **not** Supabase any more: it is Better Auth inside the API (see the Auth convention below).
+- **`supabase`** — only for the Supabase projects that still exist (until staging and prod finish moving to Railway Postgres). Local dev no longer uses Supabase at all: it runs plain Postgres and Mailpit from `docker-compose.yml`, files go to Cloudflare R2 in every environment (behind `apps/api/src/storage/`, see [docs/storage.md](docs/storage.md)), and sign-in is Better Auth inside the API (see the Auth convention below).
 - **`supabase-postgres-best-practices`** — indexing/query/schema review on the Postgres layer.
 
 ### Frontend — `apps/web` (Next.js 16, client-only)
@@ -91,8 +91,7 @@ One Postgres database, multiple schemas with different owners. **They never over
 | Schema | Owned by | Managed with |
 |---|---|---|
 | `public` (app tables, the `Auth*` sign-in tables, `_prisma_migrations`) | **Prisma** | `prisma migrate` — [apps/api/prisma/migrations/](apps/api/prisma/migrations/) |
-| `auth` | **Supabase** (unused) | Supabase still creates it; nothing in the app reads it since the move to Better Auth |
-| `storage` (objects, buckets) | **Supabase** | [supabase/seed.sql](supabase/seed.sql) creates the `attachments` bucket |
+| `auth`, `storage` | **Supabase** (unused) | Only on a database that started on Supabase; nothing in the app reads them. Local Postgres (`docker-compose.yml`) has neither |
 
 - **Prisma owns your app schema.** `prisma migrate dev` locally (needs a shadow DB); **`prisma migrate deploy`** in prod/CI (idempotent, no shadow DB, never resets).
 - **Every new table gets RLS in its migration.** Add `ALTER TABLE "<Model>" ENABLE ROW LEVEL SECURITY;` (no policies) to the migration that creates it. The API is the only reader; RLS plus the revoked `anon`/`authenticated` grants (`20261102200000_lock_down_data_api`) keep Supabase's public Data API from serving app data.
@@ -106,7 +105,7 @@ One `DATABASE_URL` serves the API and migrations everywhere ([docs/database.md](
 - `DIRECT_URL` → leave unset. [apps/api/prisma.config.ts](apps/api/prisma.config.ts) prefers it over `DATABASE_URL` for the CLI, so a stale one makes migrations hit another database. It's only for a host whose `DATABASE_URL` is a transaction pooler. `PrismaPg` sends unnamed statements, so the API itself works through one; never give it a `statementNameGenerator`.
 - `DATABASE_POOL_MAX` → pool size per process: 10 for the API, 5 for a future worker.
 
-Hosted environments use no Supabase: the database is Railway Postgres (Postgres 18, region sfo), sign-in is Better Auth and files are on Cloudflare R2. Railway project "bandwall" holds "API Staging" (`staging-api.bandwall.app`, deploys on every push to `main` that touches `apps/api/` or `packages/shared/`), "API Prod" (`api.bandwall.app`, deploys on every push to the `release` branch with the same watch paths), and "Postgres Staging" / "Postgres Prod". Both APIs run `prisma migrate deploy` before each deploy. The web app has no host yet ([docs/release-workflow.md](docs/release-workflow.md)). Server-only secrets: the `R2_*` keys (or `SUPABASE_SERVICE_ROLE_KEY` locally, for Supabase Storage), `BETTER_AUTH_SECRET` (sessions and invite codes; rotating it signs everyone out; one per environment), `RESEND_API_KEY` and `REVENUECAT_WEBHOOK_AUTH` (the RevenueCat webhook's shared Authorization value). The web and phone apps only get the API's URL.
+Hosted environments use no Supabase: the database is Railway Postgres (Postgres 18, region sfo), sign-in is Better Auth and files are on Cloudflare R2. Railway project "bandwall" holds "API Staging" (`staging-api.bandwall.app`, deploys on every push to `main` that touches `apps/api/` or `packages/shared/`), "API Prod" (`api.bandwall.app`, deploys on every push to the `release` branch with the same watch paths), and "Postgres Staging" / "Postgres Prod". Both APIs run `prisma migrate deploy` before each deploy. The web app has no host yet ([docs/release-workflow.md](docs/release-workflow.md)). Server-only secrets: the `R2_*` keys (a dev bucket's locally), `BETTER_AUTH_SECRET` (sessions and invite codes; rotating it signs everyone out; one per environment), `RESEND_API_KEY` and `REVENUECAT_WEBHOOK_AUTH` (the RevenueCat webhook's shared Authorization value). The web and phone apps only get the API's URL.
 
 ---
 
@@ -118,9 +117,9 @@ npm run test                # shared, api-client, api, web and mobile test suite
 npm run db:seed -w apps/api # (re)seed the demo board — DESTRUCTIVE, dev only
 npx prisma migrate dev      # from apps/api — new migration in dev
 npx prisma migrate deploy   # from apps/api — apply migrations in prod/CI
-npx supabase start|stop     # local Supabase stack
+npm run db:up|db:down       # local Postgres 18 + Mailpit (docker-compose.yml)
 npm run mobile              # Expo for the phone — same Wi-Fi as this machine
-npm run mobile:tunnel       # Expo + API + Supabase over ngrok — any network (tunnel.sh)
+npm run mobile:tunnel       # Expo + API over ngrok — any network (tunnel.sh)
 ```
 
-Local Supabase runs in Docker (`supabase_db_artist-dashboard`, `supabase_storage_artist-dashboard`); mail is caught by Mailpit at `127.0.0.1:54324`.
+The local stack runs in Docker Compose (project `band-wall`): Postgres 18, the same major as Railway's, on `127.0.0.1:5434` (database `bandwall`, user and password `postgres`), and Mailpit catching every email (SMTP `1025`, inbox http://localhost:8025). `docker compose down -v` wipes the database. Files go to the dev R2 bucket, so uploads need internet and the `R2_*` keys in `apps/api/.env`.

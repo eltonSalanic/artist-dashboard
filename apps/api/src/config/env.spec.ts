@@ -2,8 +2,10 @@ import { logLevelsFrom, validateEnv } from './env.js';
 
 const minimal = {
   DATABASE_URL: 'postgres://x',
-  SUPABASE_URL: 'http://127.0.0.1:54321',
-  SUPABASE_SERVICE_ROLE_KEY: 'key',
+  R2_ACCOUNT_ID: 'acct',
+  R2_ACCESS_KEY_ID: 'id',
+  R2_SECRET_ACCESS_KEY: 'secret',
+  R2_BUCKET: 'bandwall-attachments-dev',
   BETTER_AUTH_SECRET: 'x'.repeat(32),
 };
 
@@ -13,25 +15,12 @@ describe('validateEnv', () => {
   });
 
   it('names every missing required variable', () => {
-    expect(() => validateEnv({})).toThrow(/DATABASE_URL[\s\S]*SUPABASE_URL/);
+    expect(() => validateEnv({})).toThrow(/DATABASE_URL[\s\S]*R2_ACCOUNT_ID[\s\S]*R2_BUCKET/);
   });
 
-  it("requires only the chosen storage provider's variables", () => {
-    const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ...noSupabase } = minimal;
-    void SUPABASE_URL;
-    void SUPABASE_SERVICE_ROLE_KEY;
+  it('ignores a leftover STORAGE_PROVIDER', () => {
     expect(() =>
-      validateEnv({ ...noSupabase, STORAGE_PROVIDER: 'R2' }),
-    ).toThrow(/R2_ACCOUNT_ID[\s\S]*R2_BUCKET/);
-    expect(() =>
-      validateEnv({
-        ...noSupabase,
-        STORAGE_PROVIDER: 'r2',
-        R2_ACCOUNT_ID: 'acct',
-        R2_ACCESS_KEY_ID: 'id',
-        R2_SECRET_ACCESS_KEY: 'secret',
-        R2_BUCKET: 'bandwall-attachments-dev',
-      }),
+      validateEnv({ ...minimal, STORAGE_PROVIDER: 'supabase' }),
     ).not.toThrow();
   });
 

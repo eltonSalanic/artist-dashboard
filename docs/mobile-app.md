@@ -1018,14 +1018,11 @@ drag) render the pending value without flickering back between "saved" and
 
 #### Storage signs URLs a phone cannot reach
 
-The API signs upload and view URLs with *its* `SUPABASE_URL`, which in local
-development is `127.0.0.1:54321` — the phone itself, from the phone. The
-signature is a query-string token, not bound to the host, so
-`lib/storage-url.ts` swaps a loopback origin for the LAN one the app already
-uses for Supabase. Public origins are left alone, so a deployed API needs
-nothing. It is string surgery rather than `URL` setters, which React Native's
-`URL` does not reliably implement; the first draft's test also caught that
-setting `host` without a port keeps the old one.
+*(Removed 2026-12-08.)* While local dev ran on Supabase Storage, the API signed
+file URLs with `127.0.0.1:54321`, the phone itself, and `lib/storage-url.ts`
+swapped in the LAN address. Every environment now uses Cloudflare R2, whose
+signed URLs are public hosts a phone reaches directly, so the rewrite and
+`EXPO_PUBLIC_SUPABASE_URL` are gone.
 
 #### The interaction choices
 

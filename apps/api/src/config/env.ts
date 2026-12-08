@@ -23,15 +23,13 @@ const base = z
     // typo'd value is caught. Pool size per process (docs/database.md).
     DIRECT_URL: z.string().min(1).optional(),
     DATABASE_POOL_MAX: z.coerce.number().int().min(1).optional(),
-    // Where attachments live (docs/storage.md). Supabase is the default and
-    // what local dev runs on; r2 needs the four R2_* variables below.
-    STORAGE_PROVIDER: z.enum(['supabase', 'r2']).optional(),
-    SUPABASE_URL: z.url().optional(),
-    SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
-    R2_ACCOUNT_ID: z.string().min(1).optional(),
-    R2_ACCESS_KEY_ID: z.string().min(1).optional(),
-    R2_SECRET_ACCESS_KEY: z.string().min(1).optional(),
-    R2_BUCKET: z.string().min(1).optional(),
+    // Attachments live on Cloudflare R2 everywhere; local dev has its own
+    // bucket (docs/storage.md). STORAGE_PROVIDER is gone: a leftover value is
+    // ignored.
+    R2_ACCOUNT_ID: z.string().min(1),
+    R2_ACCESS_KEY_ID: z.string().min(1),
+    R2_SECRET_ACCESS_KEY: z.string().min(1),
+    R2_BUCKET: z.string().min(1),
     // Signs Better Auth's session tokens and codes. Rotating it signs everyone out.
     BETTER_AUTH_SECRET: z.string().min(32),
     WEB_URL: z.url().optional(),
@@ -53,10 +51,6 @@ export function validateEnv(raw: Record<string, unknown>) {
   const cleaned = Object.fromEntries(
     Object.entries(raw).filter(([, value]) => value !== ''),
   );
-  // `R2` and `r2` mean the same provider.
-  if (typeof cleaned.STORAGE_PROVIDER === 'string') {
-    cleaned.STORAGE_PROVIDER = cleaned.STORAGE_PROVIDER.toLowerCase();
-  }
   const result = base.safeParse(cleaned);
   const problems = result.success
     ? []
@@ -65,24 +59,6 @@ export function validateEnv(raw: Record<string, unknown>) {
   if (parseAppEnv(cleaned.APP_ENV as string | undefined) !== 'development') {
     for (const key of ['WEB_URL', 'API_URL'] as const) {
       if (!cleaned[key]) problems.push(`${key}: required when APP_ENV is set`);
-    }
-  }
-
-  // Only the chosen storage provider's variables are required.
-  const storageKeys =
-    cleaned.STORAGE_PROVIDER === 'r2'
-      ? ([
-          'R2_ACCOUNT_ID',
-          'R2_ACCESS_KEY_ID',
-          'R2_SECRET_ACCESS_KEY',
-          'R2_BUCKET',
-        ] as const)
-      : (['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'] as const);
-  for (const key of storageKeys) {
-    if (!cleaned[key]) {
-      problems.push(
-        `${key}: required when STORAGE_PROVIDER is ${(cleaned.STORAGE_PROVIDER as string) ?? 'supabase'}`,
-      );
     }
   }
 

@@ -17,18 +17,16 @@ export interface SecurityHeaderOptions {
   apiUrl: string;
   /** NEXT_PUBLIC_SENTRY_DSN, when error reporting is on. */
   sentryDsn?: string;
-  /** `next dev`: hot reload needs eval and a websocket, local Storage is http. */
+  /** `next dev`: hot reload needs eval and a websocket. */
   dev: boolean;
 }
 
 /**
- * Signed file links (previews, downloads, uploads) point at the storage
- * provider. Staging and prod use Cloudflare R2, whose presigned URLs are on the
- * account's `<bucket>.<account>.r2.cloudflarestorage.com` host; local dev uses
- * the Supabase stack below.
+ * Signed file links (previews, downloads, uploads) point at Cloudflare R2 in
+ * every environment (local dev has its own bucket), whose presigned URLs are on
+ * the account's `<bucket>.<account>.r2.cloudflarestorage.com` host.
  */
 const STORAGE = ["https://*.r2.cloudflarestorage.com"];
-const LOCAL_STORAGE = ["http://127.0.0.1:54321", "http://localhost:54321"];
 
 /**
  * RevenueCat Web Billing: its API and event hosts, the paywall's assets, and
@@ -49,7 +47,7 @@ const STRIPE_FRAMES = [...STRIPE_SCRIPTS, "https://hooks.stripe.com"];
 const STRIPE_CONNECT = ["https://api.stripe.com", "https://*.stripe.com"];
 
 export function contentSecurityPolicy(options: SecurityHeaderOptions): string {
-  const storage = options.dev ? [...STORAGE, ...LOCAL_STORAGE] : STORAGE;
+  const storage = STORAGE;
   const sentry = sentryOrigin(options.sentryDsn);
 
   const directives: Record<string, string[]> = {

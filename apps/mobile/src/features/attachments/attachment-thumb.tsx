@@ -6,8 +6,6 @@ import { splitFileName } from '@artist/shared';
 import { useAttachmentUrl, type AttachmentDto } from '@artist/api-client';
 import { Icon, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
-import { env } from '@/lib/env';
-import { reachableStorageUrl } from '@/lib/storage-url';
 import { useThemeColors } from '@/theme';
 import { attachmentKind, type AttachmentKind } from './attachment-kind';
 
@@ -31,7 +29,7 @@ export function useViewUrl(
   kind: 'view' | 'thumb' = 'view',
 ) {
   const url = useAttachmentUrl(boardId, attachment.id, kind, enabled);
-  return url.data ? reachableStorageUrl(url.data.url, env.supabaseUrl) : undefined;
+  return url.data ? url.data.url : undefined;
 }
 
 /**

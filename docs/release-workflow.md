@@ -23,7 +23,7 @@ store-builds phase is [P14 in docs/mobile-app.md](mobile-app.md#p14--store-build
 
 | | Dev | Staging | Prod |
 |---|---|---|---|
-| What it is | Your Mac: local API, Supabase, Metro | Deployed API + web + database, a copy of prod | The real API + web + database, with backups |
+| What it is | Your Mac: local API, Postgres + Mailpit (Docker Compose), Metro, the dev R2 bucket | Deployed API + web + database, a copy of prod | The real API + web + database, with backups |
 | Who uses it | You | You and test accounts only | Beta testers now, everyone later |
 | Phone app | Dev client (`development` profile) | `preview` build | `production` build |
 | Data | Seed / demo data | Throwaway test data | Real bands — never reset |
@@ -267,7 +267,7 @@ Checked against the repo and the hosted services on 2026-12-08.
   staging session can never pass on prod.
 - **EAS environment variables.** Variables live in EAS environments named after
   the profiles (`development`, `preview`, `production`). `preview` has
-  `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SUPABASE_URL`,
+  `EXPO_PUBLIC_API_URL`,
   `EXPO_PUBLIC_SENTRY_DSN` and `EXPO_PUBLIC_REVENUECAT_IOS_KEY` (the `appl_`
   key); `SENTRY_AUTH_TOKEN` is a secret in all three. Add
   or change one with `eas env:set` (`env:create` is deprecated in eas-cli 27).
@@ -295,7 +295,8 @@ Checked against the repo and the hosted services on 2026-12-08.
   Policy directive" error names (R2 is already allowed).
 - **API URL for the `production` build.** `production` has no
   `EXPO_PUBLIC_API_URL` yet, and without it `lib/env.ts` throws at launch.
-  Set it to `https://api.bandwall.app` in the EAS `production` environment.
+  Set it to `https://api.bandwall.app` in the EAS `production` environment. (`EXPO_PUBLIC_SUPABASE_URL` is no longer
+  read; a leftover one in an EAS environment can be deleted.)
 - **EAS Update.** `expo-updates` isn't installed. `npx expo install
   expo-updates` then `eas update:configure` adds the updates URL and a
   `runtimeVersion` policy; then give each profile a `channel` (`development`,
