@@ -95,7 +95,17 @@ up by its own cron job instead (since 2026-12-08):
   Prod's R2 keys through reference variables.
 - A lifecycle rule on `bandwall-attachments-prod` deletes `db-backups/` objects
   after 30 days.
-- A failed run shows as a failed deployment on the service in Railway.
+- The R2 token is limited to that one bucket, so `backup.sh` sets rclone's
+  `no_check_bucket` (otherwise rclone tries to create the bucket and gets
+  `403`).
+- A failed run shows as a failed deployment on the service in Railway. The
+  first run (2026-12-08) wrote a 131 KB dump.
+- **Cost.** R2 storage is $0.015 per GB-month after the first 10 GB, which
+  the attachments share; writes and deletes cost next to nothing. Thirty
+  dumps of today's database are a few MB. At about 10 GB of data (roughly
+  3 GB per compressed dump) the 30 copies would cost about $1.20 a month;
+  keep fewer (say 14 daily plus weekly) if that ever matters. The cron
+  service is billed only for the seconds it runs, well under a cent a month.
 - Staging has no backups: its data is throwaway.
 
 **Restoring.** Download a dump (Cloudflare dashboard → R2 → the bucket →

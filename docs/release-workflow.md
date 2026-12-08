@@ -7,9 +7,11 @@
 > availability polls (2026-12-08). The `preview` build is its own app, "Band
 > Wall (Staging)" (`com.bandwall.app.staging`), so it sits beside prod. Both
 > APIs run on Railway Postgres (2026-12-08). The prod API ("API Prod",
-> `https://api.bandwall.app`) deploys from the `release` branch; it goes live
-> once its R2 key, Resend key and DNS are in. The web app, EAS Update, store
-> submission and the beta groups are not set up yet. See
+> `https://api.bandwall.app`) is live and smoke-tested (2026-12-08): it deploys
+> from the `release` branch, its database is backed up nightly to R2, and the
+> RevenueCat and Resend webhooks point at it. The `production` phone build,
+> the web app, EAS Update, store submission and the beta groups are not set up
+> yet. See
 > [What exists and what's left](#what-exists-and-whats-left).
 
 How a change gets from this Mac to the bands using Band Wall, once friends are
@@ -222,8 +224,9 @@ Checked against the repo and the hosted services on 2026-12-08.
   and secret key, `GOOGLE_CLIENT_IDS`, and the `R2_*` keys for file storage
   set. Leftovers nothing reads any more: `BILLING_ENFORCED` (the old
   subscription), `UNSUBSCRIBE_SECRET` (notification emails, removed
-  2026-11-23) and, once `STORAGE_PROVIDER=r2`, `SUPABASE_URL` and
-  `SUPABASE_SERVICE_ROLE_KEY`; they can be deleted. `API_URL` must match the custom
+  2026-11-23), `STORAGE_PROVIDER`, `SUPABASE_URL` and
+  `SUPABASE_SERVICE_ROLE_KEY` (storage is R2-only since 2026-12-08); they can
+  be deleted. `API_URL` must match the custom
   domain, because Better Auth builds its links from it.
   Rate limits tell visitors apart by the `X-Real-IP` header Railway's edge
   sets, so the API must only be reached through that public domain, never a
@@ -260,6 +263,28 @@ Checked against the repo and the hosted services on 2026-12-08.
     environment, one RevenueCat project).
   - Sentry alert "Prod API: email on new or returning issues" emails on new,
     regressed or reappearing issues with `environment:production`.
+  - **Webhooks.** RevenueCat's "Production API" webhook posts to
+    `https://api.bandwall.app/billing/revenuecat/webhook` for all apps and
+    both environments (TestFlight purchases are sandbox), with
+    `REVENUECAT_WEBHOOK_AUTH` as its Authorization value
+    ([billing.md](billing.md#webhook)). Resend's webhook posts `email.bounced`
+    and `email.complained` to `https://api.bandwall.app/webhooks/resend`,
+    checked with `RESEND_WEBHOOK_SECRET` ([notifications.md](notifications.md)).
+    Staging has its own RevenueCat webhook (sandbox only) and no Resend one.
+  - **Setting secrets without showing them.** Two scripts in
+    [scripts/prod](../scripts/prod) run on a Mac where the `railway` CLI is
+    signed in. They put values into "API Prod" from hidden prompts or the
+    clipboard, so no value is printed or saved anywhere else:
+    - `set-secrets.sh` sets `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` (the
+      S3 pair from the R2 token page, 32 and 64 hex characters, not the
+      "Token value"; the script refuses anything else) and `RESEND_API_KEY`.
+      It uses `--skip-deploys`, so redeploy API Prod afterwards.
+    - `webhooks.sh` copies `REVENUECAT_WEBHOOK_AUTH` to the clipboard for the
+      RevenueCat webhook, then reads the Resend webhook's `whsec_` signing
+      secret from the clipboard into `RESEND_WEBHOOK_SECRET` (that one
+      redeploys).
+    The values themselves are only in Railway (and the services that issued
+    them); the docs name variables, never values.
 - **Domains.** `api.bandwall.app` (prod API) and `staging-api.bandwall.app`
   (staging API) are CNAMEs to Railway at Porkbun. Planned: `bandwall.app` and
   `staging.bandwall.app` for the web app. Each
@@ -295,8 +320,10 @@ Checked against the repo and the hosted services on 2026-12-08.
   Policy directive" error names (R2 is already allowed).
 - **API URL for the `production` build.** `production` has no
   `EXPO_PUBLIC_API_URL` yet, and without it `lib/env.ts` throws at launch.
-  Set it to `https://api.bandwall.app` in the EAS `production` environment. (`EXPO_PUBLIC_SUPABASE_URL` is no longer
-  read; a leftover one in an EAS environment can be deleted.)
+  Set it to `https://api.bandwall.app` in the EAS `production` environment,
+  with `EXPO_PUBLIC_SENTRY_DSN` and the RevenueCat keys as in `preview`. (A
+  leftover `EXPO_PUBLIC_SUPABASE_URL` in an EAS environment is no longer read
+  and can be deleted.)
 - **EAS Update.** `expo-updates` isn't installed. `npx expo install
   expo-updates` then `eas update:configure` adds the updates URL and a
   `runtimeVersion` policy; then give each profile a `channel` (`development`,

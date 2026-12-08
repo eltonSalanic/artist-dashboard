@@ -4,7 +4,8 @@
 > per-type caps, photo compression and thumbnails. Every environment runs on
 > R2, local dev included (its own dev bucket; the Supabase Storage provider was
 > removed 2026-12-08). R2 buckets and tokens are set up, and the dev bucket has
-> its CORS policy. CORS on the staging and prod buckets is still to add, and copying
+> its CORS policy, as does prod (`https://bandwall.app`, 2026-12-08). CORS on
+> the staging bucket is still to add, and copying
 > existing files over waits until a hosted environment has files.
 
 Attachments (task and comment files, show files, receipts) live in one private
