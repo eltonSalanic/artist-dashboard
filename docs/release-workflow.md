@@ -214,8 +214,8 @@ Checked against the repo and the hosted services on 2026-12-08.
   private-network or TCP-proxy path ([rate-limits.md](rate-limits.md)).
   - Build: `npm ci --include=dev && cd apps/api && npx prisma generate && npm run build`
   - Pre-deploy: `cd apps/api && npx prisma migrate deploy` (reads
-    `DIRECT_URL` when set; moving staging to the transaction pooler is in
-    progress, see [database.md](database.md#moving-an-existing-host-over-staging))
+    `DIRECT_URL`, the session pooler; the running API uses the transaction
+    pooler, see [database.md](database.md))
   - Start: `cd apps/api && npm run start:prod` (`node --enable-source-maps`)
   - **Deploys on push to `main`.** The service follows `main` on GitHub
     with watch paths `/apps/api/**` and `/packages/shared/**`, so a push that

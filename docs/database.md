@@ -2,10 +2,11 @@
 
 How the API and the Prisma CLI reach Postgres, and what to set on each host.
 
-Status: merged into `main` (2026-12-07). Staging is being moved over (2026-12-08):
-the code is deployed and `DATABASE_POOL_MAX` is set; `DIRECT_URL` and the
-pooled `DATABASE_URL` (steps 2 and 3 below) are still to do. Prod will start
-on this setup.
+Status: merged into `main` (2026-12-07). Staging runs on it since 2026-12-08:
+`DATABASE_URL` on the transaction pooler (6543, `?pgbouncer=true`),
+`DIRECT_URL` on the session pooler (5432) and `DATABASE_POOL_MAX=10`; the
+pre-deploy migrations run over 5432 and the API's traffic goes to 6543. Prod
+will start on this setup.
 
 ## Two connection strings
 
