@@ -11,7 +11,7 @@ Obsidian can open this folder as a vault without keeping a separate copy.
 | [Plan template](TEMPLATE.md) | Ready to copy | — |
 | [Tours](tours.md) | Draft | — |
 | [Better Auth](better-auth.md) | Complete: on `main` and staging since 2026-11-16 | [AUTH-001…006](https://trello.com/c/T6d5pC9W) |
-| [Move file storage to R2](storage-r2.md) | In progress: CORS on staging and prod to add | [STO-001/002](https://trello.com/c/qh1mFKP5) |
+| [Move file storage to R2](storage-r2.md) | In progress: CORS on the staging bucket to add | [STO-001/002](https://trello.com/c/qh1mFKP5) |
 | [Show statuses](show-statuses.md) | Complete | [Show statuses testing](https://trello.com/c/YyHbu8qz) |
 | [Pay what you want](pay-what-you-want.md) | Testing: on `main` and staging, store setup pending | — |
 

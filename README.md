@@ -2,7 +2,7 @@
 
 A shared workspace for a band or artist to run the business side of making music: a customizable dashboard of tasks, goals, shows, rehearsals, reminders, and notes, scoped to a band (board) the whole group shares. One account can be in several bands.
 
-npm-workspaces monorepo: NestJS API + Next.js web app + Expo mobile app + shared TypeScript packages, backed in development by Postgres 18 and Mailpit in Docker Compose (`docker-compose.yml`), with files on a dev Cloudflare R2 bucket. Sign-in is [Better Auth](https://www.better-auth.com), running inside the API. On staging and prod Supabase is only the Postgres database (reached through its connection pooler, see [docs/database.md](docs/database.md)), files go to Cloudflare R2, and the API runs on Railway; staging deploys itself on every push to `main` ([docs/release-workflow.md](docs/release-workflow.md)).
+npm-workspaces monorepo: NestJS API + Next.js web app + Expo mobile app + shared TypeScript packages, backed in development by Postgres 18 and Mailpit in Docker Compose (`docker-compose.yml`), with files on a dev Cloudflare R2 bucket. Sign-in is [Better Auth](https://www.better-auth.com), running inside the API. On staging and prod the API and its Postgres 18 database both run on Railway ([docs/database.md](docs/database.md)) and files go to Cloudflare R2; staging deploys itself on every push to `main`, prod (`api.bandwall.app`) on every push to the `release` branch ([docs/release-workflow.md](docs/release-workflow.md)).
 
 ```
 apps/api            NestJS 11 + Prisma 7
