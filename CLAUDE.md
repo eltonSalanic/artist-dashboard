@@ -100,14 +100,13 @@ One Postgres database, multiple schemas with different owners. **They never over
 - **`apps/api/prisma/seed.ts` is DEMO data** (board "Neon Harbor" + synthetic bandmates) and is **destructive to that board's content** on every run. Never run it in prod. It is *not* wired into `prisma migrate` — it's a manual `npm run db:seed`.
 - Seeding does **not** create attachments or auth users; the one `FILE_UPLOADED` feed entry is display text only.
 
-### Connection strings (Supabase)
-Locally one `DATABASE_URL` serves both the API and migrations. On staging and prod they're split ([docs/database.md](docs/database.md)):
+### Connection strings
+One `DATABASE_URL` serves the API and migrations everywhere ([docs/database.md](docs/database.md)). On staging and prod it's the Railway Postgres service's private URL, set as a reference variable (`${{Postgres Prod.DATABASE_URL}}`, `${{Postgres Staging.DATABASE_URL}}`).
 
-- `DATABASE_URL` → **transaction pooler** (Supavisor, port 6543, `?pgbouncer=true`) for the running API (the driver adapter). Safe because `PrismaPg` sends unnamed statements; never give it a `statementNameGenerator`.
-- `DIRECT_URL` → **session** connection (the session pooler, port 5432; the direct host is IPv6-only) for `prisma migrate deploy`: advisory lock + DDL need a real session. [apps/api/prisma.config.ts](apps/api/prisma.config.ts) uses it when set and falls back to `DATABASE_URL`.
+- `DIRECT_URL` → leave unset. [apps/api/prisma.config.ts](apps/api/prisma.config.ts) prefers it over `DATABASE_URL` for the CLI, so a stale one makes migrations hit another database. It's only for a host whose `DATABASE_URL` is a transaction pooler. `PrismaPg` sends unnamed statements, so the API itself works through one; never give it a `statementNameGenerator`.
 - `DATABASE_POOL_MAX` → pool size per process: 10 for the API, 5 for a future worker.
 
-Supabase is only the database on staging and prod: sign-in is Better Auth and files are on Cloudflare R2 there. Neither Prisma nor Supabase deploys the NestJS/Next.js *code*. The staging API runs on Railway (service "API Staging", `staging-api.bandwall.app`), which deploys on every push to `main` that touches `apps/api/` or `packages/shared/` and runs `prisma migrate deploy` before each deploy; prod and the web app have no host yet ([docs/release-workflow.md](docs/release-workflow.md)). Server-only secrets: the `R2_*` keys (or `SUPABASE_SERVICE_ROLE_KEY` locally, for Supabase Storage), `BETTER_AUTH_SECRET` (sessions and invite codes; rotating it signs everyone out) and `REVENUECAT_WEBHOOK_AUTH` (the RevenueCat webhook's shared Authorization value). The web and phone apps only get the API's URL; they hold no Supabase key.
+Hosted environments use no Supabase: the database is Railway Postgres (Postgres 18, region sfo), sign-in is Better Auth and files are on Cloudflare R2. Railway project "bandwall" holds "API Staging" (`staging-api.bandwall.app`, deploys on every push to `main` that touches `apps/api/` or `packages/shared/`), "API Prod" (`api.bandwall.app`, deploys on every push to the `release` branch with the same watch paths), and "Postgres Staging" / "Postgres Prod". Both APIs run `prisma migrate deploy` before each deploy. The web app has no host yet ([docs/release-workflow.md](docs/release-workflow.md)). Server-only secrets: the `R2_*` keys (or `SUPABASE_SERVICE_ROLE_KEY` locally, for Supabase Storage), `BETTER_AUTH_SECRET` (sessions and invite codes; rotating it signs everyone out; one per environment), `RESEND_API_KEY` and `REVENUECAT_WEBHOOK_AUTH` (the RevenueCat webhook's shared Authorization value). The web and phone apps only get the API's URL.
 
 ---
 

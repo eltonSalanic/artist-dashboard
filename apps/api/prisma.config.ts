@@ -9,9 +9,9 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   // The CLI (migrate deploy, migrate dev, db pull) needs a real session: the
-  // advisory lock and DDL don't work through the transaction pooler the app
-  // uses. So it takes DIRECT_URL (port 5432) when set, and falls back to
-  // DATABASE_URL, which is already direct on your Mac (docs/database.md).
+  // advisory lock and DDL don't work through a transaction pooler. So it takes
+  // DIRECT_URL when set, and otherwise DATABASE_URL, which is direct
+  // everywhere today, so DIRECT_URL stays unset (docs/database.md).
   datasource: {
     url: process.env["DIRECT_URL"] || process.env["DATABASE_URL"],
   },

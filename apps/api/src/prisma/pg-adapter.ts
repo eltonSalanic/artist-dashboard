@@ -49,7 +49,7 @@ export const DEFAULT_POOL_MAX = 10;
 /**
  * How many connections this process may hold at once. Each process (the API,
  * a later worker, a seed script) opens its own pool, so their sizes add up
- * against Supabase's pooler limit (docs/database.md).
+ * against the database's connection limit (docs/database.md).
  */
 export function poolMaxFrom(raw = process.env.DATABASE_POOL_MAX): number {
   if (raw === undefined || raw === '') return DEFAULT_POOL_MAX;
@@ -65,11 +65,11 @@ export function poolMaxFrom(raw = process.env.DATABASE_POOL_MAX): number {
 /**
  * The one place the app's Postgres pool is built — see the note above.
  *
- * DATABASE_URL may be Supabase's transaction pooler (port 6543). That is safe
- * because PrismaPg only names (and so caches) a prepared statement when given
- * a `statementNameGenerator`, and we never give it one: every query goes out
- * unnamed, which a transaction-mode pooler can run on any server connection.
- * Don't add one without moving off the transaction pooler.
+ * DATABASE_URL is Postgres directly today, but may be a transaction pooler
+ * (PgBouncer, Supavisor). That is safe because PrismaPg only names (and so
+ * caches) a prepared statement when given a `statementNameGenerator`, and we
+ * never give it one: every query goes out unnamed, which a transaction-mode
+ * pooler can run on any server connection. Don't add one.
  */
 export function createPgAdapter(
   connectionString = process.env.DATABASE_URL,

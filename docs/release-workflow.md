@@ -138,9 +138,11 @@ Nothing to install: share the prod URL.
      EAS Update to the `staging` channel, or a new `preview` build if native
      code changed.
    - Check it yourself on the `preview` build and the staging web app.
-4. **Prod.** Deploy the API and web to prod and run `prisma migrate deploy`
-   against the prod database. Deploy the API **before** the app update, so
-   the app never calls an endpoint that isn't there yet.
+4. **Prod.** `git push origin main:release`: "API Prod" builds the `release`
+   branch and runs `prisma migrate deploy` against the prod database before
+   it starts. Deploy the web app too once it has a host. Deploy the API
+   **before** the app update, so the app never calls an endpoint that isn't
+   there yet.
    - **The first time pay what you want goes out**, follow [billing.md → Deploying it](billing.md#deploying-it):
      1. In App Store Connect, the Paid Apps agreement must be **Active** (bank
         account and tax form in), and the tip and monthly products ready, or
@@ -209,8 +211,10 @@ Checked against the repo and the hosted services on 2026-12-08.
   staging from prod, and staging runs with `NODE_ENV=production` so mail and
   push are real.
 - **The staging API is live** at `https://staging-api.bandwall.app` (a CNAME to
-  Railway). Railway project "bandwall" has one service, "API Staging".
-  Its Railway environment is named "production" but it is staging:
+  Railway). Railway project "bandwall" holds four services: "API Staging",
+  "Postgres Staging", "API Prod" and "Postgres Prod" (see below).
+  The project's one Railway environment is named "production" but holds both:
+  "API Staging" runs with
   `APP_ENV=staging`, `NODE_ENV=production`, with the RevenueCat webhook value
   and secret key, `GOOGLE_CLIENT_IDS`, and the `R2_*` keys for file storage
   set. Leftovers nothing reads any more: `BILLING_ENFORCED` (the old
@@ -221,10 +225,11 @@ Checked against the repo and the hosted services on 2026-12-08.
   Rate limits tell visitors apart by the `X-Real-IP` header Railway's edge
   sets, so the API must only be reached through that public domain, never a
   private-network or TCP-proxy path ([rate-limits.md](rate-limits.md)).
+  - Database: "Postgres Staging" (Railway Postgres 18), since 2026-12-08, with
+    the data copied over from the old Supabase project. `DATABASE_URL` is
+    `${{Postgres Staging.DATABASE_URL}}`; no `DIRECT_URL` ([database.md](database.md)).
   - Build: `npm ci --include=dev && cd apps/api && npx prisma generate && npm run build`
-  - Pre-deploy: `cd apps/api && npx prisma migrate deploy` (reads
-    `DIRECT_URL`, the session pooler; the running API uses the transaction
-    pooler, see [database.md](database.md))
+  - Pre-deploy: `cd apps/api && npx prisma migrate deploy`
   - Start: `cd apps/api && npm run start:prod` (`node --enable-source-maps`)
   - **Deploys on push to `main`.** The service follows `main` on GitHub
     with watch paths `/apps/api/**` and `/packages/shared/**`, so a push that
@@ -233,8 +238,28 @@ Checked against the repo and the hosted services on 2026-12-08.
   - The Railway connector shows variable names but not values, and can't run
     one-off commands. For a script against the staging database, use `railway login` then `railway run` on the Mac, or
     the pre-deploy route in billing.md.
-- **Domains.** Planned: `api.bandwall.app` and `bandwall.app` for prod,
-  `staging-api.bandwall.app` and `staging.bandwall.app` for staging. Each
+- **The prod API** is "API Prod" at `https://api.bandwall.app`, set up
+  2026-12-08 the same way as staging (same build, pre-deploy and start
+  commands, watch paths, region sfo, health check on `/health`).
+  - **Deploys on push to `release`.** Staging follows `main`; prod follows
+    the `release` branch. To ship what's on `main` (once staging looks
+    right): `git push origin main:release`.
+  - Database: "Postgres Prod" (Railway Postgres 18), `DATABASE_URL` =
+    `${{Postgres Prod.DATABASE_URL}}`. Backups: see
+    [database.md → Backups](database.md#backups).
+  - `APP_ENV=production`, `NODE_ENV=production`, `API_URL=https://api.bandwall.app`,
+    `WEB_URL=https://bandwall.app`, its own `BETTER_AUTH_SECRET` and
+    `REVENUECAT_WEBHOOK_AUTH`, `R2_BUCKET=bandwall-attachments-prod` with its
+    own R2 token, `MAIL_FROM=Band Wall <no-reply@mail.bandwall.app>` with a
+    Resend key restricted to `mail.bandwall.app`, `APPLE_BUNDLE_ID=com.bandwall.app`.
+    `GOOGLE_CLIENT_IDS`, `SENTRY_DSN` and `REVENUECAT_SECRET_API_KEY` are the
+    same values as staging (one Google project, one Sentry project tagged by
+    environment, one RevenueCat project).
+  - Sentry alert "Prod API: email on new or returning issues" emails on new,
+    regressed or reappearing issues with `environment:production`.
+- **Domains.** `api.bandwall.app` (prod API) and `staging-api.bandwall.app`
+  (staging API) are CNAMEs to Railway at Porkbun. Planned: `bandwall.app` and
+  `staging.bandwall.app` for the web app. Each
   environment gets its own database and its own `BETTER_AUTH_SECRET`, so a
   staging session can never pass on prod.
 - **EAS environment variables.** Variables live in EAS environments named after
@@ -254,29 +279,23 @@ Checked against the repo and the hosted services on 2026-12-08.
 
 **Still to set up**
 
-- **Prod hosting and the staging web app.** Staging has its API and
-  database. There is no prod API, no prod database and no web deploy yet (no
-  Vercel project). Until the staging web app is up, the staging API's
+- **The web app, staging and prod.** Both APIs and databases are up; there
+  is no web deploy yet (no Vercel project). Until the staging web app is up, the staging API's
   `WEB_URL` isn't `https://staging.bandwall.app`, so browser requests from it
   get "Invalid origin".
 - **Android RevenueCat key and Google sign-in for `preview`.** Neither is set
   in the EAS `preview` environment, so buying on Android and Google sign-in
   are hidden in the `preview` build. (The iOS key is set.)
-- **Lock the database's Data API.** Nothing reads Supabase's Data API (the
-  API talks to Postgres directly), so for each hosted project: in
-  Settings → Data API, remove `public` from the exposed schemas (or turn the
-  Data API off), then run the Security Advisor and expect no "RLS disabled"
-  warnings. Migration `20261102200000_lock_down_data_api` already turns RLS on
-  for every table and revokes the `anon`/`authenticated` roles, so this is
-  the second lock, not the only one.
+- **Prod database backups.** Railway's scheduled backups need the Pro
+  plan; on Hobby, run a nightly `pg_dump` to R2 instead
+  ([database.md → Backups](database.md#backups)).
 - **Check the web CSP on staging.** `apps/web/security-headers.ts` sets it.
   Once the staging web app is up, upload a file and sign in with the browser
   console open, and add any host a "violates the following Content Security
   Policy directive" error names (R2 is already allowed).
-- **API URLs for the `production` build.** `production` has no
-  `EXPO_PUBLIC_API_URL` or `EXPO_PUBLIC_SUPABASE_URL` yet (there's no prod API
-  to point at), and without them `lib/env.ts` throws at launch. Set them in
-  the EAS `production` environment once prod is up.
+- **API URL for the `production` build.** `production` has no
+  `EXPO_PUBLIC_API_URL` yet, and without it `lib/env.ts` throws at launch.
+  Set it to `https://api.bandwall.app` in the EAS `production` environment.
 - **EAS Update.** `expo-updates` isn't installed. `npx expo install
   expo-updates` then `eas update:configure` adds the updates URL and a
   `runtimeVersion` policy; then give each profile a `channel` (`development`,
