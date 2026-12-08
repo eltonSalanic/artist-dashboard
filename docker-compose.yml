@@ -1,0 +1,40 @@
+# Local development stack: the database and a mail catcher, nothing else.
+# `npm run db:up` starts it, `npm run db:down` stops it (data is kept in the
+# named volume; `docker compose down -v` wipes it).
+#
+# Postgres is the same major version as Railway's (staging and prod), so a
+# migration that works here works there. Files go to the dev R2 bucket, not a
+# local service (docs/storage.md); sign-in is Better Auth inside the API.
+name: band-wall
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: bandwall
+    ports:
+      # 5434 on your Mac, so it never collides with a Postgres you already run.
+      - "5434:5432"
+    volumes:
+      # Postgres 18's image keeps its data in a versioned folder under here.
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d bandwall"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Catches every email the API sends (code emails, notifications). Nothing
+  # reaches a real inbox. Inbox at http://localhost:8025.
+  mail:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # web inbox
+
+volumes:
+  db:

@@ -33,7 +33,7 @@ describe("contentSecurityPolicy", () => {
     expect(directive(prod, "base-uri")).toBe("base-uri 'self'");
   });
 
-  it("keeps eval and local Storage to next dev", () => {
+  it("keeps eval to next dev", () => {
     expect(directive(prod, "script-src")).not.toContain("unsafe-eval");
     expect(prod).not.toContain("127.0.0.1");
 
@@ -42,7 +42,7 @@ describe("contentSecurityPolicy", () => {
       dev: true,
     });
     expect(directive(dev, "script-src")).toContain("'unsafe-eval'");
-    expect(directive(dev, "img-src")).toContain("http://127.0.0.1:54321");
+    expect(directive(dev, "img-src")).toContain("https://*.r2.cloudflarestorage.com");
     expect(dev).not.toContain("upgrade-insecure-requests");
   });
 

@@ -19,8 +19,8 @@ export const ATTACHMENT_SIZE_LIMITS: Record<AttachmentSizeClass, number> = {
 };
 
 /**
- * The largest of the per-type caps. The Supabase bucket's `file_size_limit`
- * (supabase/config.toml) mirrors it so local dev refuses nothing prod accepts.
+ * The largest of the per-type caps. The size is signed into every R2 upload
+ * URL, so a body over it is refused by R2 itself.
  */
 export const MAX_ATTACHMENT_BYTES = Math.max(
   ...Object.values(ATTACHMENT_SIZE_LIMITS),

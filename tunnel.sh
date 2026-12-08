@@ -3,9 +3,9 @@
 # ./tunnel.sh — run the phone app over ngrok, so it works on any network:
 # public Wi-Fi that isolates devices, an IPv6-only hotspot, anywhere.
 #
-# Starts what is not already running (Supabase, the API), opens ngrok tunnels
-# for the API, Supabase and Metro, starts Expo with the tunnel URLs in place
-# of the ones in apps/mobile/.env, and prints a QR code that opens the Band Wall
+# Starts what is not already running (the database and Mailpit from
+# docker-compose.yml, the API), opens ngrok tunnels for the API and Metro,
+# starts Expo with the tunnel URL in place of the one in apps/mobile/.env, and prints a QR code that opens the Band Wall
 # development build (installed with `npm run mobile:ios`) on the Metro tunnel.
 #
 # TUNNEL_PROVIDER=cloudflare uses Cloudflare quick tunnels (cloudflared, no
@@ -15,11 +15,10 @@
 # free static domain ngrok gives every account, so the dev build's "Recently
 # opened" entry keeps working between runs instead of needing a fresh scan.
 #
-# Supabase gets a tunnel too: the phone signs in against Supabase directly,
-# not through the API, so without it the app loads but cannot log in.
+# Files need no tunnel: the API hands out signed links to the dev R2 bucket,
+# which the phone reaches directly.
 #
-# ⚠️ This puts your local Supabase and API on the public internet, and the
-# local Supabase stack runs on well-known default secrets. Ctrl+C stops
+# ⚠️ This puts your local API on the public internet. Ctrl+C stops
 # everything; don't leave it running.
 
 set -euo pipefail
@@ -31,7 +30,6 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOG_DIR="$(mktemp -d -t artist-dashboard-tunnel)"
 NGROK_WEB="127.0.0.1:4047"   # ngrok's local API; off 4040 so it can't clash
 API_PORT=3001
-SUPABASE_PORT=54321
 METRO_PORT="${METRO_PORT:-8081}"
 TUNNEL_PROVIDER="${TUNNEL_PROVIDER:-ngrok}"
 
@@ -79,12 +77,10 @@ esac
 # the old URLs. It has to be this script's Metro.
 listening "$METRO_PORT" && die "Something is already on port $METRO_PORT — stop your running Expo server (npm run mobile) first,\n  or run this one beside it: METRO_PORT=8082 npm run mobile:tunnel"
 
-# --- Supabase and the API ----------------------------------------------------
+# --- Database and the API ----------------------------------------------------
 
-if ! listening "$SUPABASE_PORT"; then
-  echo "Starting Supabase…"
-  (cd "$ROOT" && npx supabase start) || die "npx supabase start failed (is Docker running?)"
-fi
+echo "Starting the database and Mailpit…"
+(cd "$ROOT" && docker compose up -d --wait) || die "docker compose up failed (is Docker running?)"
 
 if listening "$API_PORT"; then
   echo "API already running on $API_PORT — using it."
@@ -108,9 +104,6 @@ tunnels:
   artist-dashboard-api:
     proto: http
     addr: $API_PORT
-  artist-dashboard-supabase:
-    proto: http
-    addr: $SUPABASE_PORT
   artist-dashboard-metro:
     proto: http
     addr: $METRO_PORT
@@ -118,12 +111,12 @@ ${NGROK_METRO_DOMAIN:+    domain: $NGROK_METRO_DOMAIN}
 EOF
 
   echo "Opening ngrok tunnels (log: $LOG_DIR/ngrok.log)…"
-  ngrok start artist-dashboard-api artist-dashboard-supabase artist-dashboard-metro \
+  ngrok start artist-dashboard-api artist-dashboard-metro \
     --config "$NGROK_DEFAULT_CONFIG" --config "$LOG_DIR/ngrok.yml" \
     --log "$LOG_DIR/ngrok.log" --log-format logfmt >/dev/null 2>&1 </dev/null &
   pids+=($!)
 
-  tunnel_url() { # tunnel_url <api|supabase|metro> — prints the public URL, or nothing yet
+  tunnel_url() { # tunnel_url <api|metro> — prints the public URL, or nothing yet
     curl -s "http://$NGROK_WEB/api/tunnels" 2>/dev/null | node -e '
       let s = "";
       process.stdin.on("data", (d) => (s += d)).on("end", () => {
@@ -138,13 +131,13 @@ else
   # One quick tunnel per port; each prints its random trycloudflare.com URL in
   # its log, and is usable once it logs a registered connection.
   echo "Opening Cloudflare quick tunnels (logs: $LOG_DIR/cloudflared-*.log)…"
-  for t in api:$API_PORT supabase:$SUPABASE_PORT metro:$METRO_PORT; do
+  for t in api:$API_PORT metro:$METRO_PORT; do
     cloudflared tunnel --no-autoupdate --url "http://127.0.0.1:${t#*:}" \
       >"$LOG_DIR/cloudflared-${t%%:*}.log" 2>&1 </dev/null &
     pids+=($!)
   done
 
-  tunnel_url() { # tunnel_url <api|supabase|metro> — prints the public URL, or nothing yet
+  tunnel_url() { # tunnel_url <api|metro> — prints the public URL, or nothing yet
     local log="$LOG_DIR/cloudflared-$1.log"
     grep -q 'Registered tunnel connection' "$log" 2>/dev/null &&
       grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$log" | head -n 1
@@ -153,7 +146,7 @@ else
 fi
 
 tunnels_up() {
-  [[ -n "$(tunnel_url api)" && -n "$(tunnel_url supabase)" && -n "$(tunnel_url metro)" ]]
+  [[ -n "$(tunnel_url api)" && -n "$(tunnel_url metro)" ]]
 }
 if ! wait_for_tunnels="$(wait_for 30 "The $TUNNEL_PROVIDER tunnels" tunnels_up 2>&1)"; then
   echo "$wait_for_tunnels" >&2
@@ -162,21 +155,19 @@ if ! wait_for_tunnels="$(wait_for 30 "The $TUNNEL_PROVIDER tunnels" tunnels_up 2
 fi
 
 API_URL="$(tunnel_url api)"
-SUPABASE_URL="$(tunnel_url supabase)"
 METRO_URL="$(tunnel_url metro)"
 
 # --- Expo --------------------------------------------------------------------
 
 # Variables set here win over apps/mobile/.env (Expo never lets .env overwrite
-# one that is already set), so .env is left alone and still supplies the anon
-# key. EXPO_PACKAGER_PROXY_URL makes the manifest point the phone at the Metro
+# one that is already set), so .env is left alone and still supplies the
+# rest. EXPO_PACKAGER_PROXY_URL makes the manifest point the phone at the Metro
 # tunnel for the bundle instead of at this machine's LAN address. --clear
 # because the tunnel URLs are new every run and are inlined at bundle time.
 echo "Starting Expo (log: $LOG_DIR/expo.log)…"
 (
   cd "$ROOT/apps/mobile"
   export EXPO_PUBLIC_API_URL="$API_URL"
-  export EXPO_PUBLIC_SUPABASE_URL="$SUPABASE_URL"
   export EXPO_PACKAGER_PROXY_URL="$METRO_URL"
   APP_VARIANT="${APP_VARIANT:-development}" exec npx expo start --clear --port "$METRO_PORT"
 ) >"$LOG_DIR/expo.log" 2>&1 </dev/null &
@@ -216,10 +207,9 @@ cat <<EOF
   Or in Band Wall's launcher → Enter URL manually:  $METRO_URL
 
   API       $API_URL
-  Supabase  $SUPABASE_URL
   Metro     $METRO_URL
 
-  ⚠️  Your local Supabase and API are public until you press Ctrl+C.
+  ⚠️  Your local API is public until you press Ctrl+C.
   Reload the app by shaking the phone → Reload. Logs: $LOG_DIR
 
 --- Expo output --------------------------------------------------------------

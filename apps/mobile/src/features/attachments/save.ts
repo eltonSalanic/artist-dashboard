@@ -3,8 +3,6 @@ import { Asset, requestPermissionsAsync } from 'expo-media-library';
 import * as Sharing from 'expo-sharing';
 import { fetchAttachmentUrl, notify, type AttachmentDto } from '@artist/api-client';
 import { reportError } from '@/lib/report-error';
-import { env } from '@/lib/env';
-import { reachableStorageUrl } from '@/lib/storage-url';
 import { savesToPhotos } from './attachment-kind';
 
 /**
@@ -24,7 +22,7 @@ export async function saveToDevice(boardId: string, attachment: AttachmentDto) {
     const folder = new Directory(Paths.cache, 'attachments', attachment.id);
     folder.create({ intermediates: true, idempotent: true });
     const file = await File.downloadFileAsync(
-      reachableStorageUrl(url, env.supabaseUrl),
+      url,
       new File(folder, attachment.fileName),
       { idempotent: true },
     );

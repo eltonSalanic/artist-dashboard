@@ -14,8 +14,6 @@ import { fetchAttachmentUrl, notify, type AttachmentDto } from '@artist/api-clie
 import { reportError } from '@/lib/report-error';
 import { Icon, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
-import { env } from '@/lib/env';
-import { reachableStorageUrl } from '@/lib/storage-url';
 import { spacing } from '@/theme';
 import { attachmentKind, pageAfterDelete, savesToPhotos } from './attachment-kind';
 import { AttachmentThumb } from './attachment-thumb';
@@ -75,7 +73,7 @@ export function AttachmentGallery({
     run('open', async () => {
       try {
         const { url } = await fetchAttachmentUrl(boardId, current.id, 'view');
-        await WebBrowser.openBrowserAsync(reachableStorageUrl(url, env.supabaseUrl));
+        await WebBrowser.openBrowserAsync(url);
       } catch (error) {
         // The native text ("PHPhotosErrorDomain 3311") means nothing to a user;
         // the reporter gets it, the user gets a sentence.

@@ -13,8 +13,6 @@ import {
   THUMBNAIL_MAX_EDGE,
 } from '@artist/shared';
 import { ApiError, type UploadSource } from '@artist/api-client';
-import { env } from '@/lib/env';
-import { reachableStorageUrl } from '@/lib/storage-url';
 
 export type PickFrom = 'camera' | 'photos' | 'files';
 
@@ -209,7 +207,7 @@ function fromUri(
     put: async (signedUrl, headers) => {
       // Uploaded natively from disk: a 40MB video never passes through JS.
       const result = await file.upload(
-        reachableStorageUrl(signedUrl, env.supabaseUrl),
+        signedUrl,
         {
           httpMethod: 'PUT',
           uploadType: UploadType.BINARY_CONTENT,
