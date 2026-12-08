@@ -91,8 +91,14 @@ describe('buildWidgetModel', () => {
   it('writes activity as sentences and links inbox rows to their task', () => {
     expect(model.activity[0]).toMatchObject({ actor: 'Maya Chen', text: 'completed “Book the van”', ago: '12m ago', initials: 'MC' });
     expect(model.inbox.count).toBe(3);
-    expect(model.inbox.items[0]?.url).toBe('artistdashboard:///board/sample-board/task/t1');
-    expect(model.inbox.items[1]?.url).toBe('artistdashboard:///board/sample-board/w/FINANCES');
+    expect(model.inbox.items[0]?.url).toBe('bandwall:///board/sample-board/task/t1');
+    expect(model.inbox.items[1]?.url).toBe('bandwall:///board/sample-board/w/FINANCES');
+  });
+
+  it("links into the build's own scheme", () => {
+    const dev = buildWidgetModel(sampleInput(NOW), NOW, 'bandwall-dev');
+    expect(dev.inbox.items[0]?.url).toBe('bandwall-dev:///board/sample-board/task/t1');
+    expect(emptyModel('signedOut', NOW, 'bandwall-staging').urls.app).toBe('bandwall-staging:///');
   });
 
   it('paints each widget with its hub colour', () => {

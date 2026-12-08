@@ -11,8 +11,9 @@ Conventions for writing code here: [`AGENTS.md`](AGENTS.md).
 
 **A phone is not your laptop.** `localhost` on a phone is the phone. In a dev
 build the API URL defaults to the address Metro is served from,
-which Expo picks afresh on every `expo start` — so on a new network (another
-Wi-Fi, a phone hotspot) restart `npm run mobile` and scan the new QR. Set
+which Expo picks afresh on every `expo start` — so on another Wi-Fi network
+restart `npm run mobile` and scan the new QR. On a phone hotspot or public
+Wi-Fi it can't work at all; use `npm run mobile:tunnel` (below). Set
 `EXPO_PUBLIC_API_URL` in `.env` only to point somewhere else; set, it wins.
 
 ```bash
@@ -82,8 +83,7 @@ API if they are not already up, opens ngrok tunnels for the API (3001) and Metro
   Metro tunnel.
 - **Two QR codes, side by side:** the development build's
   (`com.bandwall.app.dev://expo-development-client/?url=<Metro tunnel>`: the dev
-  build's bundle ID is its own URL scheme, while `artistdashboard://` would also
-  open the staging or App Store build) and Expo
+  build's bundle ID is a URL scheme every dev build has, old ones included) and Expo
   Go's (`exps://…`, Expo Go's https scheme — no push there). Expo's own
   QR would carry the LAN address, which is why Expo runs in the background and
   its QR is not shown. The Metro tunnel URL is printed too, for the launcher's
@@ -175,7 +175,7 @@ Each would otherwise read as an oversight:
 
 ## Home screen widgets
 
-The iPhone and Android widgets live in `src/features/home-widgets/` (one layout per platform, one shared model) and are declared in `home-widgets.config.js`. Adding a widget or changing its sizes needs a new build; changing a layout doesn't. Open `artistdashboard://widget-lab` in a dev build to fill them with sample data. See [docs/home-widgets.md](../../docs/home-widgets.md).
+The iPhone and Android widgets live in `src/features/home-widgets/` (one layout per platform, one shared model) and are declared in `home-widgets.config.js`. Adding a widget or changing its sizes needs a new build; changing a layout doesn't. Open `bandwall-dev://widget-lab` in a dev build (each build has its own link scheme, see `app.config.js`) to fill them with sample data. See [docs/home-widgets.md](../../docs/home-widgets.md).
 
 ## Mascots
 
@@ -273,6 +273,16 @@ store, dev-host detection, push routing and token changes, reorder, note
 editing, finance drafts and so on). Nothing here renders a component, so how a
 screen looks and behaves is checked on a phone, from the feature's Testing
 card on the Band Board in Trello.
+
+## One link scheme per build
+
+The dev, staging and App Store builds can all sit on one phone, so each claims
+its own link scheme (`app.config.js`): `bandwall-dev`,
+`bandwall-staging` and `bandwall`. Widget taps use the scheme of
+the build they belong to. With one shared scheme iOS picks any of the three, which
+is how the tunnel's QR code once opened the staging app. Every build also
+answers to its bundle ID as a scheme (`com.bandwall.app.dev://…`), which is
+what the tunnel's QR code uses, so it works with older dev builds too.
 
 ## EAS build profiles
 

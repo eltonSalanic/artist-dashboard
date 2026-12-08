@@ -44,8 +44,9 @@ Widget layouts are plain functions: the iOS ones are serialized into the extensi
 
 - **Layout or wording:** a JS change. A dev build picks it up on reload; a store build needs an EAS Update or a new build.
 - **Adding or removing a widget, or changing its sizes or names:** a native change (`home-widgets.config.js`), so a new build.
+- **Where a tap goes:** each build opens its own link scheme (`bandwall`, `bandwall-staging`, `bandwall-dev`, set in `app.config.js`), so a widget on the dev build never opens the staging or App Store app. Changed 2026-12-08: builds from before that all shared the old `artistdashboard`, so the dev and staging builds need rebuilding to get their own.
 
-The dev-only lab at `artistdashboard://widget-lab` publishes sample data (`sample.ts`) so every widget can be screenshotted. Its parameters: `only`, `scheme`, `palette`, `mascot` (style) and `who` (`dez` or `bunz`). On Android it also lists every widget with a preview and a pin button.
+The dev-only lab at `bandwall-dev://widget-lab` (the dev build's link scheme; staging is `bandwall-staging`, the App Store build `bandwall`) publishes sample data (`sample.ts`) so every widget can be screenshotted. Its parameters: `only`, `scheme`, `palette`, `mascot` (style) and `who` (`dez` or `bunz`). On Android it also lists every widget with a preview and a pin button.
 
 ## Setup for EAS builds
 

@@ -178,9 +178,9 @@ wait_for 120 "Expo" curl -sf "http://127.0.0.1:$METRO_PORT/status" -o /dev/null
 # should load. exps:// is Expo Go's https scheme — the tunnel only serves https.
 # Expo Go cannot receive pushes for this project, but still runs the rest.
 # The link's scheme is the dev build's bundle ID (com.bandwall.app.dev), which
-# Expo registers as a URL scheme for each build. The shared `artistdashboard`
-# scheme is registered by the staging and App Store builds too, so iOS could
-# hand the link to one of them instead of the dev build.
+# Expo registers as a URL scheme in every build. Only the dev build has it, so
+# iOS can't hand the link to the staging or App Store app instead. (The
+# `bandwall-dev` scheme would work too, but only in dev builds from 2026-12-08 on.)
 SCHEME="$(cd "$ROOT/apps/mobile" && APP_VARIANT="${APP_VARIANT:-development}" node -p '
   require("./app.config.js")({ config: require("./app.json").expo }).ios.bundleIdentifier')"
 DEV_BUILD_URL="$SCHEME://expo-development-client/?url=$(node -p 'encodeURIComponent(process.argv[1])' "$METRO_URL")"

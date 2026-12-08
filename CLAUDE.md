@@ -118,7 +118,7 @@ npm run db:seed -w apps/api # (re)seed the demo board — DESTRUCTIVE, dev only
 npx prisma migrate dev      # from apps/api — new migration in dev
 npx prisma migrate deploy   # from apps/api — apply migrations in prod/CI
 npm run db:up|db:down       # local Postgres 18 + Mailpit (docker-compose.yml)
-npm run mobile              # Expo for the phone — same Wi-Fi as this machine
+npm run mobile              # Expo for the phone — same Wi-Fi as this machine (not a hotspot)
 npm run mobile:tunnel       # Expo + API over ngrok — any network (tunnel.sh)
 ```
 

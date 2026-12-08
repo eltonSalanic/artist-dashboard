@@ -321,7 +321,12 @@ export interface WidgetInput {
   mascotStyle?: MascotStyle;
 }
 
-export const APP_SCHEME = 'artistdashboard://';
+/**
+ * The App Store build's link scheme. Each build has its own (app.config.js), so
+ * callers pass `Constants.expoConfig.scheme`; this default keeps tests and the
+ * sample data on the production one.
+ */
+export const DEFAULT_APP_SCHEME = 'bandwall';
 
 const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -560,7 +565,11 @@ function moneyCard(summary: FinanceSummaryDto | null, meId: string, base: string
 }
 
 /** The model to show when there is nothing to show. */
-export function emptyModel(state: Exclude<WidgetState, 'ready'>, now = new Date()): HomeWidgetModel {
+export function emptyModel(
+  state: Exclude<WidgetState, 'ready'>,
+  now = new Date(),
+  appScheme = DEFAULT_APP_SCHEME,
+): HomeWidgetModel {
   const messages = {
     signedOut: 'Sign in to Band Wall to see your band here.',
     noBand: 'Join or start a band in Band Wall.',
@@ -574,12 +583,18 @@ export function emptyModel(state: Exclude<WidgetState, 'ready'>, now = new Date(
       focus: [], goals: [], finance: null, activity: [], inbox: [], notes: [],
     },
     now,
+    appScheme,
   );
   return { ...model, state, stateMessage: messages[state] };
 }
 
-export function buildWidgetModel(input: WidgetInput, now = new Date()): HomeWidgetModel {
-  const base = `${APP_SCHEME}/board/${input.board.id}`;
+export function buildWidgetModel(
+  input: WidgetInput,
+  now = new Date(),
+  appScheme = DEFAULT_APP_SCHEME,
+): HomeWidgetModel {
+  const app = `${appScheme}://`;
+  const base = `${app}/board/${input.board.id}`;
   const theme = input.board.theme;
 
   const future = input.events
@@ -648,10 +663,10 @@ export function buildWidgetModel(input: WidgetInput, now = new Date()): HomeWidg
       notes: slotFor(theme, 'CUSTOM'),
     },
     urls: {
-      app: `${APP_SCHEME}/`,
-      band: `${APP_SCHEME}/`,
-      calendar: `${APP_SCHEME}/calendar`,
-      inbox: `${APP_SCHEME}/inbox`,
+      app: `${app}/`,
+      band: `${app}/`,
+      calendar: `${app}/calendar`,
+      inbox: `${app}/inbox`,
       newTask: `${base}/form/task`,
       newShow: `${base}/form/event?type=SHOW`,
       finances: `${base}/w/FINANCES`,
@@ -687,10 +702,10 @@ export function buildWidgetModel(input: WidgetInput, now = new Date()): HomeWidg
         kind: m.kind,
         url:
           m.kind === 'MENTION' && m.taskId
-            ? `${APP_SCHEME}/board/${m.boardId}/task/${m.taskId}`
+            ? `${app}/board/${m.boardId}/task/${m.taskId}`
             : m.kind === 'POLL' && m.pollId
-              ? `${APP_SCHEME}/board/${m.boardId}/poll/${m.pollId}`
-              : `${APP_SCHEME}/board/${m.boardId}/w/FINANCES`,
+              ? `${app}/board/${m.boardId}/poll/${m.pollId}`
+              : `${app}/board/${m.boardId}/w/FINANCES`,
       })),
     },
     notes,

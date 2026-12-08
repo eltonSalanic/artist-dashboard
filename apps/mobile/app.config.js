@@ -7,11 +7,14 @@
  *    build profile; the local `npm run ios` / `npm start` scripts set
  *    `development`. Unset means production, i.e. exactly what app.json says.
  *
- *    | Variant     | Name                | iOS bundle ID / Android package |
- *    |-------------|---------------------|---------------------------------|
- *    | production  | Band Wall           | com.bandwall.app                |
- *    | staging     | Band Wall (Staging) | com.bandwall.app.staging        |
- *    | development | Band Wall (Dev)     | com.bandwall.app.dev            |
+ *    | Variant     | Name                | iOS bundle ID / Android package | Link scheme      |
+ *    |-------------|---------------------|---------------------------------|------------------|
+ *    | production  | Band Wall           | com.bandwall.app                | bandwall         |
+ *    | staging     | Band Wall (Staging) | com.bandwall.app.staging        | bandwall-staging |
+ *    | development | Band Wall (Dev)     | com.bandwall.app.dev            | bandwall-dev     |
+ *
+ *    Each build has its own link scheme: with one shared scheme, iOS hands a
+ *    link (a widget tap, the tunnel's QR code) to whichever build it likes.
  *
  *    A new bundle ID needs its own Google iOS OAuth client and RevenueCat app,
  *    and the API it talks to must have a matching APPLE_BUNDLE_ID (local:
@@ -24,9 +27,9 @@
 const { iosWidgetsPlugin, androidWidgetsPlugin } = require('./home-widgets.config');
 
 const VARIANTS = {
-  production: { name: 'Band Wall', id: 'com.bandwall.app' },
-  staging: { name: 'Band Wall (Staging)', id: 'com.bandwall.app.staging' },
-  development: { name: 'Band Wall (Dev)', id: 'com.bandwall.app.dev' },
+  production: { name: 'Band Wall', id: 'com.bandwall.app', scheme: 'bandwall' },
+  staging: { name: 'Band Wall (Staging)', id: 'com.bandwall.app.staging', scheme: 'bandwall-staging' },
+  development: { name: 'Band Wall (Dev)', id: 'com.bandwall.app.dev', scheme: 'bandwall-dev' },
 };
 
 module.exports = ({ config }) => {
@@ -39,6 +42,7 @@ module.exports = ({ config }) => {
   const result = {
     ...config,
     name: variant.name,
+    scheme: variant.scheme,
     ios: { ...config.ios, bundleIdentifier: variant.id },
     android: { ...config.android, package: variant.id },
     // 3. Home screen widgets (home-widgets.config.js). The iOS extension and its
