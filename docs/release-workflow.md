@@ -5,7 +5,10 @@
 > (2026-11-16). Staging deploys itself on every push to `main` that touches the
 > API, stores files on Cloudflare R2, and has pay what you want, rate limits and
 > availability polls (2026-12-08). The `preview` build is its own app, "Band
-> Wall (Staging)" (`com.bandwall.app.staging`), so it sits beside prod. Prod hosting, the staging web app, EAS Update, store
+> Wall (Staging)" (`com.bandwall.app.staging`), so it sits beside prod. Both
+> APIs run on Railway Postgres (2026-12-08). The prod API ("API Prod",
+> `https://api.bandwall.app`) deploys from the `release` branch; it goes live
+> once its R2 key, Resend key and DNS are in. The web app, EAS Update, store
 > submission and the beta groups are not set up yet. See
 > [What exists and what's left](#what-exists-and-whats-left).
 
