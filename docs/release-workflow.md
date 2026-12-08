@@ -47,6 +47,14 @@ separate install with its own purpose:
 | `preview-simulator` | `eas build --profile preview-simulator` | Staging API | The same app built for the iOS Simulator |
 | `production` | `eas build --profile production` then `eas submit` | Prod API | TestFlight **external** group + Google Play closed test |
 
+**Each build has its own link scheme**, set per variant in
+[`apps/mobile/app.config.js`](../apps/mobile/app.config.js): `artistdashboard`
+(App Store), `artistdashboard-staging` (preview) and `artistdashboard-dev`
+(development). With one shared scheme, iOS opens a link (a widget tap, the
+tunnel's QR code) in whichever of the three apps it likes, often the wrong one.
+Builds made before 2026-12-08 all share `artistdashboard`, so the dev and
+preview builds need rebuilding once to get theirs.
+
 **Test staging with the `preview` build, not the dev client.** The dev client
 loads JS from Metro, so it can't tell you whether the real, bundled app works.
 The point of staging is to run the same kind of build your testers get.

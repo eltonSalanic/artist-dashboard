@@ -11,8 +11,9 @@ Conventions for writing code here: [`AGENTS.md`](AGENTS.md).
 
 **A phone is not your laptop.** `localhost` on a phone is the phone. In a dev
 build the API URL defaults to the address Metro is served from,
-which Expo picks afresh on every `expo start` — so on a new network (another
-Wi-Fi, a phone hotspot) restart `npm run mobile` and scan the new QR. Set
+which Expo picks afresh on every `expo start` — so on another Wi-Fi network
+restart `npm run mobile` and scan the new QR. On a phone hotspot or public
+Wi-Fi it can't work at all; use `npm run mobile:tunnel` (below). Set
 `EXPO_PUBLIC_API_URL` in `.env` only to point somewhere else; set, it wins.
 
 ```bash
@@ -272,6 +273,16 @@ store, dev-host detection, push routing and token changes, reorder, note
 editing, finance drafts and so on). Nothing here renders a component, so how a
 screen looks and behaves is checked on a phone, from the feature's Testing
 card on the Band Board in Trello.
+
+## One link scheme per build
+
+The dev, staging and App Store builds can all sit on one phone, so each claims
+its own link scheme (`app.config.js`): `artistdashboard-dev`,
+`artistdashboard-staging` and `artistdashboard`. Widget taps use the scheme of
+the build they belong to. With one shared scheme iOS picks any of the three, which
+is how the tunnel's QR code once opened the staging app. Every build also
+answers to its bundle ID as a scheme (`com.bandwall.app.dev://…`), which is
+what the tunnel's QR code uses, so it works with older dev builds too.
 
 ## EAS build profiles
 
