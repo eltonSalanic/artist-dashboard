@@ -7,11 +7,11 @@
  *    build profile; the local `npm run ios` / `npm start` scripts set
  *    `development`. Unset means production, i.e. exactly what app.json says.
  *
- *    | Variant     | Name                | iOS bundle ID / Android package | Link scheme             |
- *    |-------------|---------------------|---------------------------------|-------------------------|
- *    | production  | Band Wall           | com.bandwall.app                | artistdashboard         |
- *    | staging     | Band Wall (Staging) | com.bandwall.app.staging        | artistdashboard-staging |
- *    | development | Band Wall (Dev)     | com.bandwall.app.dev            | artistdashboard-dev     |
+ *    | Variant     | Name                | iOS bundle ID / Android package | Link scheme      |
+ *    |-------------|---------------------|---------------------------------|------------------|
+ *    | production  | Band Wall           | com.bandwall.app                | bandwall         |
+ *    | staging     | Band Wall (Staging) | com.bandwall.app.staging        | bandwall-staging |
+ *    | development | Band Wall (Dev)     | com.bandwall.app.dev            | bandwall-dev     |
  *
  *    Each build has its own link scheme: with one shared scheme, iOS hands a
  *    link (a widget tap, the tunnel's QR code) to whichever build it likes.
@@ -27,9 +27,9 @@
 const { iosWidgetsPlugin, androidWidgetsPlugin } = require('./home-widgets.config');
 
 const VARIANTS = {
-  production: { name: 'Band Wall', id: 'com.bandwall.app', scheme: 'artistdashboard' },
-  staging: { name: 'Band Wall (Staging)', id: 'com.bandwall.app.staging', scheme: 'artistdashboard-staging' },
-  development: { name: 'Band Wall (Dev)', id: 'com.bandwall.app.dev', scheme: 'artistdashboard-dev' },
+  production: { name: 'Band Wall', id: 'com.bandwall.app', scheme: 'bandwall' },
+  staging: { name: 'Band Wall (Staging)', id: 'com.bandwall.app.staging', scheme: 'bandwall-staging' },
+  development: { name: 'Band Wall (Dev)', id: 'com.bandwall.app.dev', scheme: 'bandwall-dev' },
 };
 
 module.exports = ({ config }) => {

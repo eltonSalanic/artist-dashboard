@@ -326,7 +326,7 @@ export interface WidgetInput {
  * callers pass `Constants.expoConfig.scheme`; this default keeps tests and the
  * sample data on the production one.
  */
-export const DEFAULT_APP_SCHEME = 'artistdashboard';
+export const DEFAULT_APP_SCHEME = 'bandwall';
 
 const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];

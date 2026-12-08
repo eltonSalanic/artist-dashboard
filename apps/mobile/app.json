@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "artistdashboard",
+    "scheme": "bandwall",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",

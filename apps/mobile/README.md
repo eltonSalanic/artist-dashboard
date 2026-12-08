@@ -175,7 +175,7 @@ Each would otherwise read as an oversight:
 
 ## Home screen widgets
 
-The iPhone and Android widgets live in `src/features/home-widgets/` (one layout per platform, one shared model) and are declared in `home-widgets.config.js`. Adding a widget or changing its sizes needs a new build; changing a layout doesn't. Open `artistdashboard-dev://widget-lab` in a dev build (each build has its own link scheme, see `app.config.js`) to fill them with sample data. See [docs/home-widgets.md](../../docs/home-widgets.md).
+The iPhone and Android widgets live in `src/features/home-widgets/` (one layout per platform, one shared model) and are declared in `home-widgets.config.js`. Adding a widget or changing its sizes needs a new build; changing a layout doesn't. Open `bandwall-dev://widget-lab` in a dev build (each build has its own link scheme, see `app.config.js`) to fill them with sample data. See [docs/home-widgets.md](../../docs/home-widgets.md).
 
 ## Mascots
 
@@ -277,8 +277,8 @@ card on the Band Board in Trello.
 ## One link scheme per build
 
 The dev, staging and App Store builds can all sit on one phone, so each claims
-its own link scheme (`app.config.js`): `artistdashboard-dev`,
-`artistdashboard-staging` and `artistdashboard`. Widget taps use the scheme of
+its own link scheme (`app.config.js`): `bandwall-dev`,
+`bandwall-staging` and `bandwall`. Widget taps use the scheme of
 the build they belong to. With one shared scheme iOS picks any of the three, which
 is how the tunnel's QR code once opened the staging app. Every build also
 answers to its bundle ID as a scheme (`com.bandwall.app.dev://…`), which is
