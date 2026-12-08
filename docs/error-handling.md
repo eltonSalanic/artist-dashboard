@@ -50,7 +50,7 @@ Org `elton-salanic`, one project per app: `band-wall-api`, `band-wall-web`, `ban
 
 - **Reported:** API 500s and background-job failures (by the API), including pushes the dispatcher requeues after an API stopped mid-send ([notifications](notifications.md#delivery-retries-and-failure)), render crashes and unexpected client bugs (by web and mobile `reportError`). Web and mobile skip 5xx responses, because the API already reported them (`isReportedByServer`).
 - **Not reported:** offline users, validation and other expected 4xx.
-- **Who and which release:** events carry the user id only (no email or name). The API's release is the Railway commit, the web's the Vercel commit, and mobile's the app version + build.
+- **Who and which release:** events carry the user id only (no email or name). The API's release is the Railway commit, the web's its deploy's commit (no web host yet), and mobile's the app version + build.
 - **Privacy:** the API sends no request bodies, cookies or auto-collected user info (`dataCollection` in `instrument.ts`). Replays mask all text and media.
 - **Tracing:** on in all three apps at full sampling (fine for the free plan's 5M spans at current traffic). A web page load and its API calls share one trace. `/health` is excluded.
 - **Replays:** web and mobile record only sessions that hit an error (free plan: 50 a month).

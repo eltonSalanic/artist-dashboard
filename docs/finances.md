@@ -1,6 +1,6 @@
 # Finances — the band's books
 
-**Status:** built on web and phone. The books are a ledger: income and expenses, and members are owed only for what they paid out of pocket, until an admin pays them back. Paying back (with push and inbox alerts, undo, and a lock once paid back), the member overview, searchable "All entries", the member-removal prompt, USD only, CSV export and reports are on `feat/finance-improvements` (2026-11-07). Approvals, recorded payments ("payouts"), settling a show, the "Shows still owing" list and splits were all removed on that branch.
+**Status:** built on web and phone. The books are a ledger: income and expenses, and members are owed only for what they paid out of pocket, until an admin pays them back. Paying back (with push and inbox alerts, undo, and a lock once paid back), the member overview, searchable "All entries", the member-removal prompt, USD only, CSV export and reports came with `feat/finance-improvements` (2026-11-07), and custom expense and income categories with `feat/custom-expense-categories` and `feat/custom-income-categories` (2026-12-01); all are merged into `main`. Approvals, recorded payments ("payouts"), settling a show, the "Shows still owing" list and splits were all removed on that branch.
 
 ## The model
 

@@ -1,7 +1,7 @@
 # Availability polls
 
-> **Status:** built on `feat/availability-polls` (2026-12-05), phone only. Not
-> merged or deployed. Needs the `20261205210000_availability_polls` migration.
+> **Status:** merged into `main` (2026-12-07) and on staging, phone only. Its
+> migration is `20261205210000_availability_polls`.
 > Web shows nothing yet: the Availability widget is filtered out of the web
 > grid, and poll rows are kept out of the web notifications bell.
 

@@ -1,6 +1,7 @@
 # Deleting your account
 
-> **Status:** built on `feat/delete-account`, phone only. Not tested on a device
+> **Status:** merged into `main` (2026-11-12) and on staging, phone only. Tested
+> in the Simulator ([feature test](feature-tests/delete-account/verification.html)), not on a device
 > yet. Revoking Apple sign-in tokens is still a TODO (below).
 
 The App Store requires an in-app way to delete an account in any app that lets

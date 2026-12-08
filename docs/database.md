@@ -2,8 +2,10 @@
 
 How the API and the Prisma CLI reach Postgres, and what to set on each host.
 
-Status: merged into `main` (2026-12-07). Not yet on staging; prod
-will start on this setup.
+Status: merged into `main` (2026-12-07). Staging is being moved over (2026-12-08):
+the code is deployed and `DATABASE_POOL_MAX` is set; `DIRECT_URL` and the
+pooled `DATABASE_URL` (steps 2 and 3 below) are still to do. Prod will start
+on this setup.
 
 ## Two connection strings
 
@@ -80,7 +82,8 @@ doesn't change: it reads `DIRECT_URL` through `prisma.config.ts`.
 Test on staging first. The order matters, because a `DATABASE_URL` on 6543
 without `DIRECT_URL` would send migrations through the transaction pooler.
 
-1. Deploy a commit that includes this change, with the variables unchanged.
+1. Deploy a commit that includes this change, with the variables unchanged
+   (on staging this happens on its own when `main` is pushed).
    Nothing changes yet: `DIRECT_URL` is unset, so the CLI keeps using
    `DATABASE_URL`.
 2. Add `DIRECT_URL` (session pooler, 5432) and `DATABASE_POOL_MAX=10`.

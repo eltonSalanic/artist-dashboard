@@ -1,6 +1,6 @@
 # Billing — pay what you want
 
-**Status:** built on `feat/pay-what-you-want` (2026-12-03), merged into `main` 2026-12-04, not deployed. Band Wall is **free**: no subscription, no paywall, no locked bands, no limit on how many bands you start. People who find it useful can **support Band Wall** with a one-time tip or a monthly amount, from the You tab. Tested with unit tests and the iOS simulator; a real purchase waits on the App Store products and the RevenueCat `support` offering ([Account setup](#account-setup-elton)).
+**Status:** built on `feat/pay-what-you-want` (2026-12-03), merged into `main` 2026-12-04, on staging since staging started deploying from `main`. Band Wall is **free**: no subscription, no paywall, no locked bands, no limit on how many bands you start. People who find it useful can **support Band Wall** with a one-time tip or a monthly amount, from the You tab. Tested with unit tests and the iOS simulator; a real purchase waits on the App Store products and the RevenueCat `support` offering ([Account setup](#account-setup-elton)).
 
 The subscription that came before it (from 2026-10-29: $5.99 a month to own a band, enforced on staging from 2026-11-16) is retired. Its history is in git: this file before `feat/pay-what-you-want`.
 
@@ -97,7 +97,7 @@ The web app has no paywall and no checkout any more; supporting is phone-only fo
 | `EXPO_PUBLIC_REVENUECAT_IOS_KEY` | mobile | Test Store key (`test_…`) in dev, the Apple key (`appl_…`) in `preview` and production |
 | `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` | mobile | Test Store key in dev; no Google key yet |
 
-- `BILLING_ENFORCED`, `NEXT_PUBLIC_REVENUECAT_WEB_KEY` and `NEXT_PUBLIC_REVENUECAT_WEB_PURCHASE_URL` are gone. Remove them from staging when this ships.
+- `BILLING_ENFORCED`, `NEXT_PUBLIC_REVENUECAT_WEB_KEY` and `NEXT_PUBLIC_REVENUECAT_WEB_PURCHASE_URL` are gone. Staging still has a leftover `BILLING_ENFORCED` (ignored); delete it when convenient.
 - Without a mobile key the sheet shows the amounts but can't buy.
 - **Pinned, temporarily:** `react-native-purchases` and `-ui` stay on **10.16.0** until `PurchasesHybridCommon` 20.1.0 is on CocoaPods (approved exception to latest-versions). Then `npx expo install react-native-purchases@latest react-native-purchases-ui@latest`, rebuild, and remove this note.
 - **Never ship a Test Store key in a Release build**: the SDK crashes any non-DEBUG build that has one, `preview` included.
@@ -119,7 +119,7 @@ The RevenueCat side (products, entitlement, `support` offering) is being set up 
 ## Deploying it
 
 1. Deploy the API and run `npx prisma migrate deploy`: `20261204031448_pay_what_you_want` adds `Supporter`, `SupportTip` (RLS on) and `User.supportIntroSeenAt`.
-2. Remove `BILLING_ENFORCED` from the API's variables.
+2. Remove `BILLING_ENFORCED` from the API's variables if it's there (nothing reads it).
 3. Ship a new phone build (new screens; the purchases SDK is unchanged).
 
 ## Testing locally with the Test Store

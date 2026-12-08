@@ -1,6 +1,6 @@
 # Rate limits
 
-> **Status:** merged into main (2026-12-07), not yet deployed. The X-Real-IP check on staging is still to do (Trello card
+> **Status:** merged into `main` (2026-12-07) and deployed to staging with it. The X-Real-IP check on staging is still to do (Trello card
 > "Staging: check sign-in rate limiting behind Railway's proxy").
 
 The API has three layers of rate limits. All count per visitor, and a visitor

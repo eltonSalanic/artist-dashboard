@@ -1,7 +1,7 @@
 # Better Auth
 
-> **State:** Testing
-> **Updated:** 2026-10-29
+> **State:** Complete: on `main`, and live on staging since 2026-11-16 (the Trello cards below stay in Testing until Elton moves them)
+> **Updated:** 2026-12-08
 > **Task ID prefix:** `AUTH`
 > **Source:** New
 

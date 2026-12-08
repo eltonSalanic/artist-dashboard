@@ -80,8 +80,8 @@ The API never sets `NODE_ENV` itself. `npm run dev` leaves it unset, Vitest sets
 | Sign-in rate limiting | Off | Off | On (Better Auth's default) | Better Auth, configured in `src/auth/better-auth.ts` |
 | Global and code-email rate limits | On | On | On | `@nestjs/throttler` and `src/auth/code-send-limiter.ts`; see [rate-limits.md](rate-limits.md) |
 
-That covers every email the API sends: notifications, invites and sign-up
-codes all leave through the same transport.
+That covers every email the API sends: invites and sign-up codes leave
+through the same transport (notifications are push only since 2026-11-23).
 
 Better Auth also refuses to start under `production` with its built-in default
 secret. We always pass `BETTER_AUTH_SECRET`, which `validateEnv()` requires

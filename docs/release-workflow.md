@@ -2,8 +2,9 @@
 
 > **Status:** staging API live at `https://staging-api.bandwall.app` and the
 > `preview` build installs on a registered iPhone and in the Simulator
-> (2026-11-16). Billing is enforced on staging, and an Apple sandbox purchase
-> on the `preview` build works end to end (2026-11-23). Prod hosting, the staging web app, EAS Update, store
+> (2026-11-16). Staging deploys itself on every push to `main` that touches the
+> API, stores files on Cloudflare R2, and has pay what you want, rate limits and
+> availability polls (2026-12-08). Prod hosting, the staging web app, EAS Update, store
 > submission and the beta groups are not set up yet. See
 > [What exists and what's left](#what-exists-and-whats-left).
 
@@ -69,8 +70,8 @@ The point of staging is to run the same kind of build your testers get.
     (Privacy & Security → Automation).
 - **Buying.** `preview` uses RevenueCat's Apple key (`appl_…`), so purchases
   go to Apple's sandbox with a sandbox tester. It can't use the Test Store
-  key: RevenueCat crashes any Release build that has one. See
-  [billing.md → Testing on staging](billing.md#testing-on-staging).
+  key: RevenueCat crashes any Release build that has one. A real purchase
+  needs the products in [billing.md → Account setup](billing.md#account-setup-elton).
 - **Checking a build end to end.** The You tab has **Send test error** in dev
   and preview builds (not production). Its event should reach Sentry tagged
   with the build's environment and a readable stack trace.
@@ -121,9 +122,10 @@ Nothing to install: share the prod URL.
    client, `/feature-test`, the feature's Testing card in Trello.
 2. **Merge to `main`.**
 3. **Staging.**
-   - Deploy the API and web to staging. Run `npx prisma migrate deploy`
-     against the **staging** database (the API host's pre-deploy command can
-     do it).
+   - The staging API deploys itself: Railway builds every push to `main` that
+     touches `apps/api/` or `packages/shared/`, and its pre-deploy command runs
+     `npx prisma migrate deploy` against the **staging** database first. (There
+     is no staging web app yet.)
    - Ship the phone app to staging the same way it'll go to prod (step 5): an
      EAS Update to the `staging` channel, or a new `preview` build if native
      code changed.
@@ -182,7 +184,7 @@ Update can be rolled back but a dropped column can't.
 
 ## What exists and what's left
 
-Checked against the repo and the hosted services on 2026-11-16.
+Checked against the repo and the hosted services on 2026-12-08.
 
 **Already in place**
 
@@ -200,21 +202,25 @@ Checked against the repo and the hosted services on 2026-11-16.
 - **The staging API is live** at `https://staging-api.bandwall.app` (a CNAME to
   Railway). Railway project "bandwall" has one service, "API Staging".
   Its Railway environment is named "production" but it is staging:
-  `APP_ENV=staging`, `NODE_ENV=production`, `BILLING_ENFORCED=true` (left over from the subscription; ignored since pay what you want), with the
-  RevenueCat webhook value and secret key set
-  ([billing.md → Staging today](billing.md#staging-today)). `API_URL` must match the custom
+  `APP_ENV=staging`, `NODE_ENV=production`, with the RevenueCat webhook value
+  and secret key, `GOOGLE_CLIENT_IDS`, and the `R2_*` keys for file storage
+  set. Leftovers nothing reads any more: `BILLING_ENFORCED` (the old
+  subscription), `UNSUBSCRIBE_SECRET` (notification emails, removed
+  2026-11-23) and, once `STORAGE_PROVIDER=r2`, `SUPABASE_URL` and
+  `SUPABASE_SERVICE_ROLE_KEY`; they can be deleted. `API_URL` must match the custom
   domain, because Better Auth builds its links from it.
   Rate limits tell visitors apart by the `X-Real-IP` header Railway's edge
   sets, so the API must only be reached through that public domain, never a
   private-network or TCP-proxy path ([rate-limits.md](rate-limits.md)).
   - Build: `npm ci --include=dev && cd apps/api && npx prisma generate && npm run build`
   - Pre-deploy: `cd apps/api && npx prisma migrate deploy` (reads
-    `DIRECT_URL` when set; see [database.md](database.md) for moving staging
-    to the transaction pooler)
+    `DIRECT_URL` when set; moving staging to the transaction pooler is in
+    progress, see [database.md](database.md#moving-an-existing-host-over-staging))
   - Start: `cd apps/api && npm run start:prod` (`node --enable-source-maps`)
-  - Deploys are started by hand ("Deploy latest commit" in the Railway
-    dashboard). Auto-deploy from GitHub is off. A variable added in the
-    dashboard is staged until you press **Deploy** on the banner.
+  - **Deploys on push to `main`.** The service follows `main` on GitHub
+    with watch paths `/apps/api/**` and `/packages/shared/**`, so a push that
+    changes neither (docs, web, mobile) doesn't redeploy. A variable added in
+    the dashboard is staged until you press **Deploy** on the banner.
   - The Railway connector shows variable names but not values, and can't run
     one-off commands. For a script against the staging database, use `railway login` then `railway run` on the Mac, or
     the pre-deploy route in billing.md.
@@ -246,8 +252,7 @@ Checked against the repo and the hosted services on 2026-11-16.
   get "Invalid origin".
 - **Android RevenueCat key and Google sign-in for `preview`.** Neither is set
   in the EAS `preview` environment, so buying on Android and Google sign-in
-  are hidden in the `preview` build. (The iOS key is set, and billing is
-  enforced on staging.)
+  are hidden in the `preview` build. (The iOS key is set.)
 - **Lock the database's Data API.** Nothing reads Supabase's Data API (the
   API talks to Postgres directly), so for each hosted project: in
   Settings → Data API, remove `public` from the exposed schemas (or turn the
@@ -256,10 +261,9 @@ Checked against the repo and the hosted services on 2026-11-16.
   for every table and revokes the `anon`/`authenticated` roles, so this is
   the second lock, not the only one.
 - **Check the web CSP on staging.** `apps/web/security-headers.ts` sets it.
-  Locally only RevenueCat's Test Store runs; with a real Web Billing key the
-  checkout embeds Stripe, so buy a sandbox plan on staging with the browser
-  console open and add any host a "violates the following Content Security
-  Policy directive" error names.
+  Once the staging web app is up, upload a file and sign in with the browser
+  console open, and add any host a "violates the following Content Security
+  Policy directive" error names (R2 is already allowed).
 - **API URLs for the `production` build.** `production` has no
   `EXPO_PUBLIC_API_URL` or `EXPO_PUBLIC_SUPABASE_URL` yet (there's no prod API
   to point at), and without them `lib/env.ts` throws at launch. Set them in

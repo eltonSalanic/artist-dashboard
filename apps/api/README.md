@@ -1,8 +1,9 @@
 # `apps/api` — the Band Wall API
 
 NestJS 11 + Prisma 7 (the `prisma-client` generator with the `@prisma/adapter-pg`
-driver adapter). It owns the `public` schema; Supabase owns `auth` and
-`storage`. Setup, commands and the migration rules are in the root
+driver adapter). It owns the `public` schema, including Better Auth's `Auth*`
+tables. Supabase's own `auth` schema is unused, and its `storage` schema only
+matters locally, where files go to Supabase Storage (R2 on staging and prod). Setup, commands and the migration rules are in the root
 [README.md](../../README.md) and [CLAUDE.md](../../CLAUDE.md).
 
 ## Running it
