@@ -57,6 +57,20 @@ start if it isn't a whole number of 1 or more.
 Railway's Postgres allows 100 connections by default. Keep the sum of every
 process's `DATABASE_POOL_MAX` well under it.
 
+## On your Mac
+
+`npm run db:up` starts Postgres 18 (the same major as Railway's) and Mailpit
+from `docker-compose.yml`. The database is on `127.0.0.1:5434` (5432 is often
+taken by a Postgres you already run), database `bandwall`, user and password
+`postgres`:
+
+```
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5434/bandwall
+```
+
+`prisma migrate dev` creates its shadow database on the same server.
+`docker compose down -v` wipes the data for a fresh start.
+
 ## Reaching a hosted database from your Mac
 
 The databases have no public endpoint. For a one-off job (a dump, a restore,

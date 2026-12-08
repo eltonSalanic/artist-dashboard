@@ -2,7 +2,7 @@
 
 A shared workspace for a band or artist to run the business side of making music: a customizable dashboard of tasks, goals, shows, rehearsals, reminders, and notes, scoped to a band (board) the whole group shares. One account can be in several bands.
 
-npm-workspaces monorepo: NestJS API + Next.js web app + Expo mobile app + shared TypeScript packages, backed by local Supabase (Postgres, Storage, Mailpit) in development. Sign-in is [Better Auth](https://www.better-auth.com), running inside the API. On staging and prod Supabase is only the Postgres database (reached through its connection pooler, see [docs/database.md](docs/database.md)), files go to Cloudflare R2, and the API runs on Railway; staging deploys itself on every push to `main` ([docs/release-workflow.md](docs/release-workflow.md)).
+npm-workspaces monorepo: NestJS API + Next.js web app + Expo mobile app + shared TypeScript packages, backed in development by Postgres 18 and Mailpit in Docker Compose (`docker-compose.yml`), with files on a dev Cloudflare R2 bucket. Sign-in is [Better Auth](https://www.better-auth.com), running inside the API. On staging and prod Supabase is only the Postgres database (reached through its connection pooler, see [docs/database.md](docs/database.md)), files go to Cloudflare R2, and the API runs on Railway; staging deploys itself on every push to `main` ([docs/release-workflow.md](docs/release-workflow.md)).
 
 ```
 apps/api            NestJS 11 + Prisma 7
@@ -10,7 +10,7 @@ apps/web            Next.js 16 (client-only; Next is used for routing/SEO metada
 apps/mobile         Expo 57 / React Native (in progress — see docs/mobile-app.md)
 packages/shared     Zod DTOs, the permission map and layout logic, consumed as TS source
 packages/api-client apiFetch + the React Query hooks, shared by web and mobile
-supabase/           local stack config (config.toml, seed.sql)
+docker-compose.yml  local stack: Postgres 18 (port 5434) + Mailpit (SMTP 1025, inbox 8025)
 ```
 
 ## What it does
@@ -25,7 +25,7 @@ supabase/           local stack config (config.toml, seed.sql)
 - **Band notes** — the Notes widget is a ledger of the band's own titled notes, attached to no item: last edited first, searchable by title and text, readable by everyone and written by admins. Notes (band or item) take bold, italic, bullet and numbered lists and links, edited on the phone in a rich editor (TenTap) with a formatting bar and stored as a small Markdown subset; addresses typed in a note are tappable links too. See [docs/mobile-app.md](docs/mobile-app.md#notes-ledger).
 - **Customizable dashboard** — a drag-and-drop widget grid (react-grid-layout). Each member arranges their own layout; admins set the board default; the phone has its own arrangement. Widgets: Focus, To-Dos, My Tasks, Goals, Shows, Next Rehearsals, Next Meetings, Reminders, Activity, Finances, Availability (phone only for now), and Notes (the band's notes ledger). Board palettes set the widget colours.
 - **Home screen widgets** — 13 widgets for the iPhone (home and lock screen) and Android: Next show, Up next, My tasks, Reminders, Focus, Goals, Band money, Activity, Inbox, Band notes, Band at a glance, Next rehearsal and Mascot. They show the band you last opened in its colours, with your mascot standing in the corner of the large ones. See [docs/home-widgets.md](docs/home-widgets.md).
-- **Collaboration** — comments with @mentions (and a persistent mentions notification indicator), file attachments via signed URLs (a private bucket: Supabase Storage locally, Cloudflare R2 in staging and prod; see [docs/storage.md](docs/storage.md)), and a boardwide activity feed logging every meaningful change.
+- **Collaboration** — comments with @mentions (and a persistent mentions notification indicator), file attachments via signed URLs (a private Cloudflare R2 bucket per environment, local dev included; see [docs/storage.md](docs/storage.md)), and a boardwide activity feed logging every meaningful change.
 - **In-app help** — the phone explains the rules where they matter: a one-time card telling you your role, (i) sheets on roles and finances, a "How Band Wall works" page on the You tab, and blocked screens that name the admins to ask. The words live beside the permission map in `packages/shared/src/help.ts`. See [docs/in-app-help.md](docs/in-app-help.md).
 - **Rate limits** — a generous per-visitor limit on the whole API, and a tight one on the routes that email a code (5 a minute per visitor, 5 per 10 minutes per address) so nobody can run up the email bill. Visitors are told apart by Railway's `X-Real-IP` header. See [docs/rate-limits.md](docs/rate-limits.md).
 - **Notifications** — push to the phone app, with a mute setting per category per band. The only email the app sends is account mail (invites, sign-up codes) via Resend, or Mailpit in dev. See [docs/notifications.md](docs/notifications.md).
@@ -36,8 +36,8 @@ supabase/           local stack config (config.toml, seed.sql)
 ## Prerequisites
 
 - **Node 24+** and npm 11+
-- **Docker Desktop** — the Supabase stack runs in containers, so the daemon must be running before anything else
-- **Supabase CLI** — `brew install supabase/tap/supabase`
+- **Docker Desktop** — Postgres and Mailpit run in containers (`docker-compose.yml`), so the daemon must be running before anything else
+- **The dev R2 bucket's keys** — files go to Cloudflare R2 even locally (bucket `bandwall-attachments-dev`, see [docs/storage.md](docs/storage.md))
 
 ## First-time setup
 
@@ -45,27 +45,43 @@ supabase/           local stack config (config.toml, seed.sql)
 npm install
 ```
 
-Ensure env variables are in place. See the example files — copy `apps/api/.env.example` to `apps/api/.env` and `apps/web/.env.example` to `apps/web/.env.local`, then fill in the values (`npx supabase status` prints the service role key; `BETTER_AUTH_SECRET` is any 32+ random characters, e.g. `openssl rand -base64 32`). For the phone app, copy `apps/mobile/.env.example` to `apps/mobile/.env`; see [apps/mobile/README.md](apps/mobile/README.md). `APP_ENV`, `LOG_LEVEL` and the Sentry DSNs are optional locally; [docs/error-handling.md](docs/error-handling.md) explains them. File storage defaults to local Supabase; `STORAGE_PROVIDER=r2` and the `R2_*` variables switch to Cloudflare R2, see [docs/storage.md](docs/storage.md). Apple and Google sign-in need `GOOGLE_CLIENT_IDS` in the API and the `EXPO_PUBLIC_GOOGLE_*` client IDs in the phone's env, see [docs/sign-in.md](docs/sign-in.md). The billing variables (`REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_SECRET_API_KEY` and the phone's RevenueCat SDK keys) are optional too; [docs/billing.md](docs/billing.md) lists them per environment.
+Ensure env variables are in place. See the example files — copy `apps/api/.env.example` to `apps/api/.env` and `apps/web/.env.example` to `apps/web/.env.local`, then fill in the values (`BETTER_AUTH_SECRET` is any 32+ random characters, e.g. `openssl rand -base64 32`; the `R2_*` variables are the dev bucket's token). For the phone app, copy `apps/mobile/.env.example` to `apps/mobile/.env`; see [apps/mobile/README.md](apps/mobile/README.md). `APP_ENV`, `LOG_LEVEL` and the Sentry DSNs are optional locally; [docs/error-handling.md](docs/error-handling.md) explains them. Apple and Google sign-in need `GOOGLE_CLIENT_IDS` in the API and the `EXPO_PUBLIC_GOOGLE_*` client IDs in the phone's env, see [docs/sign-in.md](docs/sign-in.md). The billing variables (`REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_SECRET_API_KEY` and the phone's RevenueCat SDK keys) are optional too; [docs/billing.md](docs/billing.md) lists them per environment.
 
 Then apply the schema:
 
 ```bash
-supabase start
+npm run db:up      # Postgres 18 + Mailpit (docker compose up -d --wait)
 cd apps/api && npx prisma migrate deploy && npx prisma generate
 ```
+
+To keep the data from the old local Supabase stack, copy its `public` schema
+across once, while both are running (the dump carries `_prisma_migrations`, so
+skip `migrate deploy` afterwards):
+
+```bash
+docker compose exec -T db pg_dump "postgresql://postgres:postgres@host.docker.internal:54322/postgres" \
+  --schema=public --no-owner --no-privileges -Fc -f /tmp/local.dump
+docker compose exec -T db pg_restore -U postgres -d bandwall --no-owner --no-privileges /tmp/local.dump
+```
+
+`pg_restore` reports one ignored error (`schema "public" already exists`); that
+is expected. Then `npx supabase stop` for good.
 
 ## Running day to day
 
 Start Docker Desktop first, then:
 
 ```bash
-supabase start     # idempotent; safe to run when already up
+npm run db:up      # idempotent; safe to run when already up
 npm run dev        # concurrently runs api (3001) and web (3000)
+npm run db:down    # stops the containers; the data stays in the db volume
 ```
+
+`docker compose down -v` wipes the local database for a fresh start.
 
 ### Logging in
 
-Sign in on `/login` with an email and password, or create an account there (`/login?mode=signup`, where the landing page's Create account goes). A new account confirms its email with the 6-digit code mailed to it (in Mailpit locally), then names its band and picks its colour next, and the band opens: see [docs/onboarding.md](docs/onboarding.md). Invites arrive in **Mailpit** at http://127.0.0.1:54324 (no real mail is sent): the link signs the invited person in on the web and asks for a password, or they enter the email's 6-digit code under "Join with an invite code" on the phone. Codes last an hour and work once. Accounts made before the switch to Better Auth keep their passwords (they were imported). Both apps sign in through the shared `AuthClient` (`packages/api-client/src/auth`), backed by Better Auth in the API at `/api/auth`; sessions last 30 days and extend while used. First login calls `POST /me/bootstrap`, which creates the user, and activates any email-matched invites once the email is verified (entering the sign-up code or signing in with an invite code verifies it). With no band yet you land on "You haven't joined any bands yet", where Create A Band sets one up with default task statuses, show statuses and layout.
+Sign in on `/login` with an email and password, or create an account there (`/login?mode=signup`, where the landing page's Create account goes). A new account confirms its email with the 6-digit code mailed to it (in Mailpit locally), then names its band and picks its colour next, and the band opens: see [docs/onboarding.md](docs/onboarding.md). Invites arrive in **Mailpit** at http://localhost:8025 (no real mail is sent): the link signs the invited person in on the web and asks for a password, or they enter the email's 6-digit code under "Join with an invite code" on the phone. Codes last an hour and work once. Accounts made before the switch to Better Auth keep their passwords (they were imported). Both apps sign in through the shared `AuthClient` (`packages/api-client/src/auth`), backed by Better Auth in the API at `/api/auth`; sessions last 30 days and extend while used. First login calls `POST /me/bootstrap`, which creates the user, and activates any email-matched invites once the email is verified (entering the sign-up code or signing in with an invite code verifies it). With no band yet you land on "You haven't joined any bands yet", where Create A Band sets one up with default task statuses, show statuses and layout.
 
 ## Database changes
 
@@ -115,7 +131,9 @@ Lint with `npm run lint -w apps/api` / `-w apps/web` / `-w apps/mobile`. What a 
 
 ## Troubleshooting
 
-**Everything fails to load and the API logs Prisma connection errors.** Docker isn't running, so Supabase's Postgres is down. Start Docker Desktop, then `supabase start`. If `supabase start` reports stopped services (`imgproxy`, `edge_runtime`, `pooler`), running it again brings them back.
+**Everything fails to load and the API logs Prisma connection errors.** Docker isn't running, so Postgres is down. Start Docker Desktop, then `npm run db:up`.
+
+**Uploads or previews fail locally.** Files go to the dev R2 bucket, so the API needs the four `R2_*` variables (it refuses to start without them) and the bucket's CORS must allow `http://localhost:3000` for the web app ([docs/storage.md](docs/storage.md)).
 
 **API returns 404 for a route you expect.** Almost all routes are board-scoped as `/boards/:boardId/<resource>` (tasks, events, goals, focus, reminders, calendar, finances, show-statuses, notes, links and so on). The root routes are `/health`, `/me` (and `/me/devices`, `/me/support`), `/supporters/thanks`, the cross-band `/calendar` and `/mentions`, `/webhooks/resend` and `/billing/revenuecat/webhook`. A guarded route hit without a token returns **401**, not 404 — so a 404 means the path is wrong, not that auth failed.
 

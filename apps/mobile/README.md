@@ -10,18 +10,17 @@ Conventions for writing code here: [`AGENTS.md`](AGENTS.md).
 ## Running it on a phone
 
 **A phone is not your laptop.** `localhost` on a phone is the phone. In a dev
-build the API and Supabase URLs default to the address Metro is served from,
+build the API URL defaults to the address Metro is served from,
 which Expo picks afresh on every `expo start` — so on a new network (another
 Wi-Fi, a phone hotspot) restart `npm run mobile` and scan the new QR. Set
-`EXPO_PUBLIC_API_URL` / `EXPO_PUBLIC_SUPABASE_URL` in `.env` only to point
-somewhere else; set, they win.
+`EXPO_PUBLIC_API_URL` in `.env` only to point somewhere else; set, it wins.
 
 ```bash
 cp apps/mobile/.env.example apps/mobile/.env
-# Nothing to fill in for local dev: the URLs default to Metro's address.
+# Nothing to fill in for local dev: the API URL defaults to Metro's address.
 ```
 
-Then, with the stack up (`npx supabase start`, `npm run dev`):
+Then, with the stack up (`npm run db:up`, `npm run dev`):
 
 ```bash
 npm run mobile                  # from the repo root — expo start
@@ -59,24 +58,24 @@ help, since the phone still could not reach that address. Tunnel instead:
 npm run mobile:tunnel           # from the repo root; stop `npm run mobile` first
 ```
 
-[`tunnel.sh`](../../tunnel.sh) starts Supabase and the API if they are not
-already up, opens ngrok tunnels for the API (3001), Supabase (54321) and Metro
+[`tunnel.sh`](../../tunnel.sh) starts the database (`docker compose up`) and the
+API if they are not already up, opens ngrok tunnels for the API (3001) and Metro
 (8081), starts Expo with those URLs, and prints its own QR code — scan that one
 (iOS: the Camera app). Ctrl+C stops everything it started.
 
 - **Needs ngrok, logged in:** `brew install ngrok`, then
-  `ngrok config add-authtoken <token>`. It runs three tunnels at once. Your
+  `ngrok config add-authtoken <token>`. It runs two tunnels at once. Your
   own `ngrok.yml` is read for the token, never edited.
 - **Or Cloudflare, no account:** `npm run mobile:tunnel:cf` (or
-  `TUNNEL_PROVIDER=cloudflare npm run mobile:tunnel`) opens three Cloudflare
+  `TUNNEL_PROVIDER=cloudflare npm run mobile:tunnel`) opens two Cloudflare
   quick tunnels instead — `brew install cloudflared`, no login, no bandwidth
   cap. Use it when ngrok's free plan runs out of data. The
   `*.trycloudflare.com` URLs are new every run, so scan the fresh QR each time.
 - **Expo already running?** `METRO_PORT=8082 npm run mobile:tunnel` runs this
   Metro beside it instead of asking you to stop it.
-- **Supabase is tunnelled too**, because attachment previews and downloads
-  are signed Storage links the phone opens directly. Sign-in goes through the
-  API.
+- **Files need no tunnel:** attachment previews, downloads and uploads are
+  signed links to the dev R2 bucket, which the phone reaches directly. Sign-in
+  goes through the API.
 - **`.env` is not edited.** The tunnel URLs are set on Expo's process, and Expo
   never lets `.env` overwrite a variable that is already set.
   `EXPO_PACKAGER_PROXY_URL` points the manifest at the
@@ -90,15 +89,14 @@ already up, opens ngrok tunnels for the API (3001), Supabase (54321) and Metro
 - **Same address every run:** ngrok gives each account one free static domain
   (ngrok dashboard → Domains). `NGROK_METRO_DOMAIN=<it>.ngrok-free.app npm run
   mobile:tunnel` pins Metro to it, so *Recently opened* keeps working without a
-  new scan. The API and Supabase URLs can still change; they are inlined into
+  new scan. The API URL can still change; it is inlined into
   each run's bundle.
 - **No keyboard shortcuts** — shake the phone → Reload. Each run starts Metro
   with `--clear`, since the URLs are new every time and inlined at bundle time,
   so the first load is slow.
 - Logs (API, the tunnels, Expo) go to a temp folder whose path is printed.
 
-⚠️ This puts your local Supabase and API on the public internet, and the local
-Supabase stack runs on well-known default secrets. Stop it when you're done.
+⚠️ This puts your local API on the public internet. Stop it when you're done.
 
 ## How this app is wired
 

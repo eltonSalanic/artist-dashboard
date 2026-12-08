@@ -75,7 +75,7 @@ The API never sets `NODE_ENV` itself. `npm run dev` leaves it unset, Vitest sets
 
 | Behaviour | unset / `development` | `test` | `production` | Code |
 |---|---|---|---|---|
-| Email | Mailpit over SMTP (`SMTP_HOST`, `SMTP_PORT`, default `127.0.0.1:54325`); nothing reaches a real inbox | Dropped | Resend; `RESEND_API_KEY` and `MAIL_FROM` are required or the API fails to start | `src/notifications/notifications.module.ts` |
+| Email | Mailpit over SMTP (`SMTP_HOST`, `SMTP_PORT`, default `127.0.0.1:1025`); nothing reaches a real inbox | Dropped | Resend; `RESEND_API_KEY` and `MAIL_FROM` are required or the API fails to start | `src/notifications/notifications.module.ts` |
 | Push | Dropped, unless `PUSH_IN_DEV=true` | Always dropped | Expo push, always | `src/notifications/push/push-transport.factory.ts` |
 | Sign-in rate limiting | Off | Off | On (Better Auth's default) | Better Auth, configured in `src/auth/better-auth.ts` |
 | Global and code-email rate limits | On | On | On | `@nestjs/throttler` and `src/auth/code-send-limiter.ts`; see [rate-limits.md](rate-limits.md) |
@@ -117,7 +117,7 @@ staging or production deploy has to set each one:
 | Behaviour | Switch |
 |---|---|
 | Error reporting on or off | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_SENTRY_DSN`: unset means off ([error-handling.md](error-handling.md)) |
-| Where files are stored | `STORAGE_PROVIDER` (`supabase` or `r2`) ([storage.md](storage.md)) |
+| Where files are stored | the `R2_*` variables: each environment's own R2 bucket ([storage.md](storage.md)) |
 | RevenueCat's real store or Test Store | The key itself: a `test_` key uses the Test Store |
 | Verifying Resend's webhooks | `RESEND_WEBHOOK_SECRET` ([notifications.md](notifications.md)) |
 
@@ -142,6 +142,6 @@ with `NEXT_PUBLIC_APP_ENV=staging`; the phone's `preview` profile already says
 `staging`. The staging API runs this way on Railway today, at
 `https://staging-api.bandwall.app` (its Railway environment is named
 "production", but `APP_ENV` is what counts). The phone's other variables
-(`EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SENTRY_DSN`)
+(`EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SENTRY_DSN`)
 come from the EAS `preview` environment, not `eas.json`. See
 [release-workflow.md](release-workflow.md).
