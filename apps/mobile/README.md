@@ -82,8 +82,7 @@ API if they are not already up, opens ngrok tunnels for the API (3001) and Metro
   Metro tunnel.
 - **Two QR codes, side by side:** the development build's
   (`com.bandwall.app.dev://expo-development-client/?url=<Metro tunnel>`: the dev
-  build's bundle ID is its own URL scheme, while `artistdashboard://` would also
-  open the staging or App Store build) and Expo
+  build's bundle ID is a URL scheme every dev build has, old ones included) and Expo
   Go's (`exps://…`, Expo Go's https scheme — no push there). Expo's own
   QR would carry the LAN address, which is why Expo runs in the background and
   its QR is not shown. The Metro tunnel URL is printed too, for the launcher's
@@ -175,7 +174,7 @@ Each would otherwise read as an oversight:
 
 ## Home screen widgets
 
-The iPhone and Android widgets live in `src/features/home-widgets/` (one layout per platform, one shared model) and are declared in `home-widgets.config.js`. Adding a widget or changing its sizes needs a new build; changing a layout doesn't. Open `artistdashboard://widget-lab` in a dev build to fill them with sample data. See [docs/home-widgets.md](../../docs/home-widgets.md).
+The iPhone and Android widgets live in `src/features/home-widgets/` (one layout per platform, one shared model) and are declared in `home-widgets.config.js`. Adding a widget or changing its sizes needs a new build; changing a layout doesn't. Open `artistdashboard-dev://widget-lab` in a dev build (each build has its own link scheme, see `app.config.js`) to fill them with sample data. See [docs/home-widgets.md](../../docs/home-widgets.md).
 
 ## Mascots
 

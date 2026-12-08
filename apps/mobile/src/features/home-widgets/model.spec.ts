@@ -95,6 +95,12 @@ describe('buildWidgetModel', () => {
     expect(model.inbox.items[1]?.url).toBe('artistdashboard:///board/sample-board/w/FINANCES');
   });
 
+  it("links into the build's own scheme", () => {
+    const dev = buildWidgetModel(sampleInput(NOW), NOW, 'artistdashboard-dev');
+    expect(dev.inbox.items[0]?.url).toBe('artistdashboard-dev:///board/sample-board/task/t1');
+    expect(emptyModel('signedOut', NOW, 'artistdashboard-staging').urls.app).toBe('artistdashboard-staging:///');
+  });
+
   it('paints each widget with its hub colour', () => {
     expect(model.slots).toMatchObject({ shows: 'c4', focus: 'c1', goals: 'c2', reminders: 'c3', todos: 'base' });
     expect(model.theme.light.c1.bg).toMatch(/^#[0-9a-f]{6}$/);

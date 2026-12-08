@@ -1,4 +1,12 @@
-import { buildWidgetModel, emptyModel, type HomeWidgetModel, type WidgetInput, type WidgetState } from './model';
+import Constants from 'expo-constants';
+import {
+  buildWidgetModel,
+  DEFAULT_APP_SCHEME,
+  emptyModel,
+  type HomeWidgetModel,
+  type WidgetInput,
+  type WidgetState,
+} from './model';
 
 /**
  * What the widgets are fed: either the band's data, or why there is none.
@@ -12,5 +20,11 @@ export type WidgetSource =
   | { kind: 'empty'; state: Exclude<WidgetState, 'ready'> };
 
 export function modelAt(source: WidgetSource, at: Date): HomeWidgetModel {
-  return source.kind === 'band' ? buildWidgetModel(source.input, at) : emptyModel(source.state, at);
+  // This build's own link scheme, so a widget tap opens this build and not
+  // the staging or App Store one beside it.
+  const scheme = Constants.expoConfig?.scheme;
+  const appScheme = (Array.isArray(scheme) ? scheme[0] : scheme) ?? DEFAULT_APP_SCHEME;
+  return source.kind === 'band'
+    ? buildWidgetModel(source.input, at, appScheme)
+    : emptyModel(source.state, at, appScheme);
 }
