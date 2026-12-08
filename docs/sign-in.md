@@ -50,16 +50,20 @@ Decisions:
 ### Apple
 
 1. In the Apple Developer portal, turn on **Sign in with Apple** for the
-   `com.bandwall.app` App ID. EAS normally does this itself on the next build,
+   `com.bandwall.app` App ID (and `com.bandwall.app.staging` and
+   `com.bandwall.app.dev`). EAS normally does this itself on the next build,
    because `app.json` sets `ios.usesAppleSignIn`.
 2. Nothing else for the phone. The API accepts tokens for `APPLE_BUNDLE_ID`
-   (default `com.bandwall.app`). `APPLE_SERVICE_ID` is only for a future web sign-in.
+   (default `com.bandwall.app`), so each API sets the ID of the app that talks
+   to it: `com.bandwall.app.dev` locally, `com.bandwall.app.staging` on staging,
+   the default on prod. `APPLE_SERVICE_ID` is only for a future web sign-in.
 
 ### Google
 
 1. In Google Cloud, set up the **OAuth consent screen** (External, app name, support email).
 2. Create three **OAuth client IDs**:
-   - **iOS**, bundle ID `com.bandwall.app`.
+   - **iOS**, bundle ID `com.bandwall.app`. The staging and dev apps each need
+     their own iOS client too (`com.bandwall.app.staging`, `com.bandwall.app.dev`).
    - **Android**, package `com.bandwall.app` and the SHA-1 of each signing
      certificate (`eas credentials` shows it; add the debug and the store one).
    - **Web**. Android asks Google for a token for this one.

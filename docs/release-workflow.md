@@ -4,7 +4,8 @@
 > `preview` build installs on a registered iPhone and in the Simulator
 > (2026-11-16). Staging deploys itself on every push to `main` that touches the
 > API, stores files on Cloudflare R2, and has pay what you want, rate limits and
-> availability polls (2026-12-08). Prod hosting, the staging web app, EAS Update, store
+> availability polls (2026-12-08). The `preview` build is its own app, "Band
+> Wall (Staging)" (`com.bandwall.app.staging`), so it sits beside prod. Prod hosting, the staging web app, EAS Update, store
 > submission and the beta groups are not set up yet. See
 > [What exists and what's left](#what-exists-and-whats-left).
 
@@ -53,9 +54,13 @@ The point of staging is to run the same kind of build your testers get.
   needs a new build. The signing credentials (distribution certificate, shared
   with the team's other apps, and the ad hoc profile) are on EAS now, so
   `--non-interactive` builds work.
-- **Same app as prod.** It shares `com.bandwall.app` and the name "Band Wall".
-  It installs beside the dev client ("Band Wall (Dev)", `com.bandwall.app.dev`)
-  but would replace a TestFlight or App Store copy.
+- **Its own app.** It's "Band Wall (Staging)", `com.bandwall.app.staging`
+  (`APP_VARIANT=staging`, [apps/mobile/app.config.js](../apps/mobile/app.config.js)),
+  so it installs beside prod ("Band Wall", `com.bandwall.app`) and the dev
+  client ("Band Wall (Dev)", `com.bandwall.app.dev`). Its home screen widgets
+  use their own app group (`group.com.bandwall.app.staging`). The staging API's
+  `APPLE_BUNDLE_ID` must be `com.bandwall.app.staging`, or Sign in with Apple
+  fails on it ([sign-in.md](sign-in.md)).
 - **Simulator.** An ad hoc build can't run in the Simulator, so
   `preview-simulator` (`extends: preview`, `ios.simulator: true`) builds the
   same app for it.
@@ -94,10 +99,10 @@ Who sees a build is decided by group:
 Testers install Apple's free TestFlight app and tap the invite. TestFlight
 builds expire after 90 days, so ship at least that often during the beta.
 
-**Catch:** while staging and prod share `com.bandwall.app` they are the same
-app, so a phone holds only one of them at a time. Installing the staging build
-replaces the prod one. See
-[Suggested: a separate staging app ID](#suggested-a-separate-staging-app-id).
+Staging (`com.bandwall.app.staging`) is a different app from prod, so it
+never shows up in the prod app's TestFlight groups. Install it as an ad hoc
+`preview` build; it only needs its own App Store Connect app if you want it on
+TestFlight or want real sandbox purchases on it.
 
 ### Android: Google Play closed test
 
@@ -195,7 +200,8 @@ Checked against the repo and the hosted services on 2026-12-08.
 - `production` auto-increments the build number, with the version source on
   EAS (`appVersionSource: remote`).
 - The EAS project (`@eltons/artist-dashboard`), bundle ID and Android package
-  `com.bandwall.app`, Apple team `242S9Y93M9`.
+  `com.bandwall.app` (staging: `com.bandwall.app.staging`, dev:
+  `com.bandwall.app.dev`), Apple team `242S9Y93M9`.
 - `APP_ENV` on the API and `NEXT_PUBLIC_APP_ENV` on web already distinguish
   staging from prod, and staging runs with `NODE_ENV=production` so mail and
   push are real.
@@ -273,9 +279,8 @@ Checked against the repo and the hosted services on 2026-12-08.
   `runtimeVersion` policy; then give each profile a `channel` (`development`,
   `staging`, `production`).
 - **`preview` can't go to TestFlight as it is.** It is ad hoc (see
-  [The `preview` build today](#the-preview-build-today)). For TestFlight it needs store distribution, and while it
-  shares the prod bundle ID it also needs `autoIncrement`, or its build
-  numbers will collide with prod's.
+  [The `preview` build today](#the-preview-build-today)). For TestFlight it needs store distribution, its own App Store Connect app
+  for `com.bandwall.app.staging`, and `autoIncrement`.
 - **Store submission.** `submit.production` is empty. iOS needs the App Store
   Connect app record (`ascAppId`); Android needs the Play Console app, the
   first manual upload and a service account key.
@@ -283,29 +288,3 @@ Checked against the repo and the hosted services on 2026-12-08.
   (`eas credentials -p ios`), as noted in P13.
 - **Beta groups.** An external TestFlight group for your friends, the Play
   closed test track and its tester list.
-
-## Suggested: a separate staging app ID
-
-*Not implemented — a recommendation.*
-
-Give the `preview` build its own identity so staging and prod install side by
-side, and staging builds can never reach your friends' TestFlight group by
-mistake.
-
-- Convert `app.json` to `app.config.ts` and switch on an `APP_VARIANT` set in
-  each `eas.json` profile:
-
-  | Variant | Name on the home screen | iOS bundle ID / Android package |
-  |---|---|---|
-  | `production` | Band Wall | `com.bandwall.app` |
-  | `staging` | Band Wall (Staging) | `com.bandwall.app.staging` |
-  | `development` | Band Wall (Dev) | `com.bandwall.app.dev` (optional) |
-
-- A different icon tint or badge for staging makes them easy to tell apart.
-- It costs a second App Store Connect app and Play Console app (no extra fee),
-  and a second set of credentials, which `eas credentials` creates.
-- Push keeps working: the APNs key is per Apple team, and Expo push tokens are
-  per install.
-- Giving the dev client its own ID too means all three can live on one phone.
-  It changes the dev client's identity, so it needs one fresh
-  `npm run mobile:ios`.

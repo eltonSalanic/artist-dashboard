@@ -49,4 +49,4 @@ The dev-only lab at `artistdashboard://widget-lab` publishes sample data (`sampl
 
 ## Setup for EAS builds
 
-Before a `preview` or store build: register the app group (`group.com.bandwall.app`; dev builds use `group.com.bandwall.app.dev`) and the widget extension's bundle ID (`ExpoWidgetsTarget`) in the Apple developer account, and let EAS manage their provisioning profiles. Android needs nothing extra.
+Before a `preview` or store build: register the app group (`group.com.bandwall.app`; staging builds use `group.com.bandwall.app.staging`, dev builds `group.com.bandwall.app.dev`) and the widget extension's bundle ID (`ExpoWidgetsTarget`) in the Apple developer account, and let EAS manage their provisioning profiles. Android needs nothing extra.
