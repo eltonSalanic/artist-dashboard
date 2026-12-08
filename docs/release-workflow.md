@@ -73,10 +73,13 @@ The point of staging is to run the same kind of build your testers get.
     or untar the build and `xcrun simctl install booted <BandWall.app>`.
     `eas build:run` needs macOS to let the terminal control System Events
     (Privacy & Security → Automation).
-- **Buying.** `preview` uses RevenueCat's Apple key (`appl_…`), so purchases
-  go to Apple's sandbox with a sandbox tester. It can't use the Test Store
-  key: RevenueCat crashes any Release build that has one. A real purchase
-  needs the products in [billing.md → Account setup](billing.md#account-setup-elton).
+- **Buying is off.** The EAS `preview` environment has no
+  `EXPO_PUBLIC_REVENUECAT_IOS_KEY`, so staging builds hide the Support sheet.
+  RevenueCat's App Store app is tied to `com.bandwall.app`; buying on staging
+  needs an App Store Connect app for `com.bandwall.app.staging` with the
+  products, a matching RevenueCat app, and its `appl_…` key back in `preview`.
+  It can't use the Test Store key: RevenueCat crashes any Release build that
+  has one. Test tips on the dev build meanwhile.
 - **Checking a build end to end.** The You tab has **Send test error** in dev
   and preview builds (not production). Its event should reach Sentry tagged
   with the build's environment and a readable stack trace.

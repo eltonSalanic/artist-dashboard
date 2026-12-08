@@ -94,7 +94,7 @@ The web app has no paywall and no checkout any more; supporting is phone-only fo
 |---|---|---|
 | `REVENUECAT_WEBHOOK_AUTH` | API | The webhook's Authorization value, per environment |
 | `REVENUECAT_SECRET_API_KEY` | API | A V1 secret key, for `POST /me/support/sync`. Without it support shows once the webhook arrives |
-| `EXPO_PUBLIC_REVENUECAT_IOS_KEY` | mobile | Test Store key (`test_…`) in dev, the Apple key (`appl_…`) in `preview` and production |
+| `EXPO_PUBLIC_REVENUECAT_IOS_KEY` | mobile | Test Store key (`test_…`) in dev, the Apple key (`appl_…`) in production; unset in `preview` until staging has its own App Store app ([release-workflow.md](release-workflow.md#the-preview-build-today)) |
 | `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` | mobile | Test Store key in dev; no Google key yet |
 
 - `BILLING_ENFORCED`, `NEXT_PUBLIC_REVENUECAT_WEB_KEY` and `NEXT_PUBLIC_REVENUECAT_WEB_PURCHASE_URL` are gone. Staging still has a leftover `BILLING_ENFORCED` (ignored); delete it when convenient.
