@@ -248,8 +248,8 @@ Checked against the repo and the hosted services on 2026-12-08.
     the `release` branch. To ship what's on `main` (once staging looks
     right): `git push origin main:release`.
   - Database: "Postgres Prod" (Railway Postgres 18), `DATABASE_URL` =
-    `${{Postgres Prod.DATABASE_URL}}`. Backups: see
-    [database.md → Backups](database.md#backups).
+    `${{Postgres Prod.DATABASE_URL}}`. Backed up nightly to R2 by the cron
+    service "DB Backup Prod" ([database.md → Backups](database.md#backups)).
   - `APP_ENV=production`, `NODE_ENV=production`, `API_URL=https://api.bandwall.app`,
     `WEB_URL=https://bandwall.app`, its own `BETTER_AUTH_SECRET` and
     `REVENUECAT_WEBHOOK_AUTH`, `R2_BUCKET=bandwall-attachments-prod` with its
@@ -289,9 +289,6 @@ Checked against the repo and the hosted services on 2026-12-08.
 - **Android RevenueCat key and Google sign-in for `preview`.** Neither is set
   in the EAS `preview` environment, so buying on Android and Google sign-in
   are hidden in the `preview` build. (The iOS key is set.)
-- **Prod database backups.** Railway's scheduled backups need the Pro
-  plan; on Hobby, run a nightly `pg_dump` to R2 instead
-  ([database.md → Backups](database.md#backups)).
 - **Check the web CSP on staging.** `apps/web/security-headers.ts` sets it.
   Once the staging web app is up, upload a file and sign in with the browser
   console open, and add any host a "violates the following Content Security

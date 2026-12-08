@@ -71,11 +71,28 @@ server: `docker run --rm postgres:18 pg_dump …`.
 
 ## Backups
 
-Railway's scheduled volume backups are a Pro plan feature. On Hobby there are
-none, so before real bands use prod either move the workspace to Pro and turn
-on daily backups for "Postgres Prod", or run a nightly `pg_dump` to the R2
-bucket. Take a manual dump before any migration that rewrites or deletes data
-([release-workflow.md](release-workflow.md#migrations-are-the-risky-part)).
+Railway's scheduled volume backups are a Pro plan feature, so prod is backed
+up by its own cron job instead (since 2026-12-08):
+
+- **"DB Backup Prod"**, a Railway cron service built from
+  [infra/db-backup](../infra/db-backup) (Postgres 18 + rclone), runs daily at
+  10:00 UTC. It `pg_dump`s "Postgres Prod" (custom format) and uploads it to
+  the prod R2 bucket as `db-backups/prod/<UTC timestamp>.dump`, using API
+  Prod's R2 keys through reference variables.
+- A lifecycle rule on `bandwall-attachments-prod` deletes `db-backups/` objects
+  after 30 days.
+- A failed run shows as a failed deployment on the service in Railway.
+- Staging has no backups: its data is throwaway.
+
+**Restoring.** Download a dump (Cloudflare dashboard → R2 → the bucket →
+`db-backups/prod/`), then restore it into an empty database with
+`pg_restore --no-owner --no-acl -d <url> <file>` through a temporary TCP proxy
+(see above). To roll prod back in place, restore into a new Postgres service,
+check it, then point API Prod's `DATABASE_URL` at it.
+
+Take a manual dump before any migration that rewrites or deletes data
+([release-workflow.md](release-workflow.md#migrations-are-the-risky-part)):
+run "DB Backup Prod" from its Railway page (**Run now**).
 
 ## How staging moved off Supabase (2026-12-08)
 
