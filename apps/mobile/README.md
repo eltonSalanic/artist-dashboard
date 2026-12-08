@@ -81,7 +81,9 @@ API if they are not already up, opens ngrok tunnels for the API (3001) and Metro
   `EXPO_PACKAGER_PROXY_URL` points the manifest at the
   Metro tunnel.
 - **Two QR codes, side by side:** the development build's
-  (`artistdashboard://expo-development-client/?url=<Metro tunnel>`) and Expo
+  (`com.bandwall.app.dev://expo-development-client/?url=<Metro tunnel>`: the dev
+  build's bundle ID is its own URL scheme, while `artistdashboard://` would also
+  open the staging or App Store build) and Expo
   Go's (`exps://…`, Expo Go's https scheme — no push there). Expo's own
   QR would carry the LAN address, which is why Expo runs in the background and
   its QR is not shown. The Metro tunnel URL is printed too, for the launcher's
