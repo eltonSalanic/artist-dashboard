@@ -282,7 +282,10 @@ its own link scheme (`app.config.js`): `bandwall-dev`,
 the build they belong to. With one shared scheme iOS picks any of the three, which
 is how the tunnel's QR code once opened the staging app. Every build also
 answers to its bundle ID as a scheme (`com.bandwall.app.dev://…`), which is
-what the tunnel's QR code uses, so it works with older dev builds too.
+what both QR codes use (`npm run mobile` passes `--scheme com.bandwall.app.dev`
+to `expo start`, the tunnel builds its own link), so they work with older dev
+builds too. Expo's default QR link, `exp+artist-dashboard://`, would not do:
+the staging build answers to it as well.
 
 ## EAS build profiles
 
