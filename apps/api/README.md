@@ -38,10 +38,12 @@ such as `better-auth`, `expo-server-sdk` and `svix` import like any other.
 
 - **One module per feature** under `src/`: `tasks`, `statuses`, `events`,
   `show-statuses`, `goals`, `focus`, `reminders`, `calendar`, `notes`,
-  `links`, `finances`, `comments`, `mentions`, `attachments`, `activity`,
-  `archive`, `notes`, `layouts`, `boards`, `invites`, `users`,
-  `notifications`, `health`. Almost every route is board-scoped,
-  `/boards/:boardId/<resource>`.
+  `links`, `finances`, `polls`, `comments`, `mentions`, `attachments`,
+  `activity`, `archive`, `layouts`, `boards`, `invites`, `users`,
+  `notifications`, `billing`, `health`. Almost every route is board-scoped,
+  `/boards/:boardId/<resource>`. `src/storage` is the R2 file store behind
+  the `ObjectStorage` interface ([docs/storage.md](../../docs/storage.md)),
+  `src/prisma` the Prisma service and `src/config` the env check and logger.
 - **`src/auth`** runs sign-in: Better Auth mounted at `/api/auth` (users and
   sessions in the `Auth*` tables), and `SessionAuthGuard`, which checks the
   bearer session token on every route not marked `@Public()`. Invites mail a

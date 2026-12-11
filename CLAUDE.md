@@ -120,6 +120,8 @@ npx prisma migrate deploy   # from apps/api — apply migrations in prod/CI
 npm run db:up|db:down       # local Postgres 18 + Mailpit (docker-compose.yml)
 npm run mobile              # Expo for the phone — same Wi-Fi as this machine (not a hotspot)
 npm run mobile:tunnel       # Expo + API over ngrok — any network (tunnel.sh)
+npm run mobile:tunnel:cf    # the same over Cloudflare quick tunnels, no account needed
+npm run mobile:ios          # build and install the dev client on a USB-connected iPhone
 ```
 
 The local stack runs in Docker Compose (project `band-wall`): Postgres 18, the same major as Railway's, on `127.0.0.1:5434` (database `bandwall`, user and password `postgres`), and Mailpit catching every email (SMTP `1025`, inbox http://localhost:8025). `docker compose down -v` wipes the database. Files go to the dev R2 bucket, so uploads need internet and the `R2_*` keys in `apps/api/.env`.

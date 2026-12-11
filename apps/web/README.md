@@ -19,9 +19,10 @@ and `NEXT_PUBLIC_SENTRY_DSN` are described in
 
 ## Layout
 
-- **`src/app`** holds only routes: `/login`, `/auth/callback`,
-  and inside `(app)` the signed-in pages `/dashboard`, `/calendar`,
-  `/finances`, `/archive` and `/settings`, plus the error and not-found pages.
+- **`src/app`** holds only routes: the landing page `/`, `/login`,
+  `/auth/callback`, and inside `(app)` the signed-in pages `/dashboard`,
+  `/calendar`, `/finances`, `/archive`, `/settings` and `/live` (the "You're
+  live" step after creating a band), plus the error and not-found pages.
 - **`src/features`** holds the screens and components, one folder per area
   (tasks, planning, finances, notes, links, dashboard, widgets, settings,
   shell and so on).
