@@ -1865,7 +1865,7 @@ in content, not a bar.
 
 ### Availability polls (2026-12-05)
 
-Built on `feat/availability-polls`, phone only. A new hub card and spoke
+Built on `feat/availability-polls`, merged into `main` 2026-12-07, phone only. A new hub card and spoke
 (`AVAILABILITY`), the poll screen (`/board/:boardId/poll/:pollId`), two form
 kinds (`form/poll?poll=CONFIRM|FIND`, `form/poll-answer?id=`), and the event
 form filled in from a poll (`form/event?pollId=&day=&start=&end=`). Pushes with
