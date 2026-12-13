@@ -300,9 +300,9 @@ Checked against the repo and the hosted services on 2026-12-08.
   staging session can never pass on prod.
 - **EAS environment variables.** Variables live in EAS environments named after
   the profiles (`development`, `preview`, `production`). `preview` has
-  `EXPO_PUBLIC_API_URL`,
-  `EXPO_PUBLIC_SENTRY_DSN` and `EXPO_PUBLIC_REVENUECAT_IOS_KEY` (the `appl_`
-  key); `SENTRY_AUTH_TOKEN` is a secret in all three. Add
+  `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_SENTRY_DSN`, and no RevenueCat key
+  ([buying is off](#the-preview-build-today)); `SENTRY_AUTH_TOKEN` is a
+  secret in all three. Add
   or change one with `eas env:set` (`env:create` is deprecated in eas-cli 27).
   `EXPO_PUBLIC_*` values are inlined, so a change needs a new build.
 - **Sentry source maps.**
@@ -319,9 +319,10 @@ Checked against the repo and the hosted services on 2026-12-08.
   is no web deploy yet (no Vercel project). Until the staging web app is up, the staging API's
   `WEB_URL` isn't `https://staging.bandwall.app`, so browser requests from it
   get "Invalid origin".
-- **Android RevenueCat key and Google sign-in for `preview`.** Neither is set
-  in the EAS `preview` environment, so buying on Android and Google sign-in
-  are hidden in the `preview` build. (The iOS key is set.)
+- **RevenueCat keys and Google sign-in for `preview`.** None is set in the
+  EAS `preview` environment, so buying (iPhone and Android) and Google sign-in
+  are hidden in the `preview` build. The iOS key waits for staging's own App
+  Store app ([The `preview` build today](#the-preview-build-today)).
 - **Check the web CSP on staging.** `apps/web/security-headers.ts` sets it.
   Once the staging web app is up, upload a file and sign in with the browser
   console open, and add any host a "violates the following Content Security
@@ -329,7 +330,8 @@ Checked against the repo and the hosted services on 2026-12-08.
 - **API URL for the `production` build.** `production` has no
   `EXPO_PUBLIC_API_URL` yet, and without it `lib/env.ts` throws at launch.
   Set it to `https://api.bandwall.app` in the EAS `production` environment,
-  with `EXPO_PUBLIC_SENTRY_DSN` and the RevenueCat keys as in `preview`. (A
+  with `EXPO_PUBLIC_SENTRY_DSN` (as in `preview`) and the RevenueCat
+  `appl_…` key for `com.bandwall.app` ([billing.md](billing.md)). (A
   leftover `EXPO_PUBLIC_SUPABASE_URL` in an EAS environment is no longer read
   and can be deleted.)
 - **EAS Update.** `expo-updates` isn't installed. `npx expo install

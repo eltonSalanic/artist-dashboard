@@ -12,7 +12,7 @@ Two settings decide how each app behaves, and they answer different questions.
 Every variable each app reads is listed, with when it's needed, in its
 `.env.example` (`apps/api`, `apps/web`, `apps/mobile`).
 
-Checked against the code on 2026-11-10. When one of the files named below
+Checked against the code on 2026-12-13. When one of the files named below
 changes what it reads, this page changes in the same PR.
 
 ## The combinations we run
@@ -50,7 +50,7 @@ into the bundle at build time:
 | Default log level | `debug` and up | `log` and up | `src/config/logger.ts` `createLogger()`; `LOG_LEVEL` overrides either |
 | `WEB_URL` and `API_URL` | Optional, fall back to localhost | Required: the API refuses to start without them | `src/config/env.ts` `validateEnv()` |
 | Sentry `environment` tag | `development` | `staging` or `production` | `src/instrument.ts` (only when `SENTRY_DSN` is set) |
-| Reminder job check-in | Off: a closed laptop must not raise "missed check-in" alerts | The 5-minute reminder job checks in with a Sentry monitor (when `SENTRY_DSN` is set) | `src/notifications/reminder-due.job.ts` |
+| Reminder job check-in | Off: a closed laptop must not raise "missed check-in" alerts | The every-minute reminder job checks in with a Sentry monitor (when `SENTRY_DSN` is set) | `src/notifications/reminder-due.job.ts` |
 
 The API also rejects an `APP_ENV` that is set to anything other than the three
 values: it fails at boot rather than guessing.
@@ -96,7 +96,7 @@ and `next start` are `production`. Setting it by hand does nothing useful.
 |---|---|---|---|
 | Missing `NEXT_PUBLIC_API_URL` | Falls back to `http://localhost:3001` | The build fails | `apps/web/src/lib/env.ts` |
 | Unexpected errors | Also printed to the browser console | Sent to the reporter only | `apps/web/src/lib/report-error.ts` |
-| Content security policy | Looser: allows `eval`, websockets and local http Storage, for hot reload | Strict, and upgrades http requests to https | `apps/web/next.config.ts`, `apps/web/security-headers.ts` |
+| Content security policy | Looser: allows `eval` and websockets, for hot reload | Strict, and upgrades http requests to https | `apps/web/next.config.ts`, `apps/web/security-headers.ts` |
 
 ### The phone app
 
@@ -106,7 +106,7 @@ build) and false in preview and production builds.
 
 | Behaviour | `__DEV__` true | `__DEV__` false | Code |
 |---|---|---|---|
-| API and Storage URLs left unset | Default to the machine serving Metro | The app throws at launch | `apps/mobile/src/lib/env.ts` |
+| `EXPO_PUBLIC_API_URL` left unset | Defaults to the machine serving Metro | The app throws at launch | `apps/mobile/src/lib/env.ts` |
 | Unexpected errors | Also printed to the Metro console | Sent to the reporter only | `apps/mobile/src/lib/report-error.ts` |
 
 ## What neither setting controls
