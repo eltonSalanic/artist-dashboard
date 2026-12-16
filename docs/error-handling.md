@@ -1,6 +1,6 @@
 # Error handling and logging
 
-Status: built on `feat/error-handling` (Oct 2026). Sentry is wired but off until DSNs are set.
+Status: built on `feat/error-handling` (Oct 2026). Sentry reports from the staging and prod APIs and from `preview` phone builds; the `production` phone build and the web app (no host yet) have no DSN yet.
 
 How failures reach users, logs and error reports, in all three apps.
 
@@ -59,4 +59,5 @@ Org `elton-salanic`, one project per app: `band-wall-api`, `band-wall-web`, `ban
 - **Alerts:** each project has Sentry's default "high priority issues" email alert.
 - **Mobile** needs a native build made after the `@sentry/react-native` plugin was added. The SDK loads lazily, so older dev builds keep working without it. The SDK is 7.11 (pinned by Expo SDK 57); 8.x features come with the next Expo SDK.
 - **Free plan:** 1 user, 5,000 errors a month, shared between staging and prod.
-- **Not done yet:** source maps and DSNs for staging and production (Trello: "Sentry in staging & prod: keys and readable stack traces").
+- **Set up:** `SENTRY_DSN` on the staging and prod APIs (the same DSN, told apart by environment), with the prod alert "Prod API: email on new or returning issues"; `EXPO_PUBLIC_SENTRY_DSN` in the EAS `preview` environment, with source maps uploaded during EAS builds ([release-workflow.md](release-workflow.md)).
+- **Not done yet:** `EXPO_PUBLIC_SENTRY_DSN` for the EAS `production` environment, and the web app's DSN once it has a host. No production phone event has been checked yet.

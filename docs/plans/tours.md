@@ -153,7 +153,7 @@ too. New `ActivityType` values: `TOUR_CREATED`, `TOUR_STATUS_CHANGED`.
   "Tour-wide" row.
 - **Archive and calendar:** archive list learns the `TOUR` kind; calendar
   items carry `tourId` and the tour's colour so both apps can draw the tour.
-- Jest unit specs alongside each service, Prisma mocked, as the repo requires.
+- Vitest unit specs alongside each service, Prisma mocked, as the repo requires (the API moved from Jest to Vitest on 2026-12-01).
 
 ## Web (`apps/web`)
 
