@@ -77,11 +77,12 @@ export const poster = {
   /** Prose on a block (Focus, Notes), an event's title. */
   title: { fontFamily: face.heavy, fontSize: 20, lineHeight: 24, letterSpacing: -0.4 },
   /**
-   * A widget card, set the way Spotify sets its cards: a bold sentence-case
-   * title rather than spaced small caps, a heavy number tracked tight, and
-   * secondary text a step lighter than the title.
+   * A widget card, set the way Spotify sets its cards: a sentence-case title
+   * rather than spaced small caps, a heavy number tracked tight, and secondary
+   * text a step lighter than the title. The title is the band name's face
+   * (`display`: Figtree Black) at card size, tracked as tight in proportion.
    */
-  cardTitle: { fontFamily: face.bold, fontSize: 15, lineHeight: 20, letterSpacing: -0.3 },
+  cardTitle: { fontFamily: face.black, fontSize: 15, lineHeight: 20, letterSpacing: -0.5 },
   stat: {
     fontFamily: face.heavy,
     fontSize: 34,
