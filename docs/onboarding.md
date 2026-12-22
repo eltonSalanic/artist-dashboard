@@ -52,6 +52,7 @@ What a new person still has to be told (their role, how the books work) is in [i
 
 ## Not built
 
-- The trial reminder on day 25 that the design page promised.
+(The design page's day-25 trial reminder is dropped: there is no trial since Band Wall became free.)
+
 - Moving the push-notification ask to after the first show is added (it still lives on the Inbox tab).
 - A web "I've got an invite" door on the login page; the email link covers the web.

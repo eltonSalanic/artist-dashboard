@@ -3,11 +3,16 @@
 > **Status:** in progress. P0–P13 and P17 (the redesign) are done:
 > `apps/mobile/` signs in, reads and edits board content and settings across
 > every band you are in, edits its own layout, and receives push. Open: P14
-> (store builds) and P18 (join links) are not started; P15 (web band switcher)
-> is built and awaiting verification; P16 was dropped for titled notes. The
-> Notes widget became a ledger of titled band notes (2026-11-23).
-> Features built since the phases (finances, links on items, show statuses,
-> the band name tag) are tested from their cards on the Band Board in Trello.
+> (store builds) is in progress: the `preview` build installs as its own app,
+> "Band Wall (Staging)", against the staging API, while the `production`
+> build, EAS Update and store submission are still to do
+> ([release-workflow.md](release-workflow.md)); P18 (join links) is not
+> started; P15 (web band switcher) is built and awaiting verification; P16 was
+> dropped for titled notes. The Notes widget became a ledger of titled band
+> notes (2026-11-23). Features built since the phases (finances, links on
+> items, show statuses, the band name tag, home screen widgets, notes
+> formatting, pay what you want, availability polls) are tested from their
+> cards on the Band Board in Trello.
 >
 > **Progress is tracked in [the phase table](#phases).** Update the Status
 > column in the same commit that lands the work. ☑ done and user-verified ·
@@ -120,7 +125,7 @@ deliberately scheduled after mobile rather than blocking it.
 | **P12b** | [Phone arrangement](#p12b--phone-arrangement) | mobile, shared, api, api-client | ☑ |
 | **P12c** | [Polish](#p12c--polish) | mobile (mostly) | ☑ |
 | **P13** | [Push client](#p13--push-client) | mobile, api, api-client | ☑ |
-| **P14** | [Store builds](#p14--store-builds) | mobile, CI | ☐ |
+| **P14** | [Store builds](#p14--store-builds) | mobile, CI | ◐ |
 | **P15** | [Web board switcher](#p15--web-board-switcher) | **web** | ◐ |
 | **P16** | [Notes-style editor](#p16--notes-style-editor) — **dropped**, replaced by titled notes | api, shared, web, mobile | ◐ |
 | **P17** | [Redesign](#p17--redesign) | mobile, api-client | ☑ |
@@ -1588,9 +1593,15 @@ The release flow this phase sets up, and what's missing today, is in
 reminder job, push receipt check and notification cleanup are in-process
 timers (`@Interval` / `@Cron`) and will never fire on a serverless host that
 sleeps. The API must be on a long-running host
-(Railway/Render/Fly, **not** Vercel), and a phone needs to reach it over the
-network — `NEXT_PUBLIC_API_URL` currently points at `localhost:3001`. Required
-for P5 on-device testing, not just for release.
+(Railway/Render/Fly, **not** Vercel). Met: staging
+(`staging-api.bandwall.app`) and prod (`api.bandwall.app`) run on Railway
+(2026-12-08).
+
+**Done so far:** the three EAS profiles, the `preview` build as its own app
+("Band Wall (Staging)", `com.bandwall.app.staging`) with its own link scheme
+and widget app group, and `preview-simulator`. **Still to do:** the
+`production` build's EAS variables, EAS Update, store submission and the
+TestFlight and Play test groups.
 
 ### P15 — Web board switcher
 
@@ -1865,7 +1876,7 @@ in content, not a bar.
 
 ### Availability polls (2026-12-05)
 
-Built on `feat/availability-polls`, phone only. A new hub card and spoke
+Built on `feat/availability-polls`, merged into `main` 2026-12-07, phone only. A new hub card and spoke
 (`AVAILABILITY`), the poll screen (`/board/:boardId/poll/:pollId`), two form
 kinds (`form/poll?poll=CONFIRM|FIND`, `form/poll-answer?id=`), and the event
 form filled in from a poll (`form/event?pollId=&day=&start=&end=`). Pushes with

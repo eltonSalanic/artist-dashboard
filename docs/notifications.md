@@ -1,6 +1,6 @@
 # Notifications
 
-> **Status:** push only, live. All ten triggers below reach the phone, with a
+> **Status:** push only, live. Every trigger below reaches the phone, with a
 > mute setting per category per band. **Notification emails were removed on
 > 2026-11-23** to keep the product on the phone app: no notification sends an
 > email any more, and the unsubscribe link and page went with them. Email is
@@ -11,10 +11,11 @@
 > and dropped](#considered-and-dropped)).
 >
 > Still outstanding: no editor for `Board.timezone`, so every board renders
-> push timestamps in the schema default (`America/Los_Angeles`). Production
-> also needs an API host that **stays running** — the dispatcher, the reminder
-> job, the receipt check and the nightly cleanup are in-process timers
-> (`@Interval` / `@Cron`) and will never fire on a serverless host that sleeps.
+> push timestamps in the schema default (`America/Los_Angeles`). The
+> dispatcher, the reminder job, the receipt check and the nightly cleanup are
+> in-process timers (`@Interval` / `@Cron`), so the API needs a host that
+> **stays running**. Staging and prod do (long-running services on Railway);
+> a serverless host that sleeps would never fire them.
 
 Account email is sent through **[Resend](https://resend.com)** (Mailpit in
 development).
@@ -52,9 +53,9 @@ These are the rules the trigger table follows. New triggers should too.
 | 6c | **"Remind me at" on a show, rehearsal or meeting** (`event-reminder-due`) | Only the person who set it | At `EventReminder.remindAt` | `ReminderDueJob` (cron) | "Reminder: Bowery Ballroom" / when · location | No | ☑ |
 | 7 | **A member paid out of pocket** (`expense-owed`) | Board admins, minus the payer and whoever logged it | Immediate, when an expense becomes owed back (logged, or edited into someone's pocket) | `FinancesService.create` / `update` (`tellAdminsOwed`) | "Sam paid $50.00" / Paid for Van tire. | Yes (`PAYBACK`) | ☑ |
 | 8 | **You were paid back** (`expense-paid-back`) | The member who paid | Immediate; one alert for a pay-back-all | `FinancesService.payBack` / `payBackMember` (`markPaidBack`) | "You were paid back: Van tire ($50.00)" / Riley paid you back from the band fund. | Yes (`PAID_BACK`) | ☑ |
-| 9 | **Asked when you're free** (`poll-created`) | Everyone the admin picked, minus the admin | Immediate | `PollsService.create` | "Dana: Rehearsal availability" / Are you available on December 10 at 7 PM? (or: Enter your availability for Dec 10 – Dec 20) | Yes (`POLL`) | ☑ (on `feat/availability-polls`) |
-| 10 | **Nudged to answer a poll** (`poll-nudge`) | Everyone asked who hasn't answered, minus the admin | When an admin taps Nudge; once an hour per poll at most | `PollsService.nudge` | "Still waiting on you: Rehearsal availability" / the question | No | ☑ (on `feat/availability-polls`) |
-| 11 | **Everyone answered a poll** (`poll-complete`) | Board admins, minus whoever answered last | Once per poll, when the last person asked answers | `PollsService.answer` | "Everyone has answered: Rehearsal availability" / Open it to see what works for the band. | No | ☑ (on `feat/availability-polls`) |
+| 9 | **Asked when you're free** (`poll-created`) | Everyone the admin picked, minus the admin | Immediate | `PollsService.create` | "Dana: Rehearsal availability" / Are you available on December 10 at 7 PM? (or: Enter your availability for Dec 10 – Dec 20) | Yes (`POLL`) | ☑ |
+| 10 | **Nudged to answer a poll** (`poll-nudge`) | Everyone asked who hasn't answered, minus the admin | When an admin taps Nudge; once an hour per poll at most | `PollsService.nudge` | "Still waiting on you: Rehearsal availability" / the question | No | ☑ |
+| 11 | **Everyone answered a poll** (`poll-complete`) | Board admins, minus whoever answered last | Once per poll, when the last person asked answers | `PollsService.answer` | "Everyone has answered: Rehearsal availability" / Open it to see what works for the band. | No | ☑ |
 
 Push wording lives in each template's `push` block in
 [`apps/api/src/notifications/templates/index.ts`](../apps/api/src/notifications/templates/index.ts);
@@ -111,8 +112,8 @@ The reminder's own state is read **at queue time**, not at send time: `done` and
 `archivedAt` are part of the job's `where`, and nothing re-reads the row before
 the push goes out. Completing a reminder in the seconds between the two loops
 still sends — and after a failed send backs off, that gap can stretch to hours.
-The dispatcher is deliberately template-agnostic (one drain loop serves all ten
-triggers, knowing nothing about reminders), so closing this would mean giving
+The dispatcher is deliberately template-agnostic (one drain loop serves every
+trigger, knowing nothing about reminders), so closing this would mean giving
 templates a freshness hook. Not worth the concept for one trigger and a window
 this small; revisit if a second clock-driven trigger ever needs it.
 
