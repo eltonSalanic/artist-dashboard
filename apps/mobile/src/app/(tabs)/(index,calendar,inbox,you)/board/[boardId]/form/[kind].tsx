@@ -20,6 +20,7 @@ import { ItemLinkForm } from '@/features/forms/item-link-form';
 import { ItemNoteForm } from '@/features/forms/item-note-form';
 import { ReminderForm } from '@/features/forms/reminder-form';
 import { TaskForm } from '@/features/forms/task-form';
+import { FillInForm } from '@/features/polls/fill-in-form';
 import { PollAnswerForm } from '@/features/polls/poll-answer-form';
 import { PollForm } from '@/features/polls/poll-form';
 
@@ -36,6 +37,7 @@ import { PollForm } from '@/features/polls/poll-form';
  *   ?eventId=…       the show a ledger entry belongs to
  *   ?poll=CONFIRM|FIND  which availability poll to start (kind `poll`)
  *   ?id=…            the poll to answer (kind `poll-answer`)
+ *   ?id=…            the poll to add a fill-in to (kind `fill-in`)
  *   ?pollId=…&day=…&start=…&end=…  a new event filled in from a poll (kind `event`)
  *
  * One route rather than ten: the forms share their frame, and the stack only
@@ -101,6 +103,8 @@ export default function Form() {
         );
       case 'poll-answer':
         return id ? <PollAnswerForm boardId={boardId} pollId={id} /> : null;
+      case 'fill-in':
+        return id ? <FillInForm boardId={boardId} pollId={id} /> : null;
       case 'reminder':
         return <ReminderForm boardId={boardId} reminderId={id} />;
       case 'goal':

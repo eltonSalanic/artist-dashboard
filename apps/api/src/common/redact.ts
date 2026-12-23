@@ -13,3 +13,11 @@ export function maskEmail(email: string): string {
 export function maskToken(token: string): string {
   return token.length <= 8 ? '***' : `${token.slice(0, 4)}…${token.slice(-4)}`;
 }
+
+/**
+ * A request path that is safe to log. A fill-in's link is all it takes to
+ * answer as them, so its token never reaches the logs or Sentry.
+ */
+export function redactPath(url: string): string {
+  return url.replace(/(\/a\/)(?!assets\/)[^/?#\s]+/g, '$1***');
+}

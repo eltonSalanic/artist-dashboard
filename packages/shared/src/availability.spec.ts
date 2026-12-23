@@ -1,9 +1,11 @@
 import {
   addDays,
   daySpan,
+  fillInMessage,
   formatMinute,
   formatPollDay,
   heatColumn,
+  inviteeLabel,
   mergeSlots,
   pollQuestion,
   pollTitle,
@@ -17,6 +19,7 @@ const person = (
   answeredAt: string | null = '2026-12-05T20:00:00Z',
 ): PollInviteeDto => ({
   userId,
+  fillIn: false,
   displayName: userId,
   avatarUrl: null,
   answeredAt,
@@ -191,5 +194,23 @@ describe('recommendMeetTimes', () => {
     expect(column[22]).toEqual(['a']);
     expect(column[23]).toEqual(['a', 'b']);
     expect(column[24]).toEqual([]);
+  });
+});
+
+describe('fill-ins', () => {
+  const at = { startMinute: null, endMinute: null };
+
+  it('words the text an admin sends', () => {
+    expect(
+      fillInMessage({ kind: 'CONFIRM', days: ['2026-12-10'], startMinute: H(19), endMinute: null }, 'Neon Harbor'),
+    ).toBe('Are you available on December 10 at 7 PM? Let Neon Harbor know here, no app needed:');
+    expect(
+      fillInMessage({ kind: 'FIND', days: ['2026-12-10', '2026-12-12'], ...at }, 'Neon Harbor'),
+    ).toContain('When are you free, Dec 10 – Dec 12?');
+  });
+
+  it('marks them in a list of names', () => {
+    expect(inviteeLabel({ displayName: 'Sam', fillIn: true })).toBe('Sam (fill-in)');
+    expect(inviteeLabel({ displayName: 'Mo', fillIn: false })).toBe('Mo');
   });
 });

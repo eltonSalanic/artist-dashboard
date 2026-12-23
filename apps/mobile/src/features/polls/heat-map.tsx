@@ -7,6 +7,7 @@ import {
   formatMinute,
   formatPollDay,
   heatColumn,
+  inviteeLabel,
   type PollDto,
 } from '@artist/shared';
 import { Icon } from '@/components/icon';
@@ -61,7 +62,7 @@ export function HeatMap({ poll }: { poll: PollDto }) {
   const pages = Math.ceil(poll.days.length / 2);
   const shown = poll.days.slice(page * 2, page * 2 + 2);
   const rows = Array.from({ length: to - from }, (_, i) => from + i);
-  const names = new Map(poll.invitees.map((i) => [i.userId, i.displayName]));
+  const names = new Map(poll.invitees.map((i) => [i.userId, inviteeLabel(i)]));
 
   const pickedIds = picked ? (columns[picked.day]?.[picked.cell] ?? []) : [];
 

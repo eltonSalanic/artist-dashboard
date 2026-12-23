@@ -1881,7 +1881,8 @@ Built on `feat/availability-polls`, merged into `main` 2026-12-07, phone only. A
 kinds (`form/poll?poll=CONFIRM|FIND`, `form/poll-answer?id=`), and the event
 form filled in from a poll (`form/event?pollId=&day=&start=&end=`). Pushes with
 a `pollId` open the poll. Rules and screens:
-[availability-polls.md](availability-polls.md).
+[availability-polls.md](availability-polls.md). Fill-ins outside the band,
+asked by a texted link, were added on `feat/fill-in-availability` (2026-12-23).
 
 ### P18 — Join links
 

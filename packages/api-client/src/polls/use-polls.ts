@@ -1,7 +1,12 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { AnswerPollDto, CreatePollDto, PollDto } from "@artist/shared";
+import type {
+  AnswerPollDto,
+  CreatePollDto,
+  FillInLinkDto,
+  PollDto,
+} from "@artist/shared";
 import { apiFetch, notify } from "../client";
 import { INLINE_ERROR, toUserMessage } from "../messages";
 
@@ -113,6 +118,44 @@ export function useDeletePoll(boardId: string) {
       apiFetch<{ deleted: true }>(`/boards/${boardId}/polls/${pollId}`, {
         method: "DELETE",
       }),
+    onSuccess: invalidate,
+    onError: showError,
+  });
+}
+
+/** Asks someone outside the band, by name; the admin then sends their link. */
+export function useAddFillIn(boardId: string) {
+  const invalidate = useInvalidatePolls(boardId);
+  return useMutation({
+    mutationFn: ({ pollId, name }: { pollId: string; name: string }) =>
+      apiFetch<FillInLinkDto>(`/boards/${boardId}/polls/${pollId}/fill-ins`, {
+        method: "POST",
+        body: { name },
+      }),
+    onSuccess: invalidate,
+    onError: showError,
+  });
+}
+
+/** A fill-in's private link, fetched when an admin is about to send it. */
+export function useFillInLink(boardId: string) {
+  return useMutation({
+    mutationFn: ({ pollId, inviteeId }: { pollId: string; inviteeId: string }) =>
+      apiFetch<FillInLinkDto>(
+        `/boards/${boardId}/polls/${pollId}/fill-ins/${inviteeId}/link`,
+      ),
+    onError: showError,
+  });
+}
+
+export function useRemoveFillIn(boardId: string) {
+  const invalidate = useInvalidatePolls(boardId);
+  return useMutation({
+    mutationFn: ({ pollId, inviteeId }: { pollId: string; inviteeId: string }) =>
+      apiFetch<PollDto>(
+        `/boards/${boardId}/polls/${pollId}/fill-ins/${inviteeId}`,
+        { method: "DELETE" },
+      ),
     onSuccess: invalidate,
     onError: showError,
   });

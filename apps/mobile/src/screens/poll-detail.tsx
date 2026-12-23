@@ -4,17 +4,22 @@ import { router, Stack } from 'expo-router';
 import {
   notify,
   useAnswerPoll,
+  useBoard,
   useClosePoll,
   useDeletePoll,
+  useFillInLink,
   useMe,
   useNudgePoll,
   usePermissions,
   usePoll,
+  useRemoveFillIn,
 } from '@artist/api-client';
 import {
   NUDGE_WAIT_MINUTES,
+  POLL_MAX_FILL_INS,
   formatMinute,
   formatPollDay,
+  inviteeLabel,
   pollTitle,
   type MeetOption,
   type PollDto,
@@ -38,6 +43,7 @@ import { pollDays } from '@/features/board/spokes/availability';
 import { useWidgetInk } from '@/features/board/spoke-header';
 import { HeatMap } from '@/features/polls/heat-map';
 import { MeetTimes } from '@/features/polls/meet-times';
+import { shareFillInLink } from '@/features/polls/share-fill-in-link';
 import { spacing, useScheme, useThemeColors, useTokens } from '@/theme';
 import { MONEY_COLORS } from '@/theme/money-colors';
 
@@ -81,6 +87,9 @@ export function PollDetailScreen({
   const nudge = useNudgePoll(boardId);
   const close = useClosePoll(boardId);
   const remove = useDeletePoll(boardId);
+  const board = useBoard(boardId);
+  const link = useFillInLink(boardId);
+  const removeFillIn = useRemoveFillIn(boardId);
   const ink = useWidgetInk(boardId, 'AVAILABILITY');
   // Read once when the screen opens: whether the last nudge was under an hour
   // ago. The server refuses an early one anyway.
@@ -128,6 +137,33 @@ export function PollDetailScreen({
         notify.success(nudged === 1 ? 'Nudged 1 person.' : `Nudged ${nudged} people.`),
     });
 
+  // From the admin's own phone, so the fill-in sees a number they know.
+  const sendLink = (invitee: PollInviteeDto) =>
+    link.mutate(
+      { pollId: p.id, inviteeId: invitee.userId },
+      {
+        onSuccess: (fresh) => {
+          shareFillInLink(fresh, p, board.data?.name ?? 'the band').catch(() =>
+            notify.error('The share sheet didn’t open. Try again.'),
+          );
+        },
+      },
+    );
+
+  const fillInOptions = (invitee: PollInviteeDto) =>
+    Alert.alert(invitee.displayName, 'A fill-in. They answer from a private link, without the app.', [
+      ...(open ? [{ text: 'Send link', onPress: () => sendLink(invitee) }] : []),
+      {
+        text: 'Remove from poll',
+        style: 'destructive' as const,
+        onPress: () => removeFillIn.mutate({ pollId: p.id, inviteeId: invitee.userId }),
+      },
+      { text: 'Cancel', style: 'cancel' as const },
+    ]);
+
+  const canAddFillIn =
+    manage && open && p.invitees.filter((i) => i.fillIn).length < POLL_MAX_FILL_INS;
+
   const confirmDelete = () =>
     Alert.alert('Delete this poll?', 'Everyone’s answers go with it.', [
       { text: 'Cancel', style: 'cancel' },
@@ -151,7 +187,7 @@ export function PollDetailScreen({
               } satisfies CapsuleAction,
             ]
           : []),
-        ...(open && waiting.some((i) => i.userId !== myId)
+        ...(open && waiting.some((i) => i.userId !== myId && !i.fillIn)
           ? [
               {
                 key: 'nudge',
@@ -160,7 +196,7 @@ export function PollDetailScreen({
                 disabled: nudgedRecently || nudge.isPending,
                 accessibilityHint: nudgedRecently
                   ? 'You can nudge again an hour after the last one'
-                  : 'Pings everyone who hasn’t answered',
+                  : 'Pings every bandmate who hasn’t answered',
                 onPress: doNudge,
               } satisfies CapsuleAction,
             ]
@@ -267,7 +303,19 @@ export function PollDetailScreen({
               </Section>
             ) : null}
 
-            <Section title="Who was asked">
+            <Section
+              title="Who was asked"
+              action={
+                canAddFillIn ? (
+                  <Button
+                    title="Add fill-in"
+                    variant="secondary"
+                    size="sm"
+                    onPress={() => router.push(`/board/${boardId}/form/fill-in?id=${p.id}`)}
+                  />
+                ) : undefined
+              }
+            >
               <View>
                 {p.invitees.map((invitee, index) => (
                   <Row
@@ -275,15 +323,28 @@ export function PollDetailScreen({
                     first={index === 0}
                     title={invitee.userId === myId ? `${invitee.displayName} (you)` : invitee.displayName}
                     meta={
-                      p.kind === 'FIND' && invitee.answeredAt
-                        ? `${invitee.days?.length ?? 0}/${p.days.length} days`
-                        : invitee.answeredAt
-                          ? null
-                          : 'Hasn’t answered'
+                      [
+                        invitee.fillIn ? 'Fill-in' : null,
+                        !invitee.answeredAt
+                          ? 'Hasn’t answered'
+                          : p.kind === 'FIND'
+                            ? `${invitee.days?.length ?? 0}/${p.days.length} days`
+                            : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') || null
                     }
+                    onPress={manage && invitee.fillIn ? () => fillInOptions(invitee) : undefined}
                     lead={<Marker poll={p} invitee={invitee} />}
                     trailing={
-                      p.kind === 'FIND' ? (
+                      manage && open && invitee.fillIn && !invitee.answeredAt ? (
+                        <Button
+                          title="Send link"
+                          size="sm"
+                          disabled={link.isPending}
+                          onPress={() => sendLink(invitee)}
+                        />
+                      ) : p.kind === 'FIND' ? (
                         invitee.userId === myId && open ? (
                           <Button
                             title={invitee.answeredAt ? 'Change availability' : 'Enter availability'}
@@ -413,7 +474,7 @@ function DayTally({ poll }: { poll: PollDto }) {
             </View>
             {free.length > 0 ? (
               <PosterText variant="meta" color={tokens.mutedForeground}>
-                {free.map((i) => i.displayName).join(', ')}
+                {free.map(inviteeLabel).join(', ')}
               </PosterText>
             ) : null}
           </View>

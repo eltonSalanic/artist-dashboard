@@ -3,12 +3,13 @@
 > **Status:** merged into `main` (2026-12-07) and deployed to staging with it. The X-Real-IP check on staging is still to do (Trello card
 > "Staging: check sign-in rate limiting behind Railway's proxy").
 
-The API has three layers of rate limits. All count per visitor, and a visitor
+The API has four layers of rate limits. All count per visitor, and a visitor
 is their IP address as Railway's edge reports it (below).
 
 | Limit | Where | What it covers | Over the limit |
 |---|---|---|---|
 | **600 requests a minute** per visitor | `@nestjs/throttler`, `ClientIpThrottlerGuard` (`src/common/`) | Every Nest route except `/health` and the Resend and RevenueCat webhooks (`@SkipThrottle()`) | 429, `ThrottlerException` |
+| **60 requests a minute** per visitor and route | `@Throttle` on `FillInsController` | The public fill-in pages under `/a/` ([availability-polls.md](availability-polls.md#fill-ins)) | 429 |
 | **5 code emails a minute** per visitor, **5 per 10 minutes** per email address | `CodeSendLimiter` (`src/auth/code-send-limiter.ts`), run as a Better Auth `before` hook | The public auth routes that make the API send a code: sign-up, resending a code, password reset, and a sign-in that mails a fresh confirmation code. Invites count against the address too. | 429, code `TOO_MANY_CODE_REQUESTS`, a `Retry-After` header |
 | Better Auth's own per-path limits | Better Auth, `production` only | 3 sign-ins or sign-ups per 10 s, 3 code requests a minute, per visitor and path | 429 |
 

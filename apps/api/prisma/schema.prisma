@@ -1064,7 +1064,14 @@ model AvailabilityPoll {
 model PollInvitee {
   id          String           @id @default(uuid()) @db.Uuid
   pollId      String           @db.Uuid
-  userId      String           @db.Uuid
+  /// The bandmate asked. Null for a fill-in: someone outside the band, who
+  /// has a name and a token instead (a CHECK in the migration keeps it to one
+  /// or the other).
+  userId      String?          @db.Uuid
+  fillInName  String?
+  /// The secret in a fill-in's link (`/a/<token>`). Whoever has it can answer
+  /// as them, so only admins are ever given it.
+  fillInToken String?          @unique
   /// Null until they answer.
   answeredAt  DateTime?
   /// CONFIRM: yes or no.
@@ -1074,7 +1081,7 @@ model PollInvitee {
   /// does not ask for times.
   days        Json?
   poll        AvailabilityPoll @relation(fields: [pollId], references: [id], onDelete: Cascade)
-  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([pollId, userId])
   @@index([userId])

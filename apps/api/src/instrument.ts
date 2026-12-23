@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/nestjs';
 import { parseAppEnv } from '@artist/shared';
+import { redactPath } from './common/redact.js';
 import { setErrorReporter } from './common/error-reporter.js';
 
 /**
@@ -34,8 +35,14 @@ if (dsn) {
     integrations: [Sentry.prismaIntegration()],
     // Small traffic fits the free plan's 5M spans at full sampling. Lower the
     // default once real usage makes the quota a concern.
+    // Fill-in pages are left out because their address holds a secret token.
     tracesSampler: ({ name, inheritOrSampleWith }) =>
-      /\/health\b/.test(name) ? 0 : inheritOrSampleWith(1.0),
+      /\/health\b|\/a\//.test(name) ? 0 : inheritOrSampleWith(1.0),
+    beforeSend: (event) => {
+      if (event.request?.url) event.request.url = redactPath(event.request.url);
+      if (event.transaction) event.transaction = redactPath(event.transaction);
+      return event;
+    },
     // The SDK attaches request bodies, cookies and user details by default.
     // Bodies here hold notes and finance entries, so none of that is sent:
     // errors carry only the user id and request id set below.

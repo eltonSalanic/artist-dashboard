@@ -27,6 +27,8 @@ import { ChoiceTile, DateTile, VenueTile } from '@/features/forms/form-tiles';
 import { useRequiredFields } from '@/features/forms/required-fields';
 import { posterInput, posterRadius, spacing, useThemeColors, useTokens } from '@/theme';
 import { dayOf } from './poll-time';
+import { withPending } from './fill-in-list';
+import { FillInNames } from './fill-in-names';
 import { TimeSelect } from './time-select';
 
 const TYPE_LABEL: Record<EventType, string> = {
@@ -79,6 +81,10 @@ function PollFields({ boardId, kind }: { boardId: string; kind: PollKind }) {
   const [invitees, setInvitees] = useState<string[] | null>(null);
   const picked = invitees ?? others.map((m) => m.userId);
 
+  // People outside the band: asked by a link the admin sends them.
+  const [fillIns, setFillIns] = useState<string[]>([]);
+  const [fillInDraft, setFillInDraft] = useState('');
+
   // Confirm
   const [day, setDay] = useState<Date | null>(null);
   const [start, setStart] = useState<number | null>(null);
@@ -112,6 +118,8 @@ function PollFields({ boardId, kind }: { boardId: string; kind: PollKind }) {
     location !== '' ||
     address !== '' ||
     description !== '' ||
+    fillIns.length > 0 ||
+    fillInDraft !== '' ||
     day !== null ||
     from !== null ||
     to !== null;
@@ -127,6 +135,8 @@ function PollFields({ boardId, kind }: { boardId: string; kind: PollKind }) {
       : null;
 
   const save = async (leave: LeaveForm) => {
+    // A name typed but not added yet still counts.
+    const names = withPending(fillIns, fillInDraft);
     const common = {
       eventType,
       title: title.trim() || undefined,
@@ -134,6 +144,7 @@ function PollFields({ boardId, kind }: { boardId: string; kind: PollKind }) {
       location: location.trim() || undefined,
       address: address.trim() || undefined,
       inviteeIds: picked,
+      fillIns: names.length > 0 ? names : undefined,
     };
     const poll =
       kind === 'CONFIRM'
@@ -360,6 +371,12 @@ function PollFields({ boardId, kind }: { boardId: string; kind: PollKind }) {
           onChange={setInvitees}
         />
       )}
+      <FillInNames
+        names={fillIns}
+        onChange={setFillIns}
+        draft={fillInDraft}
+        onChangeDraft={setFillInDraft}
+      />
     </FormScreen>
   );
 }
