@@ -1,15 +1,17 @@
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { POLL_MAX_FILL_INS } from '@artist/shared';
-import { Button } from '@/components/button';
+import { FieldLabel } from '@/components/field-label';
 import { Icon } from '@/components/icon';
 import { PosterText } from '@/components/poster-text';
-import { TextField } from '@/components/text-field';
-import { posterRadius, spacing, useTokens } from '@/theme';
+import { TextInput } from '@/components/text-input';
+import { posterInput, posterRadius, spacing, useTokens } from '@/theme';
 import { withPending } from './fill-in-list';
 
 /**
  * The people outside the band a new poll asks. Only their names go in here:
- * once the poll is up, its screen has a Send link button for each.
+ * + opens a name box, its check adds the name as a pill. Once the poll is up,
+ * its screen has a Send link button for each.
  */
 export function FillInNames({
   names,
@@ -23,45 +25,27 @@ export function FillInNames({
   onChangeDraft: (draft: string) => void;
 }) {
   const tokens = useTokens();
+  const [open, setOpen] = useState(false);
   const full = names.length >= POLL_MAX_FILL_INS;
+  const name = draft.trim();
   const add = () => {
+    if (name === '') return;
     onChange(withPending(names, draft));
     onChangeDraft('');
+    setOpen(false);
   };
   return (
-    <View style={{ gap: spacing.sm }}>
-      <TextField
-        label="Invite Others"
-        hint="Find availability for people who aren’t in your Band Wall by sending them a link to answer in. Enter their name and invite them on the next page. No app download required."
-        placeholder={full ? `Up to ${POLL_MAX_FILL_INS} fill-ins` : 'Their name'}
-        value={draft}
-        onChangeText={onChangeDraft}
-        editable={!full}
-        maxLength={60}
-        autoCapitalize="words"
-        autoCorrect={false}
-        returnKeyType="done"
-        submitBehavior="submit"
-        onSubmitEditing={add}
-      />
-      {draft.trim() !== '' ? (
-        <Button
-          title={`Add ${draft.trim()}`}
-          variant="secondary"
-          size="sm"
-          style={{ alignSelf: 'flex-start' }}
-          onPress={add}
-        />
-      ) : null}
-      {names.length > 0 ? (
+    <View style={{ gap: spacing.xs + 2 }}>
+      <FieldLabel hint={HINT}>Invite Others</FieldLabel>
+      {names.length > 0 || (!open && !full) ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-          {names.map((name) => (
+          {names.map((n) => (
             <Pressable
-              key={name}
+              key={n}
               accessibilityRole="button"
-              accessibilityLabel={`Remove ${name}`}
+              accessibilityLabel={`Remove ${n}`}
               hitSlop={4}
-              onPress={() => onChange(names.filter((n) => n !== name))}
+              onPress={() => onChange(names.filter((other) => other !== n))}
               style={({ pressed }) => ({
                 minHeight: 36,
                 flexDirection: 'row',
@@ -76,13 +60,90 @@ export function FillInNames({
               })}
             >
               <PosterText variant="chip" numberOfLines={1} color={tokens.background} style={{ flexShrink: 1 }}>
-                {name}
+                {n}
               </PosterText>
               <Icon name={{ sf: 'xmark', md: 'close' }} size={12} color={tokens.background} />
             </Pressable>
           ))}
+          {!open && !full ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Invite someone"
+              hitSlop={4}
+              onPress={() => setOpen(true)}
+              style={({ pressed }) => ({
+                width: 36,
+                height: 36,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: 18,
+                backgroundColor: tokens.muted,
+                opacity: pressed ? 0.7 : 1,
+              })}
+            >
+              <Icon name={{ sf: 'plus', md: 'add' }} size={16} color={tokens.foreground} />
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+      {open && !full ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <TextInput
+            accessibilityLabel="Their name"
+            placeholder="Their name"
+            placeholderTextColor={tokens.mutedForeground}
+            value={draft}
+            onChangeText={onChangeDraft}
+            autoFocus
+            maxLength={60}
+            autoCapitalize="words"
+            autoCorrect={false}
+            returnKeyType="done"
+            submitBehavior="submit"
+            onSubmitEditing={add}
+            onBlur={() => {
+              if (name === '') setOpen(false);
+            }}
+            style={[
+              posterInput,
+              {
+                flex: 1,
+                color: tokens.foreground,
+                backgroundColor: tokens.muted,
+                borderRadius: posterRadius.block,
+                borderCurve: 'continuous',
+                paddingHorizontal: spacing.md,
+                paddingVertical: spacing.sm + 5,
+              },
+            ]}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={name === '' ? 'Add' : `Add ${name}`}
+            accessibilityState={{ disabled: name === '' }}
+            disabled={name === ''}
+            onPress={add}
+            style={({ pressed }) => ({
+              width: 44,
+              height: 44,
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: 22,
+              backgroundColor: name === '' ? tokens.muted : tokens.primary,
+              opacity: name === '' ? 0.5 : pressed ? 0.7 : 1,
+            })}
+          >
+            <Icon
+              name={{ sf: 'checkmark', md: 'check' }}
+              size={18}
+              color={name === '' ? tokens.mutedForeground : tokens.primaryForeground}
+            />
+          </Pressable>
         </View>
       ) : null}
     </View>
   );
 }
+
+const HINT =
+  'Find availability for people who aren’t in your Band Wall by sending them a link to answer in. Enter their name and invite them on the next page. No app download required.';

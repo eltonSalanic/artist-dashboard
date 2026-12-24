@@ -364,7 +364,7 @@ function PollFields({ boardId, kind }: { boardId: string; kind: PollKind }) {
       {others.length > 0 && (
         <ChoiceChips
           label="Members to notify"
-          hint="You’re on it too. Only the people picked can answer."
+          hint="You must answer too. Only the people selected will be invited to answer."
           multiple
           choices={others.map((m) => ({ value: m.userId, label: m.displayName }))}
           value={picked}
