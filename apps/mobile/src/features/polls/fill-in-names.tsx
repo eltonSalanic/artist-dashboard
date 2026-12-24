@@ -31,8 +31,8 @@ export function FillInNames({
   return (
     <View style={{ gap: spacing.sm }}>
       <TextField
-        label="Fill-ins"
-        hint="Anyone outside the band. You’ll get a link to text them, and they answer without the app."
+        label="Invite Others"
+        hint="Find availability for people who aren’t in your Band Wall by sending them a link to answer in. Enter their name and invite them on the next page. No app download required."
         placeholder={full ? `Up to ${POLL_MAX_FILL_INS} fill-ins` : 'Their name'}
         value={draft}
         onChangeText={onChangeDraft}

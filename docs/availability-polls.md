@@ -85,7 +85,7 @@ An admin asks some of the band when they're free. Two kinds:
 
 For someone who's only standing in and shouldn't join the band.
 
-- **Asking.** Admins only. Type names under **Fill-ins** when starting a poll,
+- **Asking.** Admins only. Type names under **Invite Others** when starting a poll,
   or tap **Add fill-in** on an open poll (`form/fill-in?id=`). Each unanswered
   one has a **Send link** button, which opens the share sheet with the question
   and their link. Tapping their row offers Send link and Remove from poll.
