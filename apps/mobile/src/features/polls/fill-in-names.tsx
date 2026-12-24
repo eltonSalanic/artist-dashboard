@@ -10,7 +10,7 @@ import { withPending } from './fill-in-list';
 
 /**
  * The people outside the band a new poll asks. Only their names go in here:
- * + opens a name box, its check adds the name as a pill. Once the poll is up,
+ * Add someone opens a name box, its check adds the name as a pill. Once the poll is up,
  * its screen has a Send link button for each.
  */
 export function FillInNames({
@@ -68,20 +68,26 @@ export function FillInNames({
           {!open && !full ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Invite someone"
+              accessibilityLabel="Add someone"
               hitSlop={4}
               onPress={() => setOpen(true)}
               style={({ pressed }) => ({
-                width: 36,
-                height: 36,
+                minHeight: 36,
+                flexDirection: 'row',
                 alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: 18,
+                gap: spacing.xs,
+                paddingLeft: spacing.sm + 2,
+                paddingRight: spacing.md - 2,
+                borderRadius: posterRadius.chip,
+                borderCurve: 'continuous',
                 backgroundColor: tokens.muted,
                 opacity: pressed ? 0.7 : 1,
               })}
             >
-              <Icon name={{ sf: 'plus', md: 'add' }} size={16} color={tokens.foreground} />
+              <Icon name={{ sf: 'plus', md: 'add' }} size={14} color={tokens.foreground} />
+              <PosterText variant="chip" numberOfLines={1} color={tokens.foreground}>
+                Add someone
+              </PosterText>
             </Pressable>
           ) : null}
         </View>
