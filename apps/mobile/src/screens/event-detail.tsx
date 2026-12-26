@@ -139,6 +139,8 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
           ref={scroll}
           style={{ flex: 1 }}
           contentInsetAdjustmentBehavior="automatic"
+          // The name box under the title: its check must add on the first tap.
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             padding: spacing.md,
             paddingBottom: spacing.md + CAPSULE_ROOM,
