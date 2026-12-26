@@ -5,7 +5,7 @@
 > **Fill-ins** (people outside the band, asked by link) are built on
 > `feat/fill-in-availability` (2026-12-23), migration
 > `20261223210000_poll_fill_ins`.
-> **Who can go** (an event's people row, Confirm polls asked from an event) is
+> **Who can go** (an event's headcount line and sheet, Confirm polls asked from an event) is
 > built on `feat/event-people` (2026-12-26), migration
 > `20261226190000_event_people`.
 > Web shows nothing yet: the Availability widget is filtered out of the web
@@ -121,27 +121,33 @@ link that works anywhere.
 
 ## Who can go (event page)
 
-Right under an event's title, in plain text with a people icon: the band left
-to right as "Alex R" (first name and last initial, a one-word name as it is),
-then fill-ins in muted italics. A green tick means can go, a red cross can't,
-nothing not said yet; the row wraps rather than cutting anyone off, and
-VoiceOver reads each name with its status.
+Right under an event's title, one line with a people icon and the counts:
+"3 can go · 1 can't · 2 pending" (an answer no one gave is left out; with no
+one at all it reads "No one yet"). Tapping it opens **Who can go**, a native
+sheet like Show status (grabber, the bar's title, sized to fit,
+`/board/:boardId/event-people/:eventId`): the event's name with the counts
+under it, then the band as "Alex R" (first name and last initial, a one-word
+name as it is), each with a tick and a cross, then **Fill-ins** in muted
+italics with Remove, Add someone, and Confirm at the bottom. VoiceOver reads
+each name with its status ("can go", "can't go", "pending").
 
-- **Tapping a name** offers Can go, Can't go and Clear (when set). A fill-in
-  also gets Remove, which asks first: they come off the event and its polls,
-  and their link stops working (404).
+- **Tick and cross** set can go or can't go; pressing the filled one again
+  clears it back to pending. A fill-in's Remove asks first: they come off the
+  event and its polls, and their link stops working (404).
 - **Who can change what** (`event.people`, admin only): everyone sets
   themselves; admins set anyone, add fill-ins (Add someone) and remove them.
   Other names aren't tappable for members. No pushes for these changes.
 - **Confirm** (`poll.manage`) opens the Confirm form filled in from the event:
   its day, its times rounded out to half hours (an end on another day is left
   blank), title, venue and the event's fill-ins. The poll keeps `forEventId`.
-  While that poll is open the button reads See poll and opens it instead. A
+  While that poll is open the button reads See the Confirm poll and opens it
+  instead. Once the event is over (its end, or its start when it has none, is
+  past) Confirm is hidden, but See the Confirm poll still shows. A
   poll asked from an event can't be turned into another event (its Create
   event button is gone; an Event tile links back instead).
 - **Answers fill in the event.** Yes or No on a Confirm poll asked from the
   event, or the poll the event was made from, from members or fill-ins by
-  link, shows on the row. Whichever was said last wins between the event page
+  link, shows on the event. Whichever was said last wins between the event page
   and a poll answer; a Clear on the page counts as saying something. Find
   polls don't set anyone, but their fill-ins show.
 - **Fill-ins** on those polls show on the event, including ones added later.
