@@ -143,14 +143,20 @@ function PersonLine({ person, people }: { person: EventPersonDto; people: People
     people.apply(person, person.available === value ? 'clear' : value ? 'yes' : 'no');
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 52 }}>
-      <PosterText
-        variant="rowTitle"
-        color={person.fillIn ? canvas.soft : canvas.ink}
-        style={[{ flex: 1 }, person.fillIn ? { fontStyle: 'italic' } : null]}
+      {/* The label sits on a View: iOS keeps a Text's first label after it changes. */}
+      <View
+        accessible
         accessibilityLabel={`${person.name}${person.fillIn ? ', fill-in' : ''}, ${statusWords(person.available)}`}
+        style={{ flex: 1 }}
       >
-        {shortName(person.name)}
-      </PosterText>
+        <PosterText
+          variant="rowTitle"
+          color={person.fillIn ? canvas.soft : canvas.ink}
+          style={person.fillIn ? { fontStyle: 'italic' } : undefined}
+        >
+          {shortName(person.name)}
+        </PosterText>
+      </View>
       {[true, false].map((value) => {
         const on = person.available === value;
         const color = value ? money.positive : money.negative;
