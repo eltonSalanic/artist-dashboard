@@ -1,4 +1,11 @@
-import { confirmHref, personActions, shortName, statusWords } from './event-people';
+import {
+  confirmAction,
+  confirmHref,
+  headcount,
+  personActions,
+  shortName,
+  statusWords,
+} from './event-people';
 
 const member = (userId: string, available: boolean | null = null) => ({
   userId,
@@ -28,7 +35,7 @@ describe('statusWords', () => {
   it('says the status, not just a colour', () => {
     expect(statusWords(true)).toBe('can go');
     expect(statusWords(false)).toBe('can’t go');
-    expect(statusWords(null)).toBe('hasn’t said');
+    expect(statusWords(null)).toBe('pending');
   });
 });
 
@@ -73,5 +80,38 @@ describe('confirmHref', () => {
   it('leaves an end on another day blank', () => {
     const late = { ...event, endsAt: new Date(2027, 0, 10, 1, 0).toISOString() };
     expect(new URLSearchParams(confirmHref('b1', late, null).split('?')[1]).has('end')).toBe(false);
+  });
+});
+
+describe('headcount', () => {
+  it('counts each answer and calls the rest pending', () => {
+    const list = [{ available: true }, { available: true }, { available: false }, { available: null }];
+    expect(headcount(list)).toBe('2 can go · 1 can’t · 1 pending');
+  });
+
+  it('leaves out an answer no one gave', () => {
+    expect(headcount([{ available: null }, { available: null }])).toBe('2 pending');
+    expect(headcount([])).toBe('No one yet');
+  });
+});
+
+describe('confirmAction', () => {
+  const now = new Date('2027-01-10T12:00:00Z');
+
+  it('offers Confirm before the event', () => {
+    expect(confirmAction({ startsAt: '2027-01-11T19:00:00Z', endsAt: null }, null, now)).toBe('confirm');
+  });
+
+  it('hides Confirm once the event is over', () => {
+    expect(confirmAction({ startsAt: '2027-01-09T19:00:00Z', endsAt: '2027-01-09T21:00:00Z' }, null, now)).toBeNull();
+    expect(confirmAction({ startsAt: '2027-01-09T19:00:00Z', endsAt: null }, null, now)).toBeNull();
+  });
+
+  it('keeps it while the event is still going', () => {
+    expect(confirmAction({ startsAt: '2027-01-10T11:00:00Z', endsAt: '2027-01-10T13:00:00Z' }, null, now)).toBe('confirm');
+  });
+
+  it('still opens a linked poll after the event', () => {
+    expect(confirmAction({ startsAt: '2027-01-09T19:00:00Z', endsAt: null }, 'p1', now)).toBe('see');
   });
 });

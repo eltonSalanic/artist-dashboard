@@ -14,7 +14,34 @@ export function shortName(name: string): string {
 
 /** What a screen reader says after the name. */
 export function statusWords(available: boolean | null): string {
-  return available === true ? 'can go' : available === false ? 'can’t go' : 'hasn’t said';
+  return available === true ? 'can go' : available === false ? 'can’t go' : 'pending';
+}
+
+/** The count line under an event's title: "4 can go · 1 can't · 2 pending". */
+export function headcount(list: readonly { available: boolean | null }[]): string {
+  const yes = list.filter((p) => p.available === true).length;
+  const no = list.filter((p) => p.available === false).length;
+  const pending = list.length - yes - no;
+  const parts = [
+    yes > 0 ? `${yes} can go` : null,
+    no > 0 ? `${no} can’t` : null,
+    pending > 0 ? `${pending} pending` : null,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(' · ') : 'No one yet';
+}
+
+/**
+ * What the Confirm button does: open the poll already asking, start one, or
+ * nothing at all once the event is over (asking about a past date is no use).
+ */
+export function confirmAction(
+  event: { startsAt: string; endsAt: string | null },
+  openPollId: string | null,
+  now: Date = new Date(),
+): 'see' | 'confirm' | null {
+  if (openPollId) return 'see';
+  const over = new Date(event.endsAt ?? event.startsAt).getTime() < now.getTime();
+  return over ? null : 'confirm';
 }
 
 export type PersonAction = 'yes' | 'no' | 'clear' | 'remove';
@@ -35,13 +62,6 @@ export function personActions(
   if (person.fillIn && manage) out.push('remove');
   return out;
 }
-
-export const ACTION_LABEL: Record<PersonAction, string> = {
-  yes: 'Can go',
-  no: 'Can’t go',
-  clear: 'Clear',
-  remove: 'Remove',
-};
 
 /**
  * Where Confirm goes: the open poll started from the event, or the Confirm
