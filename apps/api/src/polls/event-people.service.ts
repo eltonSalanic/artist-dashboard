@@ -123,12 +123,11 @@ export class EventPeopleService {
   ): Promise<EventPeopleDto> {
     this.requireAdmin(actor);
     const current = await this.list(boardId, eventId);
-    if (
-      current.people.some(
-        (p) => p.fillIn && fillInKey(p.name) === fillInKey(name),
-      )
-    ) {
-      throw new BadRequestException(`${name.trim()} is already on this event`);
+    const same = current.people.find(
+      (p) => p.fillIn && fillInKey(p.name) === fillInKey(name),
+    );
+    if (same) {
+      throw new BadRequestException(`${same.name} is already on this event`);
     }
     if (current.openPollId) {
       await this.polls.addFillIn(boardId, current.openPollId, name.trim());

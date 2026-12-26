@@ -5,6 +5,9 @@
 > **Fill-ins** (people outside the band, asked by link) are built on
 > `feat/fill-in-availability` (2026-12-23), migration
 > `20261223210000_poll_fill_ins`.
+> **Who can go** (an event's people row, Confirm polls asked from an event) is
+> built on `feat/event-people` (2026-12-26), migration
+> `20261226190000_event_people`.
 > Web shows nothing yet: the Availability widget is filtered out of the web
 > grid, and poll rows are kept out of the web notifications bell.
 
@@ -116,6 +119,45 @@ phone, and the link is built on the address the app uses for the API. A LAN
 address opens only on the same Wi-Fi; use `npm run mobile:tunnel:cf` to send a
 link that works anywhere.
 
+## Who can go (event page)
+
+Right under an event's title, in plain text with a people icon: the band left
+to right as "Alex R" (first name and last initial, a one-word name as it is),
+then fill-ins in muted italics. A green tick means can go, a red cross can't,
+nothing not said yet; the row wraps rather than cutting anyone off, and
+VoiceOver reads each name with its status.
+
+- **Tapping a name** offers Can go, Can't go and Clear (when set). A fill-in
+  also gets Remove, which asks first: they come off the event and its polls,
+  and their link stops working (404).
+- **Who can change what** (`event.people`, admin only): everyone sets
+  themselves; admins set anyone, add fill-ins (Add someone) and remove them.
+  Other names aren't tappable for members. No pushes for these changes.
+- **Confirm** (`poll.manage`) opens the Confirm form filled in from the event:
+  its day, its times rounded out to half hours (an end on another day is left
+  blank), title, venue and the event's fill-ins. The poll keeps `forEventId`.
+  While that poll is open the button reads See poll and opens it instead. A
+  poll asked from an event can't be turned into another event (its Create
+  event button is gone; an Event tile links back instead).
+- **Answers fill in the event.** Yes or No on a Confirm poll asked from the
+  event, or the poll the event was made from, from members or fill-ins by
+  link, shows on the row. Whichever was said last wins between the event page
+  and a poll answer; a Clear on the page counts as saying something. Find
+  polls don't set anyone, but their fill-ins show.
+- **Fill-ins** on those polls show on the event, including ones added later.
+  Adding one on the event adds them to the open poll asked from it (so they get
+  a link); with none open they're a name only until a poll is sent. Names
+  match ignoring case and spacing, and a name can only be on an event once.
+- People who leave the band drop off the row; a deleted poll takes its answers
+  with it, and the event keeps what was set on its page.
+
+API: `GET /boards/:boardId/events/:eventId/people` →
+`{ people: [{ userId, fillIn, name, available }], openPollId }` (no link
+tokens), `PUT` the same path `{ userId | fillInName, available: true|false|null }`,
+`POST …/people/fill-ins { name }`, `DELETE …/people/fill-ins?name=`. Table
+`EventPerson` (one row per member or fill-in name, with `statusAt`), and
+`AvailabilityPoll.forEventId` (set null if the event goes).
+
 ## Notifications
 
 Three push triggers, all in the Schedule category (see
@@ -137,4 +179,4 @@ with the poll screen under it for Back. `poll-complete` just opens the poll.
 (all admin). Public, for fill-ins: `GET /a/:token`, `GET /a/:token/preview.png`,
 `PUT /a/:token/answer`, and `GET /a/assets/:file` for the page's fonts. Days are stored as `YYYY-MM-DD` in the band's
 zone and times as minutes after midnight, so a poll reads the same anywhere.
-Tables: `AvailabilityPoll`, `PollInvitee` (RLS on, no policies).
+Tables: `AvailabilityPoll`, `PollInvitee`, `EventPerson` (RLS on, no policies). `POST` takes an optional `forEventId` (an event in the band) for a Confirm poll asked from an event; see Who can go.

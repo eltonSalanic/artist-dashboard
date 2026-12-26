@@ -1883,6 +1883,9 @@ form filled in from a poll (`form/event?pollId=&day=&start=&end=`). Pushes with
 a `pollId` open the poll. Rules and screens:
 [availability-polls.md](availability-polls.md). Fill-ins outside the band,
 asked by a texted link, were added on `feat/fill-in-availability` (2026-12-23).
+Who can go, a row of the band and fill-ins under an event's title with a
+Confirm button that asks a poll from the event (`form/poll?poll=CONFIRM&eventId=…`),
+was added on `feat/event-people` (2026-12-26).
 
 ### P18 — Join links
 
