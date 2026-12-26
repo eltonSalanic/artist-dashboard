@@ -35,7 +35,10 @@ import { PollForm } from '@/features/polls/poll-form';
  *                    kind `note` is one of the band's own, on nothing)
  *   ?money=INCOME|EXPENSE  what a new ledger entry starts as (kind `finance`)
  *   ?eventId=…       the show a ledger entry belongs to
- *   ?poll=CONFIRM|FIND  which availability poll to start (kind `poll`)
+ *   ?poll=CONFIRM|FIND  which availability poll to start (kind `poll`), and
+ *     &type=…&day=…&start=…&end=…&title=…&location=…&address=…  what it starts
+ *     filled in with, and &eventId=… the event it asks about (from the event
+ *     page's Confirm: its answers then show on the event)
  *   ?id=…            the poll to answer (kind `poll-answer`)
  *   ?id=…            the poll to add a fill-in to (kind `fill-in`)
  *   ?pollId=…&day=…&start=…&end=…  a new event filled in from a poll (kind `event`)
@@ -60,6 +63,9 @@ export default function Form() {
     day,
     start,
     end,
+    title,
+    location,
+    address,
   } = useLocalSearchParams<{
       boardId: string;
       kind: string;
@@ -76,6 +82,9 @@ export default function Form() {
       day?: string;
       start?: string;
       end?: string;
+      title?: string;
+      location?: string;
+      address?: string;
     }>();
 
   // Query parameters come from a URL, so they can be anything.
@@ -99,6 +108,16 @@ export default function Form() {
           <PollForm
             boardId={boardId}
             kind={(PollKinds as readonly string[]).includes(poll ?? '') ? (poll as PollKind) : 'CONFIRM'}
+            seed={{
+              eventType,
+              day: day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : undefined,
+              start: minute(start),
+              end: minute(end),
+              title,
+              location,
+              address,
+              forEventId: eventId,
+            }}
           />
         );
       case 'poll-answer':

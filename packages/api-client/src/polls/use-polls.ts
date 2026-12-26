@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   AnswerPollDto,
   CreatePollDto,
+  EventPeopleDto,
+  SetEventPersonDto,
   FillInLinkDto,
   PollDto,
 } from "@artist/shared";
@@ -23,6 +25,8 @@ function useInvalidatePolls(boardId: string) {
       queryClient.invalidateQueries({ queryKey: ["polls", boardId] }),
       queryClient.invalidateQueries({ queryKey: ["poll", boardId] }),
       queryClient.invalidateQueries({ queryKey: ["inbox"] }),
+      // Answers and fill-ins show on the event the poll asks about.
+      queryClient.invalidateQueries({ queryKey: ["event-people", boardId] }),
     ]);
 }
 
@@ -159,4 +163,64 @@ export function useRemoveFillIn(boardId: string) {
     onSuccess: invalidate,
     onError: showError,
   });
+}
+
+/**
+ * Who can go to an event: the band, then fill-ins, each with what was said
+ * last on the event page or in one of its Confirm polls.
+ */
+export function useEventPeople(boardId: string, eventId: string | null) {
+  return useQuery({
+    queryKey: ["event-people", boardId, eventId],
+    queryFn: () =>
+      apiFetch<EventPeopleDto>(`/boards/${boardId}/events/${eventId}/people`),
+    enabled: !!eventId,
+  });
+}
+
+function useEventPeopleMutation<T>(
+  boardId: string,
+  eventId: string,
+  request: (body: T) => Promise<EventPeopleDto>,
+) {
+  const queryClient = useQueryClient();
+  const invalidate = useInvalidatePolls(boardId);
+  return useMutation({
+    mutationFn: request,
+    onSuccess: (people) => {
+      queryClient.setQueryData(["event-people", boardId, eventId], people);
+      // Adding or removing a fill-in changes the event's open poll too.
+      return invalidate();
+    },
+    onError: showError,
+  });
+}
+
+/** Can go (true), can't (false), or cleared (null), for a bandmate or a fill-in. */
+export function useSetEventPerson(boardId: string, eventId: string) {
+  return useEventPeopleMutation(boardId, eventId, (dto: SetEventPersonDto) =>
+    apiFetch<EventPeopleDto>(`/boards/${boardId}/events/${eventId}/people`, {
+      method: "PUT",
+      body: dto,
+    }),
+  );
+}
+
+export function useAddEventFillIn(boardId: string, eventId: string) {
+  return useEventPeopleMutation(boardId, eventId, (name: string) =>
+    apiFetch<EventPeopleDto>(
+      `/boards/${boardId}/events/${eventId}/people/fill-ins`,
+      { method: "POST", body: { name } },
+    ),
+  );
+}
+
+/** Off the event and its polls; their links stop working. */
+export function useRemoveEventFillIn(boardId: string, eventId: string) {
+  return useEventPeopleMutation(boardId, eventId, (name: string) =>
+    apiFetch<EventPeopleDto>(
+      `/boards/${boardId}/events/${eventId}/people/fill-ins?name=${encodeURIComponent(name)}`,
+      { method: "DELETE" },
+    ),
+  );
 }

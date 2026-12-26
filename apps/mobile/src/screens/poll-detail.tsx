@@ -176,7 +176,11 @@ export function PollDetailScreen({
 
   const actions: CapsuleAction[] = manage
     ? [
-        ...(p.eventId === null && (p.kind === 'CONFIRM' || !open || answeredCount > 0)
+        // A poll started from an event already has its event: booking it again
+        // would make a second copy.
+        ...(p.eventId === null &&
+        p.forEventId === null &&
+        (p.kind === 'CONFIRM' || !open || answeredCount > 0)
           ? [
               {
                 key: 'event',
@@ -269,6 +273,17 @@ export function PollDetailScreen({
                 sub={p.location && p.address ? p.address : null}
               />
             ) : null}
+            {p.forEventId && !p.eventId ? (
+              <FactTile
+                ink={ink}
+                wide
+                label="Event"
+                value={`For a ${TYPE_LABEL[p.eventType].toLowerCase()}`}
+                sub="Answers show on the event"
+                onPress={() => router.push(`/board/${boardId}/event/${p.forEventId}`)}
+                accessibilityHint="Opens the event this poll asks about"
+              />
+            ) : null}
             {p.eventId ? (
               <FactTile
                 ink={ink}
@@ -299,7 +314,7 @@ export function PollDetailScreen({
           <SectionCards>
             {p.kind === 'FIND' && answeredCount > 0 ? (
               <Section title="Recommended Meet Times">
-                <MeetTimes poll={p} onPick={manage && p.eventId === null ? makeEvent : undefined} />
+                <MeetTimes poll={p} onPick={manage && p.eventId === null && p.forEventId === null ? makeEvent : undefined} />
               </Section>
             ) : null}
 
