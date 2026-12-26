@@ -68,6 +68,11 @@ const common = {
   inviteeIds: z.array(z.uuid()).max(200),
   /** Names of people outside the band to ask by link. */
   fillIns: z.array(fillInNameSchema).max(POLL_MAX_FILL_INS).optional(),
+  /**
+   * The event this poll asks about, when it was started from the event's
+   * page. Its answers then show on the event (who can go).
+   */
+  forEventId: z.uuid().optional(),
 };
 
 export const createConfirmPollSchema = z
@@ -191,8 +196,41 @@ export interface PollDto {
   findTime: boolean;
   closedAt: string | null;
   eventId: string | null;
+  /** The event the poll asks about, if it was started from one. */
+  forEventId: string | null;
   nudgedAt: string | null;
   createdAt: string;
   createdBy: { id: string; displayName: string } | null;
   invitees: PollInviteeDto[];
+}
+
+/** Can go (true), can't (false), or nothing said / cleared (null). */
+export const setEventPersonSchema = z
+  .object({
+    userId: z.uuid().optional(),
+    fillInName: fillInNameSchema.optional(),
+    available: z.boolean().nullable(),
+  })
+  .refine((d) => (d.userId == null) !== (d.fillInName == null), {
+    message: 'Pick a bandmate or a fill-in',
+  });
+export type SetEventPersonDto = z.infer<typeof setEventPersonSchema>;
+
+export const eventFillInSchema = z.object({ name: fillInNameSchema });
+export type EventFillInDto = z.infer<typeof eventFillInSchema>;
+
+/** One person on an event's "who can go" row. */
+export interface EventPersonDto {
+  /** The bandmate's user id; null for a fill-in. */
+  userId: string | null;
+  fillIn: boolean;
+  /** A bandmate's display name, or the fill-in's name. */
+  name: string;
+  available: boolean | null;
+}
+
+export interface EventPeopleDto {
+  people: EventPersonDto[];
+  /** The open Confirm poll started from this event, if there is one. */
+  openPollId: string | null;
 }

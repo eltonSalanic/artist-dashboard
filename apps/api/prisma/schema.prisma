@@ -55,6 +55,7 @@ model User {
   links                  ItemLink[]
   pollsCreated           AvailabilityPoll[]
   pollInvites            PollInvitee[]
+  eventPlaces            EventPerson[]
   /// When the "Just kidding" welcome (Band Wall is free, pay what you want)
   /// was shown. Null until then, so it shows once per person.
   supportIntroSeenAt     DateTime?
@@ -258,8 +259,8 @@ model Goal {
 }
 
 model Event {
-  id             String          @id @default(uuid()) @db.Uuid
-  boardId        String          @db.Uuid
+  id             String             @id @default(uuid()) @db.Uuid
+  boardId        String             @db.Uuid
   type           EventType
   title          String
   /// The venue's name ("The Fillmore"). Shown everywhere the event is listed.
@@ -269,12 +270,12 @@ model Event {
   startsAt       DateTime
   endsAt         DateTime?
   /// Set exactly when `type` is SHOW (CHECK "Event_show_status").
-  showStatusId   String?         @db.Uuid
+  showStatusId   String?            @db.Uuid
   archivedAt     DateTime?
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-  board          Board           @relation(fields: [boardId], references: [id], onDelete: Cascade)
-  showStatus     ShowStatus?     @relation(fields: [showStatusId], references: [id], onDelete: Restrict)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  board          Board              @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  showStatus     ShowStatus?        @relation(fields: [showStatusId], references: [id], onDelete: Restrict)
   tasks          Task[]
   attachments    Attachment[]
   notes          Note[]
@@ -282,7 +283,11 @@ model Event {
   links          ItemLink[]
   reminders      EventReminder[]
   /// The availability polls this event was made from.
-  polls          AvailabilityPoll[]
+  polls          AvailabilityPoll[] @relation("PollMadeEvent")
+  /// Confirm polls started from this event's page, asking who can go.
+  askingPolls    AvailabilityPoll[] @relation("PollForEvent")
+  /// Who can go, as set on the event page (and fill-ins added there).
+  people         EventPerson[]
 
   @@index([boardId, startsAt])
   @@index([boardId, archivedAt])
@@ -511,24 +516,24 @@ model Activity {
 /// One row in a member's inbox. Named for the mentions it started with; a
 /// payback alert is the same shape with a `kind`.
 model MentionNotification {
-  id        String        @id @default(uuid()) @db.Uuid
-  boardId   String        @db.Uuid
+  id        String            @id @default(uuid()) @db.Uuid
+  boardId   String            @db.Uuid
   /// Recipient.
-  userId    String        @db.Uuid
-  kind      InboxKind     @default(MENTION)
+  userId    String            @db.Uuid
+  kind      InboxKind         @default(MENTION)
   /// Task the mentioning comment lives on, for navigation. MENTION only.
-  taskId    String?       @db.Uuid
+  taskId    String?           @db.Uuid
   /// The ledger entry a PAYBACK or PAID_BACK row is about. Cascade: rows
   /// about an entry go with it.
-  entryId   String?       @db.Uuid
+  entryId   String?           @db.Uuid
   actorName String
   /// What the row is about: the task's title, or the entry's label and amount.
   taskTitle String
   excerpt   String
-  createdAt DateTime      @default(now())
-  board     Board         @relation(fields: [boardId], references: [id], onDelete: Cascade)
-  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  entry     FinanceEntry? @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  createdAt DateTime          @default(now())
+  board     Board             @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entry     FinanceEntry?     @relation(fields: [entryId], references: [id], onDelete: Cascade)
   /// The availability poll a POLL row asks about. Cascade: the row goes with
   /// the poll.
   pollId    String?           @db.Uuid
@@ -1020,8 +1025,8 @@ enum PollKind {
 /// board's timezone ("2026-12-10") and times are minutes after midnight on
 /// that day, so a poll never shifts when someone reads it in another zone.
 model AvailabilityPoll {
-  id          String        @id @default(uuid()) @db.Uuid
-  boardId     String        @db.Uuid
+  id          String                @id @default(uuid()) @db.Uuid
+  boardId     String                @db.Uuid
   kind        PollKind
   /// What the poll is for: decides which form "Create an event" opens.
   eventType   EventType
@@ -1038,26 +1043,31 @@ model AvailabilityPoll {
   startMinute Int?
   endMinute   Int?
   /// FIND only: members enter time slots for each day they are free.
-  findTime    Boolean       @default(false)
+  findTime    Boolean               @default(false)
   /// Null while open. Only an admin closes a poll.
   closedAt    DateTime?
   /// The event made from this poll, once one is.
-  eventId     String?       @db.Uuid
+  eventId     String?               @db.Uuid
   /// Last nudge, so a double-tap can't ping the band twice.
   nudgedAt    DateTime?
   /// When the "everyone has answered" push went out, so it goes once.
   completedAt DateTime?
-  createdById String?       @db.Uuid
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
-  board       Board         @relation(fields: [boardId], references: [id], onDelete: Cascade)
-  createdBy   User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  event       Event?        @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  createdById String?               @db.Uuid
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+  board       Board                 @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  createdBy   User?                 @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  event       Event?                @relation("PollMadeEvent", fields: [eventId], references: [id], onDelete: SetNull)
+  /// The event this poll asks about, when it was started from the event's
+  /// page. It stays open, and its answers show on the event as they come.
+  forEventId  String?               @db.Uuid
+  forEvent    Event?                @relation("PollForEvent", fields: [forEventId], references: [id], onDelete: SetNull)
   invitees    PollInvitee[]
   inboxRows   MentionNotification[]
 
   @@index([boardId, closedAt])
   @@index([eventId])
+  @@index([forEventId])
 }
 
 /// Someone asked to answer a poll, and their answer.
@@ -1085,4 +1095,24 @@ model PollInvitee {
 
   @@unique([pollId, userId])
   @@index([userId])
+}
+
+/// Whether someone can go to an event, as set on the event's page: a
+/// bandmate (userId) or a fill-in from outside the band (a name only). Answers
+/// to the event's polls count too; whichever changed last is what shows.
+model EventPerson {
+  id         String   @id @default(uuid()) @db.Uuid
+  eventId    String   @db.Uuid
+  userId     String?  @db.Uuid
+  fillInName String?
+  /// True can go, false can't, null not said (or cleared).
+  available  Boolean?
+  /// When `available` was last set, to weigh it against poll answers.
+  statusAt   DateTime @default(now())
+  createdAt  DateTime @default(now())
+  event      Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user       User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([eventId])
 }

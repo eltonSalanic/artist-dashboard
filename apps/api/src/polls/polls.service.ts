@@ -111,6 +111,14 @@ export class PollsService {
       dto.kind === 'CONFIRM' ? (dto.startMinute ?? null) : null;
     const endMinute = dto.kind === 'CONFIRM' ? (dto.endMinute ?? null) : null;
     const title = dto.title?.trim() || null;
+    if (dto.forEventId) {
+      const event = await this.prisma.event.findFirst({
+        where: { id: dto.forEventId, boardId },
+        select: { id: true },
+      });
+      if (!event)
+        throw new BadRequestException('That event isn’t in this band');
+    }
 
     return this.prisma.$transaction(async (tx) => {
       const created = await tx.availabilityPoll.create({
@@ -126,6 +134,7 @@ export class PollsService {
           startMinute,
           endMinute,
           findTime: dto.kind === 'FIND' ? dto.findTime : false,
+          forEventId: dto.forEventId ?? null,
           createdById: actorId,
           invitees: {
             create: [
@@ -552,6 +561,7 @@ function toDto(row: PollRow): PollDto {
     findTime: row.findTime,
     closedAt: row.closedAt?.toISOString() ?? null,
     eventId: row.eventId,
+    forEventId: row.forEventId,
     nudgedAt: row.nudgedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     createdBy: row.createdBy,

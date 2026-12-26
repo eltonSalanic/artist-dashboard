@@ -23,6 +23,7 @@ const place = (poll: Partial<FillInPlace['poll']> = {}): FillInPlace => ({
     findTime: false,
     closedAt: null,
     eventId: null,
+    forEventId: null,
     nudgedAt: null,
     createdAt: '2026-12-05T20:00:00Z',
     createdBy: { id: 'admin', displayName: 'Ana Admin' },
