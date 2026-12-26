@@ -22,6 +22,7 @@ import { EVENT_WIDGET, useWidgetInk } from '@/features/board/spoke-header';
 import { ItemLinksSection } from '@/features/item-links/item-links-section';
 import { ItemNotesSection } from '@/features/item-notes/item-notes-section';
 import { EventReminderSection } from '@/features/reminders/event-reminder-section';
+import { EventPeopleLine } from '@/features/events/event-people-line';
 import { LinkedTasks } from '@/features/links/linked-tasks';
 import { showStatusLabel } from '@/features/board/show-status';
 import { spacing, useThemeColors } from '@/theme';
@@ -138,6 +139,8 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
           ref={scroll}
           style={{ flex: 1 }}
           contentInsetAdjustmentBehavior="automatic"
+          // The name box under the title: its check must add on the first tap.
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             padding: spacing.md,
             paddingBottom: spacing.md + CAPSULE_ROOM,
@@ -151,6 +154,8 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
             aside={e.archivedAt ? 'Archived' : null}
             title={e.title}
           />
+
+          <EventPeopleLine boardId={boardId} eventId={e.id} />
 
           <FactGrid>
             <FactTile

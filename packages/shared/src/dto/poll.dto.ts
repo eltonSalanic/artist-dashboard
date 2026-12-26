@@ -17,6 +17,9 @@ export const NUDGE_WAIT_MINUTES = 60;
 /** The longest span a Find poll can ask about, first day to last. */
 export const POLL_MAX_SPAN_DAYS = 31;
 
+/** How many people outside the band one poll can ask. */
+export const POLL_MAX_FILL_INS = 10;
+
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const pollDaySchema = z
@@ -46,6 +49,12 @@ export function daysBetween(from: string, to: string): number {
   );
 }
 
+/**
+ * A fill-in: someone outside the band, known to the poll only by the name an
+ * admin typed. They answer from a private link, with no account.
+ */
+export const fillInNameSchema = z.string().trim().min(1, 'Add their name').max(60);
+
 const common = {
   eventType: z.enum(EventTypes),
   title: z.string().trim().max(200).optional(),
@@ -57,6 +66,13 @@ const common = {
    * everyone else must be in the band (the server checks).
    */
   inviteeIds: z.array(z.uuid()).max(200),
+  /** Names of people outside the band to ask by link. */
+  fillIns: z.array(fillInNameSchema).max(POLL_MAX_FILL_INS).optional(),
+  /**
+   * The event this poll asks about, when it was started from the event's
+   * page. Its answers then show on the event (who can go).
+   */
+  forEventId: z.uuid().optional(),
 };
 
 export const createConfirmPollSchema = z
@@ -122,6 +138,20 @@ export const answerPollSchema = z.object({
 });
 export type AnswerPollDto = z.infer<typeof answerPollSchema>;
 
+export const addFillInSchema = z.object({ name: fillInNameSchema });
+export type AddFillInDto = z.infer<typeof addFillInSchema>;
+
+/**
+ * A fill-in's private link. A path, not a full URL: the page is served by the
+ * API, and the phone already knows the API's address wherever it runs. Only
+ * admins can fetch it, since whoever holds it can answer as the fill-in.
+ */
+export interface FillInLinkDto {
+  inviteeId: string;
+  name: string;
+  path: string;
+}
+
 /** Linking the event made from a poll; it also closes the poll. */
 export const linkPollEventSchema = z.object({ eventId: z.uuid() });
 export type LinkPollEventDto = z.infer<typeof linkPollEventSchema>;
@@ -136,7 +166,10 @@ export const pollQuerySchema = z.object({
 export type PollQueryDto = z.infer<typeof pollQuerySchema>;
 
 export interface PollInviteeDto {
+  /** The bandmate's user id. A fill-in has no account: theirs is the id of their place on the poll. */
   userId: string;
+  /** Someone outside the band, asked by link. */
+  fillIn: boolean;
   displayName: string;
   avatarUrl: string | null;
   /** ISO instant, or null while they haven't answered. */
@@ -163,8 +196,41 @@ export interface PollDto {
   findTime: boolean;
   closedAt: string | null;
   eventId: string | null;
+  /** The event the poll asks about, if it was started from one. */
+  forEventId: string | null;
   nudgedAt: string | null;
   createdAt: string;
   createdBy: { id: string; displayName: string } | null;
   invitees: PollInviteeDto[];
+}
+
+/** Can go (true), can't (false), or nothing said / cleared (null). */
+export const setEventPersonSchema = z
+  .object({
+    userId: z.uuid().optional(),
+    fillInName: fillInNameSchema.optional(),
+    available: z.boolean().nullable(),
+  })
+  .refine((d) => (d.userId == null) !== (d.fillInName == null), {
+    message: 'Pick a bandmate or a fill-in',
+  });
+export type SetEventPersonDto = z.infer<typeof setEventPersonSchema>;
+
+export const eventFillInSchema = z.object({ name: fillInNameSchema });
+export type EventFillInDto = z.infer<typeof eventFillInSchema>;
+
+/** One person on an event's "who can go" row. */
+export interface EventPersonDto {
+  /** The bandmate's user id; null for a fill-in. */
+  userId: string | null;
+  fillIn: boolean;
+  /** A bandmate's display name, or the fill-in's name. */
+  name: string;
+  available: boolean | null;
+}
+
+export interface EventPeopleDto {
+  people: EventPersonDto[];
+  /** The open Confirm poll started from this event, if there is one. */
+  openPollId: string | null;
 }

@@ -9,10 +9,12 @@ import {
   Query,
 } from '@nestjs/common';
 import {
+  addFillInSchema,
   answerPollSchema,
   createPollSchema,
   linkPollEventSchema,
   pollQuerySchema,
+  type AddFillInDto,
   type AnswerPollDto,
   type CreatePollDto,
   type LinkPollEventDto,
@@ -64,6 +66,36 @@ export class PollsController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.polls.answer(boardId, pollId, dto, user.userId);
+  }
+
+  @Post(':pollId/fill-ins')
+  @BoardRoles('ADMIN')
+  addFillIn(
+    @Param('boardId') boardId: string,
+    @Param('pollId') pollId: string,
+    @Body(new ZodValidationPipe(addFillInSchema)) dto: AddFillInDto,
+  ) {
+    return this.polls.addFillIn(boardId, pollId, dto.name);
+  }
+
+  @Get(':pollId/fill-ins/:inviteeId/link')
+  @BoardRoles('ADMIN')
+  fillInLink(
+    @Param('boardId') boardId: string,
+    @Param('pollId') pollId: string,
+    @Param('inviteeId') inviteeId: string,
+  ) {
+    return this.polls.fillInLink(boardId, pollId, inviteeId);
+  }
+
+  @Delete(':pollId/fill-ins/:inviteeId')
+  @BoardRoles('ADMIN')
+  removeFillIn(
+    @Param('boardId') boardId: string,
+    @Param('pollId') pollId: string,
+    @Param('inviteeId') inviteeId: string,
+  ) {
+    return this.polls.removeFillIn(boardId, pollId, inviteeId);
   }
 
   @Post(':pollId/nudge')

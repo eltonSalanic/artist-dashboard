@@ -1,6 +1,7 @@
 import { Injectable, Logger, NestMiddleware } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { NextFunction, Response } from 'express';
+import { redactPath } from './redact.js';
 import type { AuthedRequest } from './authed-request.js';
 
 /**
@@ -29,7 +30,7 @@ export class RequestContextMiddleware implements NestMiddleware {
       // Health checks hit every few seconds and would drown everything else.
       if (request.originalUrl === '/health') return;
       const entry = {
-        msg: `${request.method} ${request.originalUrl} ${response.statusCode}`,
+        msg: `${request.method} ${redactPath(request.originalUrl)} ${response.statusCode}`,
         requestId,
         userId: request.user?.userId,
         status: response.statusCode,

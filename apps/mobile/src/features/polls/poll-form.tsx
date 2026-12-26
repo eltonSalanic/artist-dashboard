@@ -12,7 +12,13 @@ import {
   type EventType,
   type PollKind,
 } from '@artist/shared';
-import { useBoard, useCreatePoll, useMe, usePermissions } from '@artist/api-client';
+import {
+  useBoard,
+  useCreatePoll,
+  useEventPeople,
+  useMe,
+  usePermissions,
+} from '@artist/api-client';
 import { ChoiceChips } from '@/components/choice-chips';
 import { DateField } from '@/components/date-field';
 import { InfoButton } from '@/components/info-button';
@@ -26,7 +32,9 @@ import { FormScreen, type LeaveForm } from '@/features/forms/form-screen';
 import { ChoiceTile, DateTile, VenueTile } from '@/features/forms/form-tiles';
 import { useRequiredFields } from '@/features/forms/required-fields';
 import { posterInput, posterRadius, spacing, useThemeColors, useTokens } from '@/theme';
-import { dayOf } from './poll-time';
+import { dayOf, pollDate } from './poll-time';
+import { withPending } from './fill-in-list';
+import { FillInNames } from './fill-in-names';
 import { TimeSelect } from './time-select';
 
 const TYPE_LABEL: Record<EventType, string> = {
@@ -51,16 +59,59 @@ const KIND_ABOUT: Record<PollKind, string> = {
  * time); Find asks about a span of days, with the days the band can't do
  * untapped, and with Find Time on, asks for times as well.
  */
-export function PollForm({ boardId, kind }: { boardId: string; kind: PollKind }) {
+export function PollForm({
+  boardId,
+  kind,
+  seed = {},
+}: {
+  boardId: string;
+  kind: PollKind;
+  seed?: PollSeed;
+}) {
   const { can } = usePermissions();
+  // Started from an event: the fill-ins already on it are asked too.
+  const people = useEventPeople(boardId, seed.forEventId ?? null);
+  const fillIns = people.data?.people.filter((p) => p.fillIn).map((p) => p.name);
   return (
-    <FormGate allowed={can('poll.manage')} pending={false} missing={false} what="poll">
-      <PollFields boardId={boardId} kind={kind} />
+    <FormGate
+      allowed={can('poll.manage')}
+      pending={!!seed.forEventId && people.isPending}
+      missing={false}
+      what="poll"
+    >
+      <PollFields boardId={boardId} kind={kind} seed={{ ...seed, fillIns }} />
     </FormGate>
   );
 }
 
-function PollFields({ boardId, kind }: { boardId: string; kind: PollKind }) {
+/**
+ * What a new poll starts filled in with. An event card's availability button
+ * sends its next event (Confirm) or just its type (Find). The form is only
+ * "changed", and asks before closing, once it differs from this.
+ */
+export interface PollSeed {
+  eventType?: EventType;
+  /** YYYY-MM-DD; Confirm only. */
+  day?: string;
+  start?: number | null;
+  end?: number | null;
+  title?: string;
+  location?: string;
+  address?: string;
+  /** The event the poll asks about; its answers then show on the event. */
+  forEventId?: string;
+  fillIns?: string[];
+}
+
+function PollFields({
+  boardId,
+  kind,
+  seed,
+}: {
+  boardId: string;
+  kind: PollKind;
+  seed: PollSeed;
+}) {
   const create = useCreatePoll(boardId);
   const board = useBoard(boardId);
   const me = useMe(true);
@@ -70,19 +121,26 @@ function PollFields({ boardId, kind }: { boardId: string; kind: PollKind }) {
   const myId = me.data?.user.id;
   const others = (board.data?.members ?? []).filter((m) => m.userId !== myId);
 
-  const [title, setTitle] = useState('');
-  const [eventType, setEventType] = useState<EventType>('REHEARSAL');
-  const [location, setLocation] = useState('');
-  const [address, setAddress] = useState('');
+  const [title, setTitle] = useState(seed.title ?? '');
+  const [eventType, setEventType] = useState<EventType>(seed.eventType ?? 'REHEARSAL');
+  const [location, setLocation] = useState(seed.location ?? '');
+  const [address, setAddress] = useState(seed.address ?? '');
   const [description, setDescription] = useState('');
   // Everyone but you, to start with: you're always on it.
   const [invitees, setInvitees] = useState<string[] | null>(null);
   const picked = invitees ?? others.map((m) => m.userId);
 
+  // People outside the band: asked by a link the admin sends them.
+  const [fillIns, setFillIns] = useState<string[]>(seed.fillIns ?? []);
+  const [fillInDraft, setFillInDraft] = useState('');
+
   // Confirm
-  const [day, setDay] = useState<Date | null>(null);
-  const [start, setStart] = useState<number | null>(null);
-  const [end, setEnd] = useState<number | null>(null);
+  const seededDay = kind === 'CONFIRM' && seed.day ? seed.day : null;
+  const [day, setDay] = useState<Date | null>(() => (seededDay ? pollDate(seededDay) : null));
+  const seededStart = seededDay ? (seed.start ?? null) : null;
+  const seededEnd = seededStart === null ? null : (seed.end ?? null);
+  const [start, setStart] = useState<number | null>(seededStart);
+  const [end, setEnd] = useState<number | null>(seededEnd);
 
   // Find
   const [from, setFrom] = useState<Date | null>(null);
@@ -108,11 +166,15 @@ function PollFields({ boardId, kind }: { boardId: string; kind: PollKind }) {
   );
 
   const dirty =
-    title !== '' ||
-    location !== '' ||
-    address !== '' ||
+    title !== (seed.title ?? '') ||
+    location !== (seed.location ?? '') ||
+    address !== (seed.address ?? '') ||
     description !== '' ||
-    day !== null ||
+    fillIns.length !== (seed.fillIns ?? []).length ||
+    fillInDraft !== '' ||
+    (day === null ? '' : dayOf(day)) !== (seededDay ?? '') ||
+    start !== seededStart ||
+    end !== seededEnd ||
     from !== null ||
     to !== null;
   const findProblem =
@@ -127,6 +189,8 @@ function PollFields({ boardId, kind }: { boardId: string; kind: PollKind }) {
       : null;
 
   const save = async (leave: LeaveForm) => {
+    // A name typed but not added yet still counts.
+    const names = withPending(fillIns, fillInDraft);
     const common = {
       eventType,
       title: title.trim() || undefined,
@@ -134,6 +198,8 @@ function PollFields({ boardId, kind }: { boardId: string; kind: PollKind }) {
       location: location.trim() || undefined,
       address: address.trim() || undefined,
       inviteeIds: picked,
+      fillIns: names.length > 0 ? names : undefined,
+      forEventId: seed.forEventId,
     };
     const poll =
       kind === 'CONFIRM'
@@ -353,13 +419,19 @@ function PollFields({ boardId, kind }: { boardId: string; kind: PollKind }) {
       {others.length > 0 && (
         <ChoiceChips
           label="Members to notify"
-          hint="You’re on it too. Only the people picked can answer."
+          hint="You must answer too. Only the people selected will be invited to answer."
           multiple
           choices={others.map((m) => ({ value: m.userId, label: m.displayName }))}
           value={picked}
           onChange={setInvitees}
         />
       )}
+      <FillInNames
+        names={fillIns}
+        onChange={setFillIns}
+        draft={fillInDraft}
+        onChangeDraft={setFillInDraft}
+      />
     </FormScreen>
   );
 }

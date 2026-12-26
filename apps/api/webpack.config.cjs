@@ -10,6 +10,9 @@
 // under apps/api/node_modules rather than the hoisted root) are loaded with
 // createRequire, which handles both CommonJS and ES-module packages on Node 24.
 //
+// @resvg/resvg-js loads a native binary for the machine it runs on, which
+// webpack can't bundle, so it is always external.
+//
 // `devtool` writes dist/main.js.map next to the bundle (Nest's default is
 // none). `start:prod` runs Node with --enable-source-maps, so stack traces in
 // logs and Sentry point at src/*.ts lines instead of one huge main.js.
@@ -24,7 +27,10 @@ module.exports = (options) => ({
   ...options,
   devtool: 'source-map',
   experiments: { ...options.experiments, outputModule: true },
-  externals: [nodeExternals({ importType: 'node-commonjs' })],
+  externals: [
+    nodeExternals({ importType: 'node-commonjs' }),
+    { '@resvg/resvg-js': 'node-commonjs @resvg/resvg-js' },
+  ],
   // Bundled CommonJS code that reads __dirname/__filename gets the bundle's
   // own location, from import.meta.url (Nest's default leaves them as free
   // variables, which don't exist in an ES module).

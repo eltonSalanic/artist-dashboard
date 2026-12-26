@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   HttpException,
+  NotFoundException,
 } from '@nestjs/common';
 import { PollsService, cleanDays } from './polls.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -57,6 +58,18 @@ function pollRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
+const fillIn = (overrides: Record<string, unknown> = {}) => ({
+  id: 'f1',
+  userId: null,
+  fillInName: 'Sam',
+  fillInToken: 'secret-token',
+  answeredAt: null,
+  available: null,
+  days: null,
+  user: null,
+  ...overrides,
+});
+
 describe('PollsService', () => {
   const prisma = {
     membership: { findMany: vi.fn() },
@@ -66,7 +79,12 @@ describe('PollsService', () => {
       update: vi.fn(),
       updateMany: vi.fn(),
     },
-    pollInvitee: { update: vi.fn() },
+    pollInvitee: {
+      update: vi.fn(),
+      create: vi.fn(),
+      delete: vi.fn(),
+      findUnique: vi.fn(),
+    },
     mentionNotification: { createMany: vi.fn() },
     notificationDelivery: { createMany: vi.fn() },
     event: { findFirst: vi.fn() },
@@ -213,6 +231,125 @@ describe('PollsService', () => {
       await expect(
         service.answer('b1', 'p1', { available: true }, 'm1'),
       ).rejects.toBeInstanceOf(BadRequestException);
+    });
+  });
+
+  describe('fill-ins', () => {
+    const [admin, member] = pollRow().invitees;
+    const withFillIn = (overrides: Record<string, unknown> = {}) =>
+      pollRow({
+        invitees: [
+          admin,
+          { ...member, answeredAt: new Date(), available: true },
+          fillIn(overrides),
+        ],
+      });
+
+    it('asks them on a new poll by name, with a token and no notification', async () => {
+      prisma.availabilityPoll.create.mockResolvedValue(pollRow());
+      await service.create(
+        'b1',
+        {
+          kind: 'CONFIRM',
+          eventType: 'SHOW',
+          day: '2026-12-10',
+          inviteeIds: [],
+          fillIns: ['Sam'],
+        },
+        'admin',
+      );
+      const { data } = prisma.availabilityPoll.create.mock.calls[0][0] as {
+        data: { invitees: { create: unknown[] } };
+      };
+      expect(data.invitees.create[1]).toEqual({
+        fillInName: 'Sam',
+        fillInToken: expect.stringMatching(/^[\w-]{24}$/),
+      });
+      expect(
+        prisma.notificationDelivery.createMany.mock.calls.flatMap(
+          ([arg]) => (arg as { data: unknown[] }).data,
+        ),
+      ).toEqual([]);
+    });
+
+    it('shows them to the band without their token', async () => {
+      prisma.availabilityPoll.findFirst.mockResolvedValue(withFillIn());
+      const dto = await service.findOne('b1', 'p1');
+      expect(dto.invitees[2]).toMatchObject({
+        userId: 'f1',
+        fillIn: true,
+        displayName: 'Sam',
+      });
+      expect(JSON.stringify(dto)).not.toContain('secret-token');
+    });
+
+    it('saves an answer by token and tells every admin when it was the last', async () => {
+      const { invitees, ...poll } = withFillIn();
+      prisma.pollInvitee.findUnique.mockResolvedValue({
+        ...fillIn(),
+        poll: { ...poll, invitees, board: { name: 'Neon', theme: {} } },
+      });
+      prisma.availabilityPoll.findFirst.mockResolvedValue(
+        withFillIn({ answeredAt: new Date(), available: true }),
+      );
+      prisma.availabilityPoll.updateMany.mockResolvedValue({ count: 1 });
+      prisma.membership.findMany.mockResolvedValue([{ userId: 'admin' }]);
+
+      await service.answerAsFillIn('secret-token', { available: true });
+
+      expect(prisma.pollInvitee.update).toHaveBeenCalledWith({
+        where: { id: 'f1' },
+        data: { available: true, answeredAt: expect.any(Date) },
+      });
+      expect(queued()).toEqual([
+        expect.objectContaining({ userId: 'admin', template: 'poll-complete' }),
+      ]);
+    });
+
+    it('turns away an unknown token and a closed poll', async () => {
+      prisma.pollInvitee.findUnique.mockResolvedValueOnce(null);
+      await expect(
+        service.answerAsFillIn('nope', { available: true }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      prisma.pollInvitee.findUnique.mockResolvedValueOnce({
+        ...fillIn(),
+        poll: { ...withFillIn(), closedAt: new Date() },
+      });
+      await expect(
+        service.answerAsFillIn('secret-token', { available: true }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.pollInvitee.update).not.toHaveBeenCalled();
+    });
+
+    it('adds one later and starts "everyone answered" over', async () => {
+      prisma.availabilityPoll.findFirst.mockResolvedValue(
+        pollRow({ completedAt: new Date() }),
+      );
+      prisma.pollInvitee.create.mockResolvedValue(fillIn());
+      expect(await service.addFillIn('b1', 'p1', 'Sam')).toEqual({
+        inviteeId: 'f1',
+        name: 'Sam',
+        path: '/a/secret-token',
+      });
+      expect(prisma.availabilityPoll.update).toHaveBeenCalledWith({
+        where: { id: 'p1' },
+        data: { completedAt: null },
+      });
+    });
+
+    it('never removes a bandmate through the fill-in route', async () => {
+      prisma.availabilityPoll.findFirst.mockResolvedValue(withFillIn());
+      await expect(
+        service.removeFillIn('b1', 'p1', 'i1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.pollInvitee.delete).not.toHaveBeenCalled();
+    });
+
+    it('has nobody to nudge when only a fill-in is left', async () => {
+      prisma.availabilityPoll.findFirst.mockResolvedValue(withFillIn());
+      await expect(service.nudge('b1', 'p1', 'admin')).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
     });
   });
 

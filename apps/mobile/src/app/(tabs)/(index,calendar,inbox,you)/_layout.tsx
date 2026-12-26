@@ -127,6 +127,16 @@ export default function TabStackLayout({ segment }: { segment: string }) {
         }}
       />
       <Stack.Screen
+        name="board/[boardId]/event-people/[eventId]"
+        options={{
+          // Who can go on an event: the status sheets' twin, sized to fit.
+          presentation: 'formSheet',
+          sheetGrabberVisible: true,
+          sheetAllowedDetents: 'fitToContents',
+          ...sheetTitle('Who can go'),
+        }}
+      />
+      <Stack.Screen
         name="board/[boardId]/show-money/[eventId]"
         options={{
           // A show's money: half height with the totals and the first

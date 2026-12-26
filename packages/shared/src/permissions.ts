@@ -28,6 +28,9 @@ export const Actions = [
   // Starting, nudging and closing availability polls. Answering one is open to
   // whoever was asked; the service checks that, not this map.
   'poll.manage',
+  // Saying whether someone else can go to an event, and adding or removing
+  // fill-ins there. Anyone says it for themselves; the service checks that.
+  'event.people',
 ] as const;
 export type Action = (typeof Actions)[number];
 

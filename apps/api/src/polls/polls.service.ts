@@ -6,8 +6,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
 import {
   NUDGE_WAIT_MINUTES,
+  POLL_MAX_FILL_INS,
   everyoneAnswered,
   mergeSlots,
   pollQuestion,
@@ -15,10 +17,12 @@ import {
   type AnswerPollDto,
   type CreatePollDto,
   type DayAnswer,
+  type FillInLinkDto,
   type PollDto,
   type PollQueryDto,
 } from '@artist/shared';
 import { Prisma } from '../../generated/prisma/client.js';
+import { fillInPath } from './fill-in-path.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   NotificationsService,
@@ -38,15 +42,28 @@ const pollInclude = {
   },
 } satisfies Prisma.AvailabilityPollInclude;
 
+type InviteeRow = PollRow['invitees'][number];
+
 type PollRow = Prisma.AvailabilityPollGetPayload<{
   include: typeof pollInclude;
 }>;
 
+/** What a fill-in's link opens: the poll, their place on it, and the band. */
+export interface FillInPlace {
+  name: string;
+  poll: PollDto;
+  answeredAt: string | null;
+  available: boolean | null;
+  days: DayAnswer[] | null;
+  board: { name: string; theme: unknown };
+}
+
 /**
  * Availability polls: an admin asks some of the band whether they're free on a
  * day (CONFIRM), or which days and times work (FIND). The whole band can read
- * a poll; only the people asked answer it, and only admins start, nudge, close
- * or turn one into an event (`poll.manage`, enforced by the controller's
+ * a poll; only the people asked answer it. That can include fill-ins: people
+ * outside the band, who answer from a private link (FillInsController). Only
+ * admins start, nudge, close or turn one into an event (`poll.manage`, enforced by the controller's
  * ADMIN routes).
  */
 @Injectable()
@@ -94,6 +111,14 @@ export class PollsService {
       dto.kind === 'CONFIRM' ? (dto.startMinute ?? null) : null;
     const endMinute = dto.kind === 'CONFIRM' ? (dto.endMinute ?? null) : null;
     const title = dto.title?.trim() || null;
+    if (dto.forEventId) {
+      const event = await this.prisma.event.findFirst({
+        where: { id: dto.forEventId, boardId },
+        select: { id: true },
+      });
+      if (!event)
+        throw new BadRequestException('That event isn’t in this band');
+    }
 
     return this.prisma.$transaction(async (tx) => {
       const created = await tx.availabilityPoll.create({
@@ -109,15 +134,19 @@ export class PollsService {
           startMinute,
           endMinute,
           findTime: dto.kind === 'FIND' ? dto.findTime : false,
+          forEventId: dto.forEventId ?? null,
           createdById: actorId,
           invitees: {
-            create: inviteeIds.map((userId) =>
-              // The asker of a Confirm poll is free on the day they picked;
-              // they can still change it.
-              userId === actorId && dto.kind === 'CONFIRM'
-                ? { userId, available: true, answeredAt: new Date() }
-                : { userId },
-            ),
+            create: [
+              ...inviteeIds.map((userId) =>
+                // The asker of a Confirm poll is free on the day they picked;
+                // they can still change it.
+                userId === actorId && dto.kind === 'CONFIRM'
+                  ? { userId, available: true, answeredAt: new Date() }
+                  : { userId },
+              ),
+              ...(dto.fillIns ?? []).map(newFillIn),
+            ],
           },
         },
         include: pollInclude,
@@ -168,34 +197,99 @@ export class PollsService {
   ): Promise<PollDto> {
     return this.prisma.$transaction(async (tx) => {
       const poll = await this.load(tx, boardId, pollId);
-      if (poll.closedAt) throw new BadRequestException('This poll is closed');
       const invitee = poll.invitees.find((i) => i.userId === userId);
       if (!invitee) {
+        // A closed poll says so first, to anyone.
+        if (poll.closedAt) throw new BadRequestException('This poll is closed');
         throw new ForbiddenException('You weren’t asked on this poll');
       }
+      return this.saveAnswer(tx, poll, invitee, dto);
+    });
+  }
 
-      const data =
-        poll.kind === 'CONFIRM'
-          ? { available: requireAvailable(dto) }
-          : { days: cleanDays(poll, dto) as unknown as Prisma.InputJsonValue };
-      await tx.pollInvitee.update({
-        where: { id: invitee.id },
-        data: { ...data, answeredAt: new Date() },
+  /** What a fill-in's link opens. A closed poll still opens, to say so. */
+  async fillInPlace(token: string): Promise<FillInPlace> {
+    const invitee = await this.findFillIn(this.prisma, token);
+    const { board, ...poll } = invitee.poll;
+    return {
+      name: invitee.fillInName ?? '',
+      poll: toDto(poll),
+      answeredAt: invitee.answeredAt?.toISOString() ?? null,
+      available: invitee.available,
+      days: (invitee.days as DayAnswer[] | null) ?? null,
+      board,
+    };
+  }
+
+  /** A fill-in's answer, by the token in their link. */
+  async answerAsFillIn(token: string, dto: AnswerPollDto): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const { poll, ...place } = await this.findFillIn(tx, token);
+      const invitee = poll.invitees.find((i) => i.id === place.id);
+      if (!invitee) throw new NotFoundException('Link not found');
+      await this.saveAnswer(tx, poll, invitee, dto);
+    });
+  }
+
+  /** Asks someone outside the band, by name. The admin then sends them the link. */
+  async addFillIn(
+    boardId: string,
+    pollId: string,
+    name: string,
+  ): Promise<FillInLinkDto> {
+    return this.prisma.$transaction(async (tx) => {
+      const poll = await this.load(tx, boardId, pollId);
+      if (poll.closedAt) throw new BadRequestException('This poll is closed');
+      const count = poll.invitees.filter((i) => i.userId === null).length;
+      if (count >= POLL_MAX_FILL_INS) {
+        throw new BadRequestException(
+          `A poll can ask up to ${POLL_MAX_FILL_INS} fill-ins`,
+        );
+      }
+      const created = await tx.pollInvitee.create({
+        data: { pollId, ...newFillIn(name) },
       });
+      // The poll is waiting on someone again, so "everyone has answered" is
+      // news once more when they do.
+      await tx.availabilityPoll.update({
+        where: { id: pollId },
+        data: { completedAt: null },
+      });
+      return toLink(created);
+    });
+  }
 
+  /** A fill-in's link, for an admin to send (again). */
+  async fillInLink(
+    boardId: string,
+    pollId: string,
+    inviteeId: string,
+  ): Promise<FillInLinkDto> {
+    const poll = await this.load(this.prisma, boardId, pollId);
+    return toLink(requireFillIn(poll, inviteeId));
+  }
+
+  /** Takes a fill-in off the poll: their answer goes and their link stops working. */
+  async removeFillIn(
+    boardId: string,
+    pollId: string,
+    inviteeId: string,
+  ): Promise<PollDto> {
+    return this.prisma.$transaction(async (tx) => {
+      const poll = await this.load(tx, boardId, pollId);
+      requireFillIn(poll, inviteeId);
+      await tx.pollInvitee.delete({ where: { id: inviteeId } });
       const updated = await this.load(tx, boardId, pollId);
-      const dtoOut = toDto(updated);
-      if (!updated.completedAt && everyoneAnswered(dtoOut.invitees)) {
-        // Once per poll, however many times answers change afterwards.
-        const claimed = await tx.availabilityPoll.updateMany({
-          where: { id: pollId, completedAt: null },
+      const dto = toDto(updated);
+      if (!updated.completedAt && everyoneAnswered(dto.invitees)) {
+        // Everyone left has answered. The admin removing them can see that,
+        // so it's marked without a push.
+        await tx.availabilityPoll.update({
+          where: { id: pollId },
           data: { completedAt: new Date() },
         });
-        if (claimed.count === 1) {
-          await this.queueComplete(tx, updated, userId);
-        }
       }
-      return dtoOut;
+      return dto;
     });
   }
 
@@ -212,7 +306,12 @@ export class PollsService {
     }
     const waiting = poll.invitees
       .filter((i) => i.answeredAt === null && i.userId !== actorId)
-      .map((i) => i.userId);
+      .map((i) => i.userId)
+      // Fill-ins have no app to ping; an admin sends them their link again.
+      .filter((userId) => userId !== null);
+    if (waiting.length === 0) {
+      throw new BadRequestException('No bandmates left to nudge');
+    }
     const stamp = new Date(now);
     await this.prisma.$transaction(async (tx) => {
       await tx.availabilityPoll.update({
@@ -278,10 +377,59 @@ export class PollsService {
     return { deleted: true };
   }
 
+  /** Checks and saves one person's answer, and tells the admins if it was the last. */
+  private async saveAnswer(
+    tx: NotificationWriter,
+    poll: PollRow,
+    invitee: InviteeRow,
+    dto: AnswerPollDto,
+  ): Promise<PollDto> {
+    if (poll.closedAt) throw new BadRequestException('This poll is closed');
+    const data =
+      poll.kind === 'CONFIRM'
+        ? { available: requireAvailable(dto) }
+        : { days: cleanDays(poll, dto) as unknown as Prisma.InputJsonValue };
+    await tx.pollInvitee.update({
+      where: { id: invitee.id },
+      data: { ...data, answeredAt: new Date() },
+    });
+
+    const updated = await this.load(tx, poll.boardId, poll.id);
+    const dtoOut = toDto(updated);
+    if (!updated.completedAt && everyoneAnswered(dtoOut.invitees)) {
+      // Once per poll, however many times answers change afterwards (adding a
+      // fill-in starts it over).
+      const claimed = await tx.availabilityPoll.updateMany({
+        where: { id: poll.id, completedAt: null },
+        data: { completedAt: new Date() },
+      });
+      if (claimed.count === 1) {
+        await this.queueComplete(tx, updated, invitee);
+      }
+    }
+    return dtoOut;
+  }
+
+  private async findFillIn(client: NotificationWriter, token: string) {
+    const invitee = await client.pollInvitee.findUnique({
+      where: { fillInToken: token },
+      include: {
+        poll: {
+          include: {
+            ...pollInclude,
+            board: { select: { name: true, theme: true } },
+          },
+        },
+      },
+    });
+    if (!invitee) throw new NotFoundException('Link not found');
+    return invitee;
+  }
+
   private async queueComplete(
     tx: NotificationWriter,
     poll: PollRow,
-    lastUserId: string,
+    last: InviteeRow,
   ) {
     const admins = await tx.membership.findMany({
       where: { boardId: poll.boardId, role: 'ADMIN' },
@@ -291,13 +439,14 @@ export class PollsService {
       tx,
       admins
         // Whoever answered last already knows.
-        .filter((a) => a.userId !== lastUserId)
+        .filter((a) => a.userId !== last.userId)
         .map((a) => ({
           boardId: poll.boardId,
           userId: a.userId,
           category: 'SCHEDULE' as const,
           template: 'poll-complete',
-          dedupeKey: `poll-complete:${poll.id}:${a.userId}`,
+          // By who completed it: a fill-in added later completes it again.
+          dedupeKey: `poll-complete:${poll.id}:${last.id}:${a.userId}`,
           payload: { pollId: poll.id, ...words(poll) },
         })),
     );
@@ -315,6 +464,34 @@ export class PollsService {
     if (!poll) throw new NotFoundException('Poll not found');
     return poll;
   }
+}
+
+function newFillIn(name: string) {
+  return {
+    fillInName: name,
+    // 144 random bits: not guessable, and short enough for a text.
+    fillInToken: randomBytes(18).toString('base64url'),
+  };
+}
+
+function requireFillIn(poll: PollRow, inviteeId: string): InviteeRow {
+  const invitee = poll.invitees.find(
+    (i) => i.id === inviteeId && i.userId === null,
+  );
+  if (!invitee) throw new NotFoundException('Fill-in not found');
+  return invitee;
+}
+
+function toLink(row: {
+  id: string;
+  fillInName: string | null;
+  fillInToken: string | null;
+}): FillInLinkDto {
+  return {
+    inviteeId: row.id,
+    name: row.fillInName ?? '',
+    path: fillInPath(row.fillInToken ?? ''),
+  };
 }
 
 function words(poll: PollRow) {
@@ -384,13 +561,15 @@ function toDto(row: PollRow): PollDto {
     findTime: row.findTime,
     closedAt: row.closedAt?.toISOString() ?? null,
     eventId: row.eventId,
+    forEventId: row.forEventId,
     nudgedAt: row.nudgedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     createdBy: row.createdBy,
     invitees: row.invitees.map((i) => ({
-      userId: i.userId,
-      displayName: i.user.displayName,
-      avatarUrl: i.user.avatarUrl,
+      userId: i.userId ?? i.id,
+      fillIn: i.userId === null,
+      displayName: i.user?.displayName ?? i.fillInName ?? '',
+      avatarUrl: i.user?.avatarUrl ?? null,
       answeredAt: i.answeredAt?.toISOString() ?? null,
       available: i.available,
       days: (i.days as DayAnswer[] | null) ?? null,

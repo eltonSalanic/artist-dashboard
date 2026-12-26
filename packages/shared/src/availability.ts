@@ -125,6 +125,31 @@ export function pollQuestion(
     : `Enter your availability for ${formatPollDay(first)} – ${formatPollDay(last)}`;
 }
 
+/** The same question put to a fill-in, who reads it in a text message. */
+export function fillInQuestion(
+  poll: Pick<PollDto, 'kind' | 'days' | 'startMinute' | 'endMinute'>,
+): string {
+  if (poll.kind === 'CONFIRM') return pollQuestion(poll);
+  const first = poll.days[0];
+  const last = poll.days[poll.days.length - 1];
+  return first === last
+    ? `When are you free on ${formatPollDay(first)}?`
+    : `When are you free, ${formatPollDay(first)} – ${formatPollDay(last)}?`;
+}
+
+/** The text an admin sends a fill-in; their link goes with it. */
+export function fillInMessage(
+  poll: Pick<PollDto, 'kind' | 'days' | 'startMinute' | 'endMinute'>,
+  bandName: string,
+): string {
+  return `${fillInQuestion(poll)} Let ${bandName} know here, no app needed:`;
+}
+
+/** "Sam (fill-in)": a name in a list that mixes bandmates and fill-ins. */
+export function inviteeLabel(invitee: Pick<PollInviteeDto, 'displayName' | 'fillIn'>): string {
+  return invitee.fillIn ? `${invitee.displayName} (fill-in)` : invitee.displayName;
+}
+
 /** Slots sorted, with overlapping and touching ones joined. */
 export function mergeSlots(slots: TimeSlot[]): TimeSlot[] {
   const sorted = [...slots].sort((a, b) => a.start - b.start);

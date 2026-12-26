@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import type { ApiErrorBody } from '@artist/shared';
+import { redactPath } from './redact.js';
 import type { AuthedRequest } from './authed-request.js';
 import { reportError } from './error-reporter.js';
 
@@ -37,7 +38,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const context = {
       requestId: body.requestId,
       userId: request.user?.userId,
-      route: `${request.method} ${request.originalUrl ?? request.url}`,
+      route: `${request.method} ${redactPath(request.originalUrl ?? request.url)}`,
       status: body.statusCode,
     };
     if (body.statusCode >= 500) {
