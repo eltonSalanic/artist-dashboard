@@ -313,11 +313,11 @@ export function TaskDetailScreen({
             </Section>
           )}
 
-          <ScrollAnchor ink={ink} {...anchor('files')}>
+          <ScrollAnchor {...anchor('files')}>
             <TaskAttachments boardId={boardId} parent={{ taskId: t.id }} ref={attachments} />
           </ScrollAnchor>
 
-          <ScrollAnchor ink={ink} {...anchor('comments')}>
+          <ScrollAnchor {...anchor('comments')}>
             <CommentsSection boardId={boardId} taskId={t.id} composerRef={composer} />
           </ScrollAnchor>
         </SectionCards>

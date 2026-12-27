@@ -240,7 +240,7 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
               archived={e.archivedAt !== null}
             />
 
-            <ScrollAnchor ink={ink} {...anchor('files')}>
+            <ScrollAnchor {...anchor('files')}>
               <TaskAttachments boardId={boardId} parent={{ eventId: e.id }} />
             </ScrollAnchor>
           </SectionCards>

@@ -495,16 +495,15 @@ const RING_HOLD_MS = 900;
 
 /**
  * A section `scrollTo` can jump to. After a jump it draws a ring in the
- * widget's colour around the card, holds it, and fades it out. With Reduce
+ * theme's primary colour around the card (a widget's own colour can be nearly
+ * the page's, as the dark Shows olive is), holds it, and fades it out. With Reduce
  * Motion on, the ring appears and goes without the fade.
  */
 export function ScrollAnchor({
-  ink,
   litAt,
   onLayout,
   children,
 }: {
-  ink: WidgetInk;
   litAt: number;
   onLayout: (event: LayoutChangeEvent) => void;
   children: ReactNode;
@@ -512,8 +511,6 @@ export function ScrollAnchor({
   const colors = useThemeColors();
   const reduceMotion = useReducedMotion();
   const opacity = useSharedValue(0);
-  // A plain (uncoloured) widget's block is the card colour, which would not show.
-  const ring = ink.plain ? colors.primary : ink.bg;
 
   useEffect(() => {
     if (litAt === 0) return;
@@ -542,7 +539,7 @@ export function ScrollAnchor({
           {
             margin: -3,
             borderWidth: 3,
-            borderColor: ring,
+            borderColor: colors.primary,
             borderRadius: radius.lg + 3,
             borderCurve: 'continuous',
           },
