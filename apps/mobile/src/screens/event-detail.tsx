@@ -14,6 +14,7 @@ import {
   DetailHeader,
   FactGrid,
   FactTile,
+  ScrollAnchor,
   useScrollAnchors,
   type CapsuleAction,
 } from '@/features/board/detail-tiles';
@@ -50,7 +51,7 @@ function openDirections(address: string) {
  * change events. Wrapped by its route in `BoardPermissions`.
  *
  * A slim block in its widget's colour names it; the when, where, how far off,
- * status and the night's net are tiles; Status / Files / Directions sit in the
+ * status, the venue and the night's net are tiles; Status / Files / Directions sit in the
  * capsule at the bottom. The venue's name is a plain tile; only its address
  * opens Maps, and without one neither it nor Directions appears.
  */
@@ -190,6 +191,15 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
                 accessibilityHint="Changes the show's status"
               />
             ) : null}
+            {e.location || address ? (
+              <FactTile ink={ink} wide label="Venue" value="">
+                <VenueValue
+                  name={e.location}
+                  address={address}
+                  onOpenAddress={() => address && openDirections(address)}
+                />
+              </FactTile>
+            ) : null}
             {moneyVisible ? (
               <FactTile
                 ink={ink}
@@ -206,15 +216,6 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
                 onPress={() => router.push(`/board/${boardId}/show-money/${e.id}`)}
                 accessibilityHint="Opens the show's money: every entry, and adding or removing one"
               />
-            ) : null}
-            {e.location || address ? (
-              <FactTile ink={ink} wide label="Venue" value="">
-                <VenueValue
-                  name={e.location}
-                  address={address}
-                  onOpenAddress={() => address && openDirections(address)}
-                />
-              </FactTile>
             ) : null}
             {!e.archivedAt && (
               <FactTile ink={ink} wide label="Remind me at" value="">
@@ -239,9 +240,9 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
               archived={e.archivedAt !== null}
             />
 
-            <View {...anchor('files')}>
+            <ScrollAnchor ink={ink} {...anchor('files')}>
               <TaskAttachments boardId={boardId} parent={{ eventId: e.id }} />
-            </View>
+            </ScrollAnchor>
           </SectionCards>
         </ScrollView>
         <ActionCapsule ink={ink} actions={actions} />

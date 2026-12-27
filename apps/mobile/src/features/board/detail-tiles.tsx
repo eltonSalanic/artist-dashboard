@@ -8,6 +8,14 @@ import {
   type LayoutChangeEvent,
   type ScrollView,
 } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/icon';
 import { PosterText } from '@/components/poster-text';
@@ -448,24 +456,98 @@ function useKeyboardShown(): boolean {
 
 /**
  * Named places on a detail screen's scroll, so a capsule button can bring a
- * section into view. Spread `anchor(key)` on a direct child of the scroll's
- * content; `scrollTo(key)` scrolls it to just under the bar.
+ * section into view. Wrap a direct child of the scroll's content in
+ * `<ScrollAnchor {...anchor(key)}>`; `scrollTo(key)` scrolls it to just under
+ * the bar, then rings it for a moment so the eye lands on the right card.
  */
 export function useScrollAnchors<K extends string>() {
   const scroll = useRef<ScrollView>(null);
   const ys = useRef<Partial<Record<K, number>>>({});
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // `n` counts jumps, so a second tap on the same button rings it again.
+  const [lit, setLit] = useState<{ key: K | null; n: number }>({ key: null, n: 0 });
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
   return {
     scroll,
     anchor: (key: K) => ({
       onLayout: (event: LayoutChangeEvent) => {
         ys.current[key] = event.nativeEvent.layout.y;
       },
+      litAt: lit.key === key ? lit.n : 0,
     }),
     scrollTo: (key: K) => {
       const y = ys.current[key];
-      if (y !== undefined) {
-        scroll.current?.scrollTo({ y: Math.max(0, y - spacing.sm), animated: true });
-      }
+      if (y === undefined) return;
+      scroll.current?.scrollTo({ y: Math.max(0, y - spacing.sm), animated: true });
+      // Ring it once the scroll has (about) landed, not while it is moving.
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => setLit((prev) => ({ key, n: prev.n + 1 })), SCROLL_SETTLE_MS);
     },
   };
+}
+
+/** About how long an animated `scrollTo` takes on iOS and Android. */
+const SCROLL_SETTLE_MS = 350;
+/** How long the ring stays before it fades. */
+const RING_HOLD_MS = 900;
+
+/**
+ * A section `scrollTo` can jump to. After a jump it draws a ring in the
+ * widget's colour around the card, holds it, and fades it out. With Reduce
+ * Motion on, the ring appears and goes without the fade.
+ */
+export function ScrollAnchor({
+  ink,
+  litAt,
+  onLayout,
+  children,
+}: {
+  ink: WidgetInk;
+  litAt: number;
+  onLayout: (event: LayoutChangeEvent) => void;
+  children: ReactNode;
+}) {
+  const colors = useThemeColors();
+  const reduceMotion = useReducedMotion();
+  const opacity = useSharedValue(0);
+  const [still, setStill] = useState(false);
+  // A plain (uncoloured) widget's block is the card colour, which would not show.
+  const ring = ink.plain ? colors.primary : ink.bg;
+
+  useEffect(() => {
+    if (litAt === 0) return;
+    if (reduceMotion) {
+      setStill(true);
+      const done = setTimeout(() => setStill(false), RING_HOLD_MS + 600);
+      return () => clearTimeout(done);
+    }
+    opacity.value = withSequence(
+      withTiming(1, { duration: 180 }),
+      withDelay(RING_HOLD_MS, withTiming(0, { duration: 600 })),
+    );
+  }, [litAt, reduceMotion, opacity]);
+
+  const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
+
+  return (
+    <View onLayout={onLayout}>
+      {children}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            margin: -3,
+            borderWidth: 3,
+            borderColor: ring,
+            borderRadius: radius.lg + 3,
+            borderCurve: 'continuous',
+          },
+          reduceMotion ? { opacity: still ? 1 : 0 } : fade,
+        ]}
+      />
+    </View>
+  );
 }
