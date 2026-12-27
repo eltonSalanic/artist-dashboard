@@ -512,15 +512,16 @@ export function ScrollAnchor({
   const colors = useThemeColors();
   const reduceMotion = useReducedMotion();
   const opacity = useSharedValue(0);
-  const [still, setStill] = useState(false);
   // A plain (uncoloured) widget's block is the card colour, which would not show.
   const ring = ink.plain ? colors.primary : ink.bg;
 
   useEffect(() => {
     if (litAt === 0) return;
     if (reduceMotion) {
-      setStill(true);
-      const done = setTimeout(() => setStill(false), RING_HOLD_MS + 600);
+      opacity.value = 1;
+      const done = setTimeout(() => {
+        opacity.value = 0;
+      }, RING_HOLD_MS + 600);
       return () => clearTimeout(done);
     }
     opacity.value = withSequence(
@@ -545,7 +546,7 @@ export function ScrollAnchor({
             borderRadius: radius.lg + 3,
             borderCurve: 'continuous',
           },
-          reduceMotion ? { opacity: still ? 1 : 0 } : fade,
+          fade,
         ]}
       />
     </View>
