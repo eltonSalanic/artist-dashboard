@@ -22,6 +22,7 @@ import {
   DetailHeader,
   FactGrid,
   FactTile,
+  ScrollAnchor,
   useScrollAnchors,
   type CapsuleAction,
 } from '@/features/board/detail-tiles';
@@ -312,13 +313,13 @@ export function TaskDetailScreen({
             </Section>
           )}
 
-          <View {...anchor('files')}>
+          <ScrollAnchor {...anchor('files')}>
             <TaskAttachments boardId={boardId} parent={{ taskId: t.id }} ref={attachments} />
-          </View>
+          </ScrollAnchor>
 
-          <View {...anchor('comments')}>
+          <ScrollAnchor {...anchor('comments')}>
             <CommentsSection boardId={boardId} taskId={t.id} composerRef={composer} />
-          </View>
+          </ScrollAnchor>
         </SectionCards>
 
         <PosterText
