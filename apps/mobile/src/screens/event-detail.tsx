@@ -232,6 +232,10 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
               canEdit={can('event.manage')}
             />
 
+            <ScrollAnchor {...anchor('files')}>
+              <TaskAttachments boardId={boardId} parent={{ eventId: e.id }} />
+            </ScrollAnchor>
+
             <ItemLinksSection boardId={boardId} kind="EVENT" parentId={e.id} />
 
             <LinkedTasks
@@ -239,10 +243,6 @@ export function EventDetailScreen({ boardId, eventId }: { boardId: string; event
               link={{ eventId: e.id }}
               archived={e.archivedAt !== null}
             />
-
-            <ScrollAnchor {...anchor('files')}>
-              <TaskAttachments boardId={boardId} parent={{ eventId: e.id }} />
-            </ScrollAnchor>
           </SectionCards>
         </ScrollView>
         <ActionCapsule ink={ink} actions={actions} />
